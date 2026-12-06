@@ -2,7 +2,7 @@
    파일을 고치면 CACHE 값을 올린다.
    글꼴(Pretendard) 조각 파일 92개는 미리 받지 않는다. 화면에 필요한 조각만 처음 쓸 때 받아
    FONT_CACHE에 두고, 다음부터는 저장해 둔 것을 쓴다. 글꼴은 바뀌지 않으므로 CACHE를 올려도 지우지 않는다. */
-var CACHE = 'kidlab-v35';
+var CACHE = 'kidlab-v36';
 var FONT_CACHE = 'kidlab-fonts-v1';
 var SHELL = [
   "./",
@@ -90,7 +90,7 @@ self.addEventListener('install', function (e) {
 });
 
 self.addEventListener('activate', function (e) {
-  /* 같은 도메인(dibrain.dev)의 다른 앱 캐시는 건드리지 않고, 키즈랩의 옛 캐시만 지운다 */
+  /* 같은 도메인의 다른 앱 캐시는 건드리지 않고, 키즈랩의 옛 캐시만 지운다 */
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.map(function (k) { return k.indexOf('kidlab-') !== 0 || k === CACHE || k === FONT_CACHE ? null : caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));

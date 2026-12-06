@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>키즈랩 — 우리 아이 학습 놀이터</title>
 <meta name="description" content="다섯 살부터 혼자 켜서 쓰는 한글·영어·수학·과학·생활 학습 놀이터">
-<link rel="canonical" href="https://dibrain.dev/kids-lab/">
+<link rel="canonical" href="https://themakerrobot.github.io/kids-lab/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="키즈랩 — 우리 아이 학습 놀이터">
 <meta property="og:description" content="다섯 살부터 혼자 켜서 쓰는 한글·영어·수학·과학·생활 학습 놀이터">
-<meta property="og:url" content="https://dibrain.dev/kids-lab/">
-<meta property="og:image" content="https://dibrain.dev/og-default.png">
+<meta property="og:url" content="https://themakerrobot.github.io/kids-lab/">
+<meta property="og:image" content="https://themakerrobot.github.io/kids-lab/icons/icon-512.png">
 <meta name="theme-color" content="#fdf7e8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -916,7 +916,7 @@
     panel.appendChild(el('div', { class: 'toggle' }, [el('span', { text: '📥 백업 파일에서 되살리기' }),
       el('button', { text: '파일 고르기', onclick: function () { fileIn.click(); } })]));
     panel.appendChild(el('div', { class: 'toggle' }, [el('span', { text: '🗑️ 이 친구 데이터 모두 지우기' }), el('button', { text: '지우기', style: 'background:#ff595e;color:#fff', onclick: function () { if (confirm(p.name + '의 모든 기록을 지울까요? 되돌릴 수 없어요.')) { localStorage.removeItem('kidlab.p.' + p.id); m.profiles = m.profiles.filter(function (x) { return x.id !== p.id; }); m.current = m.profiles.length ? m.profiles[0].id : null; K.saveMeta(m); wrap.remove(); location.reload(); } } })]));
-    /* 기록 전체 삭제: 모든 친구의 기록과 설정(kidlab. 로 시작하는 키만). dibrain.dev 의 다른 앱 기록은 건드리지 않는다. 보호자 화면에만 둔다. */
+    /* 기록 전체 삭제: 모든 친구의 기록과 설정(kidlab. 로 시작하는 키만). 같은 주소(도메인)의 다른 앱 기록은 건드리지 않는다. 보호자 화면에만 둔다. */
     panel.appendChild(el('div', { class: 'toggle' }, [el('span', { text: '🗑️ 기록 전체 삭제 (모든 친구)' }), el('button', { text: '모두 지우기', style: 'background:#ff595e;color:#fff', onclick: function () { if (!confirm('키즈랩에 저장된 모든 친구의 기록과 설정을 지웁니다. 되돌릴 수 없어요. 계속할까요?')) return; try { var ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf('kidlab.') === 0) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} location.reload(); } })]));
     panel.appendChild(el('p', { style: 'color:#5e5e5e;font-size:16px;margin-top:16px', html: '💡 모든 기록은 이 컴퓨터의 브라우저(localStorage)에만 저장돼요. 서버로 보내지 않아요.<br>키보드: <b>Esc</b> = 앱 닫기, 미로/코딩은 <b>방향키</b> 사용 가능.' }));
     /* 운영자 사이트 첫 화면 링크는 보호자만 보는 이 화면에만 둔다 (첫 화면에는 광고·어른용 도구가 있다) */

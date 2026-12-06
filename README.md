@@ -5,7 +5,9 @@
 
 ## 바로 쓰기
 
-`index.html`을 더블클릭하면 끝. GitHub Pages에 올리면 주소만 알려주면 된다.
+주소: **https://themakerrobot.github.io/kids-lab/** (GitHub Pages, `main` 브랜치 루트를 그대로 배포)
+
+`index.html`을 더블클릭해도 열린다. 모든 파일(글꼴 포함)이 repo 안에 있어 외부 CDN을 쓰지 않는다.
 
 로컬에서 파일로 바로 열어도 동작하지만, 브라우저에 따라 iframe 제한이 걸릴 수 있어 간단한 서버를 띄우는 쪽이 안전하다.
 
