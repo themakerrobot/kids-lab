@@ -3,6 +3,8 @@ const { chromium, devices } = require('/opt/node22/lib/node_modules/playwright')
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ ...devices['Pixel 7'], locale: 'ko-KR' });
+  /* 판정을 보는 검사라 '혼자 써 보기' 방식으로 연다 */
+  await ctx.addInitScript(() => { try { localStorage.setItem('kidlab-trace-mode', 'free'); } catch (e) {} });
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push(e.message));
   /* 아이 손글씨 흉내: 획마다 옆으로 치우침(글자 100 기준), 손떨림, 획 끝 덜 긋기, 순서·방향 거꾸로.

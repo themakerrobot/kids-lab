@@ -228,8 +228,6 @@ main, .kl-main { flex: 1; padding: 18px; max-width: 1100px; margin: 0 auto; widt
   .sheet canvas { position: absolute; left: 0; top: 0; border-radius: 20px; }
   .sheet canvas.ink { touch-action: none; }
   .bar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
-  .meter { width: 100%; max-width: 420px; height: 16px; border-radius: 10px; background: #e8e8e8; overflow: hidden; }
-  .meter i { display: block; height: 100%; background: linear-gradient(90deg, #8ac926, #4caf50); width: 0; transition: width .35s; }
   .verdict { font-size: 22px; font-weight: 800; min-height: 30px; text-align: center; }
   .cur { font-size: 26px; font-weight: 900; }
   body.fixed { overflow: hidden; }
@@ -240,11 +238,10 @@ main, .kl-main { flex: 1; padding: 18px; max-width: 1100px; margin: 0 auto; widt
      세로가 더 길면(설치 앱의 앱 창 412×434 등) 옆으로 두면 넘치므로 위아래 그대로 둔다. */
   @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
     body.fixed .pad { display: grid; grid-template-columns: auto minmax(180px, 1fr);
-      grid-template-areas: "sheet title" "sheet meter" "sheet verdict" "sheet bar";
+      grid-template-areas: "sheet title" "sheet verdict" "sheet bar";
       align-content: center; justify-content: center; gap: 6px 14px; }
     body.fixed .pad .cur { grid-area: title; }
     body.fixed .pad .sheet { grid-area: sheet; align-self: center; }
-    body.fixed .pad .meter { grid-area: meter; }
     body.fixed .pad .verdict { grid-area: verdict; }
     body.fixed .pad .bar { grid-area: bar; }
   }
