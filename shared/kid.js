@@ -407,13 +407,23 @@
      가끔 음성 엔진이 멈춘(paused) 채로 남는다. 말하는 중일 때만 끊고 잠깐 뒤에 말하며, 늘 resume()을 먼저 부른다.
      iPad·iPhone은 지연하면 터치 밖이 되어 막힐 수 있으므로 끊고 바로 말한다.
      빠르게 여러 번 부르면 마지막 것만 말한다. */
+  var EMOJI_RE = null;
+  try { EMOJI_RE = new RegExp('[\\p{Extended_Pictographic}\\u{1F1E6}-\\u{1F1FF}\\u{1F3FB}-\\u{1F3FF}\\uFE0F\\u200D\\u20E3]', 'gu'); } catch (e) { EMOJI_RE = null; }
+  function stripEmoji(t) {
+    t = String(t);
+    if (EMOJI_RE) t = t.replace(EMOJI_RE, '');
+    return t.replace(/\s{2,}/g, ' ').trim();
+  }
   var speakSeq = 0, lastUtter = null;
   function speak(text, opts) {
     opts = opts || {};
     var st = meta().settings;
     if (!window.speechSynthesis || st.tts === false || st.mute || !text) return false;
+    /* 이모지는 읽지 않는다. 안드로이드 등은 "😊"를 "웃는 얼굴"처럼 이름으로 읽어 문장이 어색해진다 */
+    text = stripEmoji(text);
+    if (!text) return false;
     try {
-      var u = new SpeechSynthesisUtterance(String(text));
+      var u = new SpeechSynthesisUtterance(text);
       var lang = opts.lang || 'ko-KR';
       /* 부모가 고른 말 속도를 기준으로 삼는다 (기본 0.9) */
       var base = st.rate || 0.9;
