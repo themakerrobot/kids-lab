@@ -21,7 +21,7 @@
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="shared/db-tokens.css">
+<link rel="stylesheet" href="shared/tokens.css">
 <link rel="stylesheet" href="fonts/pretendard.css">
 <link rel="stylesheet" href="shared/app.css">
 <style>
@@ -302,6 +302,7 @@
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') window.__kidlabTryReload(); });
   }
 </script>
+<script src="shared/version.js"></script>
 <script src="shared/kid.js"></script>
 <script src="shared/apps.js"></script>
 <script src="shared/courses.js"></script>
@@ -930,7 +931,7 @@
         ' · 안전영역 ' + safe + ' · 작업줄 ' + Math.round(tbr.top) + '~' + Math.round(tbr.bottom) + ' · ' + (matchMedia('(display-mode: standalone)').matches ? '설치 앱' : '브라우저') + ' · ' + (navigator.userAgent.match(/(Chrome|Version|Firefox|SamsungBrowser)\/[\d.]+/) || [''])[0];
       panel.appendChild(el('details', { style: 'margin-top:10px;font-size:14px;color:var(--db-sub)' }, [el('summary', { text: '📐 화면 정보 (문제 알릴 때 캡처해 주세요)' }), el('div', { text: info, style: 'padding:8px 4px;word-break:break-all' })]));
     })();
-    panel.appendChild(el('p', { style: 'font-size:16px;margin:8px 0 0;color:var(--db-sub)', html: '<a href="https://dibrain.dev/" rel="noopener" style="display:inline-block;padding:10px 0;font-weight:800;color:var(--db-text)">DigitalBrain 첫 화면</a> · 키즈랩 밖으로 나가요' }));
+    panel.appendChild(el('p', { class: 'ver', style: 'font-size:15px;margin:10px 0 0;color:var(--db-sub)', text: '키즈랩 ' + ((window.KIDLAB_VERSION && window.KIDLAB_VERSION.label) || '버전 확인 불가') }));
     wrap.appendChild(panel); document.getElementById('panels').appendChild(wrap);
   }
 

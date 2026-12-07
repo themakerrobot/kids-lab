@@ -1,7 +1,7 @@
 /* KidLab 공용 앱 스타일 - 5세 기준 큰 글자, 큰 버튼, 명확한 피드백 */
-/* DigitalBrain 공통 토큰(색·글꼴)과 Pretendard. 글꼴 파일은 저장소 안에 있어 인터넷 없이도 쓴다.
+/* 공통 토큰(색·글꼴, tokens.css)과 Pretendard. 글꼴 파일은 저장소 안에 있어 인터넷 없이도 쓴다.
    앱 화면은 <html data-db-app="kids-lab" data-db-theme="light"> 로 키즈랩 크림 바탕을 고른다. */
-@import url("db-tokens.css");
+@import url("tokens.css");
 @import url("../fonts/pretendard.css");
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; height: 100%; }

@@ -5,7 +5,7 @@
 <title>키즈랩 — 사용 가이드</title>
 <link rel="icon" href="icons/favicon.ico" sizes="any">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="shared/db-tokens.css">
+<link rel="stylesheet" href="shared/tokens.css">
 <link rel="stylesheet" href="fonts/pretendard.css">
 <style>
   :root { --ink: #2b2b2b; --sub: #5d5d5d; --line: #e6e0d4; --paper: #fffdf8; --bg: #f6f2ea; --accent: #6a4c93; --soft: #f4f0ff; --yellow: #ffca3a; }
@@ -68,6 +68,7 @@
   <h1>📖 키즈랩 사용 가이드</h1>
   <p>5세부터 초등 고학년까지, 한글·읽기·수학·영어·생활을 놀이로 익히는 학습 공간입니다.</p>
   <a class="back" href="./">🏠 키즈랩으로 돌아가기</a>
+  <p class="ver" id="ver" style="font-size:14px;opacity:.8;margin-top:6px"></p>
 </div></header>
 <nav><div class="in">
   <a href="#start">시작하기</a><a href="#screen">화면</a><a href="#rules">학습 규칙</a><a href="#apps">앱 안내</a><a href="#courses">학습 코스</a><a href="#parent">부모 설정</a><a href="#faq">자주 묻는 질문</a>
@@ -178,8 +179,10 @@
 </section>
 
 </main>
+<script src="shared/version.js"></script>
 <script src="shared/apps.js"></script>
 <script src="shared/courses.js"></script>
+<script>(function () { var v = document.getElementById('ver'); if (v && window.KIDLAB_VERSION) v.textContent = '키즈랩 ' + window.KIDLAB_VERSION.label; })();</script>
 <script>
 (function () {
   var APPS = window.KIDLAB_APPS || [], C = window.KIDLAB_COURSES || { list: [], types: [] };

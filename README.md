@@ -90,7 +90,7 @@
 - 순수 HTML/CSS/JS. 빌드 도구·프레임워크·CDN 없이 모든 파일(글꼴 포함)이 repo 안에 있습니다.
 - 음성은 Web Speech API, 효과음은 Web Audio 합성이라 오디오 파일이 없습니다. 기록은 localStorage에만 남습니다.
 - 로컬 실행: `python -m http.server 8000` 후 `http://localhost:8000`
-- 배포: `main` 브랜치 루트를 GitHub Pages로 그대로 서빙합니다. 파일을 고치면 `sw.js`의 `CACHE` 값을 올립니다.
+- 배포: `main` 브랜치 루트를 GitHub Pages로 그대로 서빙합니다. 파일을 고치면 `sw.js`의 `CACHE` 번호와 `shared/version.js`의 `num`을 같이 올립니다. 지금 버전은 부모님 설정 맨 아래와 사용 가이드 맨 위에 보입니다.
 - 앱 추가: `apps/새앱/index.html`을 만들고 `shared/apps.js`에 한 줄. 퀴즈형은 `KidLab.runQuiz()`에 문제 생성 함수만 넘기면 채점·별·단계 조절이 붙습니다.
 - 테스트: `node tests/run.js` (Playwright + Chromium). 케이스와 합격 기준은 [`tests/TESTPLAN.md`](tests/TESTPLAN.md).
 - 앱별 설계, 판정 방법, 검증 수치 등 자세한 내용은 [`docs/DETAILS.md`](docs/DETAILS.md).

@@ -131,10 +131,16 @@ function staticChecks() {
     });
     rec('S09', !bad.length, bad.length ? bad.slice(0, 15).join(' | ') : '코스 ' + C.list.length + '개, 할 일 ' + tasks + '개 정상');
   }
+  if (want('S10')) {
+    /* 화면에 보이는 버전과 서비스워커 캐시 번호가 같아야 "새 버전인지" 표시가 믿을 만하다 */
+    const v = (read('shared/version.js').match(/num:\s*(\d+)/) || [])[1], c = (read('sw.js').match(/kidlab-v(\d+)/) || [])[1];
+    const shown = /shared\/version\.js/.test(read('index.html')) && /shared\/version\.js/.test(read('guide.html')) && /"\.\/shared\/version\.js"/.test(read('sw.js'));
+    rec('S10', !!v && v === c && shown, '버전 ' + v + ' · 캐시 kidlab-v' + c + (shown ? '' : ' · version.js 연결 안 됨'));
+  }
   if (want('S07')) {
     const man = JSON.parse(read('manifest.webmanifest')), miss = (man.icons || []).filter(i => !fs.existsSync(path.join(ROOT, i.src.replace(/^\.?\//, ''))));
-    /* id 는 시작 주소의 "도메인 루트" 기준으로 풀린다. "./" 이면 https://dibrain.dev/ 가 되어
-       같은 도메인의 블로그 앱(id "/")과 겹치고, 휴대폰이 이미 설치된 앱으로 보고 설치를 막는다. */
+    /* id 는 시작 주소의 "도메인 루트" 기준으로 풀린다. "./" 이면 도메인 루트(id "/")가 되어
+       같은 도메인의 다른 앱과 겹치고, 휴대폰이 이미 설치된 앱으로 보고 설치를 막는다. */
     const idOk = man.id === '/kids-lab/';
     if (!idOk) miss.push({ src: 'id가 "/kids-lab/" 이 아님: ' + JSON.stringify(man.id) });
     rec('S07', !miss.length, miss.length ? '문제 ' + miss.map(i => i.src).join(',') : '아이콘 ' + man.icons.length + '개, id ' + man.id);
