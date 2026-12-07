@@ -30,6 +30,16 @@
     return { text: NAME[ch] || ch, lang: 'ko-KR' };
   }
 
+  /* 글자 이름은 그 글자의 말(영어 글자는 영어 목소리)로, 칭찬은 한국어 목소리로 따로 읽는다.
+     "A. 잘했어요"를 한 번에 영어 목소리로 읽으면 한국어가 외국인 발음이 된다. */
+  var PRAISE_GAP = 750;   /* 글자 이름 뒤 칭찬까지 (ms) */
+  var NEXT_DELAY = 2100;  /* 다 쓴 뒤 다음 글자로 넘어가기까지 (ms). 칭찬이 끝날 시간을 둔다 */
+  function praise(say, msg) {
+    if (say.lang.indexOf('ko') === 0) { K.speak(say.text + '. ' + msg, { lang: say.lang }); return; }
+    K.speak(say.text, { lang: say.lang });
+    setTimeout(function () { K.speak(msg, { lang: 'ko-KR' }); }, PRAISE_GAP);
+  }
+
   /* 쓰기 방식: 'guide'(따라 쓰기) / 'free'(혼자 써 보기). 기기에 기억해 두되, 저장이 막혀도 동작한다 */
   var MODE_KEY = 'kidlab-trace-mode';
   var mode = 'guide';
@@ -286,8 +296,8 @@
       var say = sayOf(set.id, ch);
       verdict.textContent = '🌟 다 썼어요! 참 잘했어요';
       K.addStar(1); K.event('trace'); K.sfx.win(); K.confetti(); markDone(set.id, ch);
-      K.speak(say.text + '. 잘했어요', { lang: say.lang });
-      setTimeout(function () { if (document.body.contains(sheet)) nextChar(); }, 1700);
+      praise(say, '잘했어요');
+      setTimeout(function () { if (document.body.contains(sheet)) nextChar(); }, NEXT_DELAY);
     }
     function guidedDown(e) {
       if (finished) return;
@@ -403,13 +413,13 @@
       if (great) {
         verdict.textContent = '🌟 아주 잘 썼어요!';
         K.addStar(2); K.event('trace'); K.sfx.win(); K.confetti(); markDone(set.id, ch);
-        K.speak(say.text + '. 아주 잘 썼어요', { lang: say.lang });
-        setTimeout(nextChar, 1600);
+        praise(say, '아주 잘 썼어요');
+        setTimeout(function () { if (document.body.contains(sheet)) nextChar(); }, NEXT_DELAY);
       } else if (ok) {
         verdict.textContent = s.inOrder ? '👍 잘했어요!' : '👍 잘했어요! 다음엔 번호 순서대로 써 봐요';
         K.addStar(1); K.event('trace'); K.sfx.correct(); markDone(set.id, ch);
-        K.speak(say.text + '. 잘했어요', { lang: say.lang });
-        setTimeout(nextChar, 1600);
+        praise(say, '잘했어요');
+        setTimeout(function () { if (document.body.contains(sheet)) nextChar(); }, NEXT_DELAY);
       } else if (s.spill > 18) {
         verdict.textContent = '칸 밖으로 크게 그렸어요. 회색 글자만 써 봐요';
         K.sfx.wrong(); K.speak('회색 글자만 써 봐요');
