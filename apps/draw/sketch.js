@@ -306,7 +306,7 @@
       });
       tools.appendChild(pal);
       var tb = {};
-      [['fill', '🪣 채우기'], ['brush', '🖌️ 붓']].forEach(function (t) {
+      [['fill', '💧 채우기'], ['brush', '🖌️ 붓']].forEach(function (t) {
         var b = el('button', { class: 'kl-btn' + (t[0] === tool ? ' sel-tool' : ''), text: t[1] });
         b.addEventListener('click', function () { tool = t[0]; for (var k in tb) tb[k].classList.toggle('sel-tool', k === tool); K.sfx.pop(); verdict.textContent = tool === 'fill' ? '칸을 누르면 그 칸이 칠해져요' : '손가락으로 문질러 칠해요'; });
         tb[t[0]] = b; bar.appendChild(b);
