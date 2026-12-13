@@ -2,7 +2,7 @@
    파일을 고치면 CACHE 값을 올린다.
    글꼴(Pretendard) 조각 파일 92개는 미리 받지 않는다. 화면에 필요한 조각만 처음 쓸 때 받아
    FONT_CACHE에 두고, 다음부터는 저장해 둔 것을 쓴다. 글꼴은 바뀌지 않으므로 CACHE를 올려도 지우지 않는다. */
-var CACHE = 'kidlab-v40';
+var CACHE = 'kidlab-v41';
 var FONT_CACHE = 'kidlab-fonts-v1';
 var SHELL = [
   "./",
@@ -37,6 +37,7 @@ var SHELL = [
   "./apps/daily/index.html",
   "./apps/diary/index.html",
   "./apps/draw/index.html",
+  "./apps/draw/sketch.js",
   "./apps/english/index.html",
   "./apps/feelings/index.html",
   "./apps/hangul/index.html",

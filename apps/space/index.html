@@ -5,7 +5,7 @@
 <title>쌓기나무·칠교</title>
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
-  .iso { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .iso { display: block; margin: 0 auto; max-width: 100%; height: auto; max-height: 46vh; }
   .kl-choice .iso { width: 100%; max-width: 150px; }
   .tan-wrap { max-width: 720px; margin: 0 auto; text-align: center; }
   .tan-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
@@ -71,7 +71,8 @@
     /* 가장 높은 점은 맨 뒤 기둥(0,0)의 꼭대기 */
     var pad = 8, top = P(0, 0, maxH(s))[1];
     var vb = [minX - pad, top - pad, maxX - minX + pad * 2, maxY - top + pad * 2];
-    return '<svg class="iso" viewBox="' + vb.join(' ') + '" style="width:' + (maxW || 300) + 'px">' + g + '</svg>';
+    /* 나무 한 개가 늘 비슷한 크기로 보이게, 그림 범위에 비례해 폭을 정한다 (화면보다 넓으면 max-width로 줄어든다) */
+    return '<svg class="iso" viewBox="' + vb.join(' ') + '" style="width:' + Math.round(Math.max(maxW || 0, vb[2] * 2.3)) + 'px">' + g + '</svg>';
   }
   function maxH(s) { var m = 0; s.h.forEach(function (c) { c.forEach(function (v) { m = Math.max(m, v); }); }); return m; }
   /* 바닥에 닿은 자리: 같은 방향으로 바닥 칸만 그린다 */
@@ -164,7 +165,7 @@
     var vb = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
     var xs = [vb[0], vb[0] + vb[2], from[0] - 16, lab[0] - 16, lab[0] + 16], ys = [vb[1], vb[1] + vb[3], from[1] + 8, lab[1] + 12];
     var nx = Math.min.apply(null, xs), ny = Math.min.apply(null, ys), nw = Math.max.apply(null, xs) - nx, nh = Math.max.apply(null, ys) - ny;
-    return svg.replace(/viewBox="[^"]+"/, 'viewBox="' + [nx, ny, nw, nh].join(' ') + '"').replace('</svg>', arrow + '</svg>');
+    return svg.replace(/viewBox="[^"]+"/, 'viewBox="' + [nx, ny, nw, nh].join(' ') + '"').replace(/style="width:\d+px"/, 'style="width:' + Math.round(nw * 2) + 'px"').replace('</svg>', arrow + '</svg>');
   }
   function viewQuiz() {
     quiz('view', function (i, lv) {
@@ -260,19 +261,38 @@
     wrap.appendChild(el('div', { class: 'tan-head' }, [el('div', { class: 't', text: pz.e + ' ' + pz.n + ' 만들기' }), hintBtn]));
     main.appendChild(wrap);
 
-    var slots = pz.p.map(function (x) { return { type: x[0], poly: x[1], key: shapeKey(x[1]), c: centroid(x[1]), filled: false }; });
+    /* 처음 일곱 모양은 좌표가 1~3칸으로 작아서 판에 비해 조그맣게 보였다. 긴 쪽이 4칸이 되게 키운다 */
+    var bb0 = bbox(pz.p.map(function (x) { return x[1]; })), k = Math.max(1, 4 / Math.max(bb0[2] - bb0[0], bb0[3] - bb0[1]));
+    var parts = pz.p.map(function (x) { return [x[0], x[1].map(function (q) { return [q[0] * k, q[1] * k]; })]; });
+    var slots = parts.map(function (x) { return { type: x[0], poly: x[1], key: shapeKey(x[1]), c: centroid(x[1]), filled: false }; });
     var bb = bbox(slots.map(function (s) { return s.poly; }));
     var bw = bb[2] - bb[0], bh = bb[3] - bb[1];
-    /* 조각 받침: 판 아래에 한 줄(넘치면 여러 줄)로 늘어놓는다 */
-    var W = Math.max(bw + 1, 5), trayY = bb[3] + 1, rowH = 0, cx = bb[0] - (W - bw) / 2 + 0.3;
-    var pieces = K.shuffle(slots.map(function (s, k) { return k; })).map(function (k) {
-      var s = slots[k], pb = bbox([s.poly]), w = pb[2] - pb[0], h = pb[3] - pb[1];
-      if (cx + w > bb[0] - (W - bw) / 2 + W - 0.2) { cx = bb[0] - (W - bw) / 2 + 0.3; trayY += rowH + 0.4; rowH = 0; }
-      var home = [cx - pb[0], trayY - pb[1]];
-      cx += w + 0.4; rowH = Math.max(rowH, h);
-      return { type: s.type, poly: s.poly, key: s.key, home: home, off: home.slice(), placed: false };
+    var order = K.shuffle(slots.map(function (s, k2) { return k2; }));
+    /* 조각 받침: 판 아래에 늘어놓는다. 받침 폭을 여러 가지로 해 보고, 화면에 가장 크게 들어가는 폭을 고른다
+       (좁으면 줄이 많아져 판이 길어지고, 그만큼 화면에 맞추느라 전체가 작아진다) */
+    function trayLayout(W) {
+      var x0 = bb[0] - (W - bw) / 2, trayY = bb[3] + 1, rowH = 0, cx = x0 + 0.3;
+      var homes = order.map(function (k2) {
+        var s = slots[k2], pb = bbox([s.poly]), w = pb[2] - pb[0], h = pb[3] - pb[1];
+        if (cx + w > x0 + W - 0.2 && cx > x0 + 0.3) { cx = x0 + 0.3; trayY += rowH + 0.4; rowH = 0; }
+        var home = [cx - pb[0], trayY - pb[1]];
+        cx += w + 0.4; rowH = Math.max(rowH, h);
+        return { k: k2, home: home };
+      });
+      return { W: W, homes: homes, H: trayY + rowH + 0.4 - (bb[1] - 0.5) };
+    }
+    var availW = Math.max(200, Math.min(720, wrap.clientWidth || window.innerWidth - 24)), availH = Math.max(220, window.innerHeight - 210);
+    var best = null;
+    for (var Wt = Math.max(bw + 1, 5); Wt <= Math.max(bw + 1, 5) * 3; Wt += 0.5) {
+      var L = trayLayout(Wt), sc = Math.min(availW / L.W, availH / L.H);
+      if (!best || sc > best.sc + 1e-6) { best = L; best.sc = sc; }
+    }
+    var W = best.W;
+    var pieces = best.homes.map(function (hm) {
+      var s = slots[hm.k];
+      return { type: s.type, poly: s.poly, key: s.key, home: hm.home, off: hm.home.slice(), placed: false };
     });
-    var left = bb[0] - (W - bw) / 2, top = bb[1] - 0.5, H = trayY + rowH + 0.4 - top;
+    var left = bb[0] - (W - bw) / 2, top = bb[1] - 0.5, H = best.H;
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', [left, top, W, H].join(' '));
     svg.setAttribute('class', 'tan-svg');

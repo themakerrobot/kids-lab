@@ -6,20 +6,6 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .studio { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-  @media (max-width: 760px) {
-    canvas { max-height: 32vh; }
-    main > .kl-prompt { font-size: 18px !important; margin-bottom: 6px; }
-    .studio { gap: 8px; }
-    .tools { min-width: 0; width: 100%; gap: 6px; }
-    .tools > div.label { display: none; }          /* 색깔·굵기 같은 안내 글은 접는다 */
-    .palette { grid-template-columns: repeat(12, 1fr); gap: 4px; }
-    .palette button { width: 100%; height: 30px; border-radius: 8px; border-width: 2px; }
-    .sizes { gap: 5px; }
-    .sizes button { height: 40px; font-size: 14px; }
-    .stamps { grid-template-columns: repeat(12, 1fr); gap: 3px; }
-    .stamps button { font-size: 18px; padding: 2px; }
-    .gallery { grid-template-columns: repeat(2, 1fr); }
-  }
   canvas { background: #fff; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.1); touch-action: none; max-width: 100%; cursor: crosshair; }
   .tools { display: flex; flex-direction: column; gap: 10px; min-width: 200px; }
   .palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -38,11 +24,34 @@
   .tmpl { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
   .tmpl button { background: #fff; border-radius: 18px; padding: 12px; font-size: 60px; box-shadow: 0 5px 0 rgba(0,0,0,.08); }
   .tmpl button small { display: block; font-size: 16px; font-weight: 800; }
+  /* 따라 그리고 색칠하기 */
+  .sheet canvas.paint, .sheet canvas.guide, .sheet canvas.ink { position: absolute; left: 0; top: 0; max-height: none; box-shadow: none; border-radius: 20px; background: transparent; }
+  .sheet canvas.paint { background: #fff; }
+  .sk-pal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; flex: 1 1 100%; width: 100%; max-width: 460px; }
+  .sk-pal button { min-width: 0; padding: 0; height: 38px; border-radius: 12px; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  .sk-pal button.sel { outline: 3px solid #333; }
+  .kl-btn.sel-tool { background: #ffca3a; }
+  /* 휴대폰: 기본 규칙보다 뒤에 있어야 덮어쓴다 (예전에는 앞에 있어 적용되지 않았다) */
+  @media (max-width: 760px) {
+    .studio canvas { width: min(100%, calc(56vh * var(--ar, 1.333))); height: auto; }   /* 비율 그대로 화면에 맞춘다 (늘이면 터치 위치가 어긋난다) */
+    main > .kl-prompt { font-size: 18px !important; margin-bottom: 6px; }
+    .studio { gap: 8px; }
+    .tools { min-width: 0; width: 100%; gap: 6px; }
+    .tools > div.label { display: none; }          /* 색깔·굵기 같은 안내 글은 접는다 */
+    .palette { grid-template-columns: repeat(12, 1fr); gap: 4px; }
+    .palette button { width: 100%; min-width: 0; padding: 0; height: 30px; border-radius: 8px; border-width: 2px; }
+    .sizes { gap: 5px; }
+    .sizes button { height: 40px; font-size: 14px; }
+    .stamps { grid-template-columns: repeat(12, 1fr); gap: 3px; }
+    .stamps button { font-size: 18px; padding: 2px; }
+    .gallery { grid-template-columns: repeat(2, 1fr); }
+  }
 </style>
 </head>
 <body data-app="draw">
 <main id="main"></main>
 <script src="../../shared/kid.js"></script>
+<script src="sketch.js"></script>
 <script>
 (function () {
   var K = KidLab, el = K.el;
@@ -57,7 +66,8 @@
     var d = K.data();
     K.menu(main, [
       { icon: '🖌️', label: '자유롭게 그리기', color: '#ffd9e8', run: function () { studio(null); } },
-      { icon: '🖍️', label: '따라 그리기', color: '#fff3c4', run: templates },
+      { icon: '✏️', label: '따라 그리고 색칠하기', color: '#fff3c4', run: function () { KidSketch.start(main, home); } },
+      { icon: '🖍️', label: '그림 보고 그리기', color: '#ffe4d6', run: templates },
       { icon: '💡', label: '오늘의 그림 주제', color: '#e9f3ff', run: function () { var t = TOPICS[new Date().getDate() % TOPICS.length]; K.speak('오늘의 주제는 ' + t + K.josa(t, '이에요/예요')); studio(null, t); } },
       { icon: '🖼️', label: '내 갤러리 (' + d.drawings.length + ')', color: '#e3f7cf', run: gallery }
     ]);
@@ -66,13 +76,15 @@
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     main.appendChild(el('div', { class: 'kl-prompt', text: '무엇을 따라 그릴까요?' }));
     var g = el('div', { class: 'tmpl' });
-    TEMPLATES.forEach(function (t) { var b = el('button', { html: t[0] + '<small>' + t[1] + '</small>' }); b.addEventListener('click', function () { K.sfx.click(); studio(t[0], t[1] + ' 따라 그리기'); }); g.appendChild(b); });
+    TEMPLATES.forEach(function (t) { var b = el('button', { html: t[0] + '<small>' + t[1] + '</small>' }); b.addEventListener('click', function () { K.sfx.click(); studio(t[0], t[1] + ' 그리기'); }); g.appendChild(b); });
     main.appendChild(g);
   }
   function studio(tmpl, title) {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     if (title) main.appendChild(el('div', { class: 'kl-prompt', text: '🎨 ' + title, style: 'font-size:26px' }));
-    var W = 640, H = 480; var cv = el('canvas', { width: W, height: H }); var ctx = cv.getContext('2d');
+    /* 세로로 긴 화면(휴대폰)에서는 세로형 캔버스를 써서 화면을 꽉 채운다. 가로 640×480 그대로면 폭에 맞춰 작아졌다 */
+    var portrait = window.innerHeight > window.innerWidth * 1.15;
+    var W = portrait ? 480 : 640, H = portrait ? 600 : 480; var cv = el('canvas', { width: W, height: H }); cv.style.setProperty('--ar', String(W / H)); var ctx = cv.getContext('2d');
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
     if (tmpl) { ctx.font = '300px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = 0.18; ctx.fillText(tmpl, W / 2, H / 2 + 10); ctx.globalAlpha = 1; }
     var color = '#e63946', size = 10, tool = 'pen', stamp = '⭐', drawing = false, lx, ly, history = [], strokes = 0;
@@ -94,7 +106,7 @@
     var actions = el('div', { class: 'kl-row', style: 'margin:0;justify-content:flex-start' }, [
       el('button', { class: 'kl-btn', text: '↩ 되돌리기', style: 'font-size:18px;padding:10px 16px', onclick: function () { var h = history.pop(); if (h) ctx.putImageData(h, 0, 0); K.sfx.pop(); } }),
       el('button', { class: 'kl-btn', text: '🗑️ 새로', style: 'font-size:18px;padding:10px 16px', onclick: function () { snap(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); strokes = 0; } }),
-      el('button', { class: 'kl-btn green', text: '💾 저장', style: 'font-size:18px;padding:10px 16px', onclick: function () { if (strokes < 2) { K.toast('조금 더 그려볼까요? ✏️'); return; } var small = document.createElement('canvas'); small.width = 320; small.height = 240; small.getContext('2d').drawImage(cv, 0, 0, 320, 240); var url = small.toDataURL('image/jpeg', 0.7); K.mutate(function (d) { d.drawings.push({ t: Date.now(), title: title || '내 그림', img: url }); if (d.drawings.length > 40) d.drawings.shift(); }); K.addStar(2); K.event('save'); K.sfx.win(); K.confetti(); K.speak('멋진 그림이에요! 갤러리에 저장했어요'); strokes = 0; } }),
+      el('button', { class: 'kl-btn green', text: '💾 저장', style: 'font-size:18px;padding:10px 16px', onclick: function () { if (strokes < 2) { K.toast('조금 더 그려볼까요? ✏️'); return; } var small = document.createElement('canvas'); small.width = Math.round(W / 2); small.height = Math.round(H / 2); small.getContext('2d').drawImage(cv, 0, 0, small.width, small.height); var url = small.toDataURL('image/jpeg', 0.7); K.mutate(function (d) { d.drawings.push({ t: Date.now(), title: title || '내 그림', img: url }); if (d.drawings.length > 40) d.drawings.shift(); }); K.addStar(2); K.event('save'); K.sfx.win(); K.confetti(); K.speak('멋진 그림이에요! 갤러리에 저장했어요'); strokes = 0; } }),
       el('button', { class: 'kl-btn blue', text: '⬇ 파일로', style: 'font-size:18px;padding:10px 16px', onclick: function () { var a = el('a', { href: cv.toDataURL('image/png'), download: 'kidlab-drawing.png' }); document.body.appendChild(a); a.click(); a.remove(); } })
     ]);
     tools.appendChild(el('div', { class: 'label', style: 'font-weight:800', text: '색깔' })); tools.appendChild(pal);

@@ -475,6 +475,7 @@ const LEGACY = [
   ['I12b', 'e2e-bad2.js', [], o => /전체 칠하기\s+0%/.test(o) && /점 하나\s+0%/.test(o) && /지그재그 낙서\s+0%/.test(o), o => o.replace(/\s+/g, ' ')],
   ['I19', 'e2e-rough.js', [], o => { const r = [...o.matchAll(/^\s+(\S.*?)\s+(\d+)% \(/gm)]; return r.length >= 6 && r.every(m => +m[2] >= 90) && /오류: 없음/.test(o); }, o => o.replace(/\s+/g, ' ')],
   ['I20', 'e2e-guided.js', [], o => /끝남: 151 \(100%\)/.test(o) && /완료 버튼이 보인 화면: 0/.test(o) && /방향 거꾸로\s+0%/.test(o) && /엉뚱한 곳에서 시작\s+0%/.test(o) && /오류: 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 260)],
+  ['I21', 'e2e-sketch.js', [], o => { const m = o.match(/따라 그리기 끝남: (\d+)\/(\d+) · 색칠 됨: (\d+)\/(\d+)/); return !!m && m[1] === m[2] && m[3] === m[4] && /혼자 그리기 → 색칠: 됨/.test(o) && /오류: 없음/.test(o); }, o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I13', 'copyjudge.js', [], o => /trace\s+통과 32\/32/.test(o) && /fill\s+통과 0\/32/.test(o) && /dot\s+통과 0\/32/.test(o) && /글꼴에 없는 글자 없음/.test(o), o => o.replace(/\s+/g, ' ')],
   ['I15', 'elev2.js', [], o => /돌려 본 건물 20/.test(o) && /문제 없음/.test(o), o => (o.match(/돌려 본 건물.*/) || [''])[0]],
   ['I16', 'arcade.js', [OUT], o => !/오류 (?!없음)/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 200)],
