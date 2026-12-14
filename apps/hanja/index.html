@@ -206,7 +206,7 @@
     main.appendChild(el('div', { class: 'kl-row', style: 'margin-top:14px' }, [
       el('button', { class: 'speak-btn', text: '🔊 읽기', onclick: function () { K.speak(c[1] + '. ' + c[2]); } }),
       el('button', { class: 'kl-btn primary', text: '✍️ 필사하기', onclick: function () {
-        KidCopy.open({ main: main, text: c[0], title: c[0] + ' (' + c[1] + ')', sub: c[2], say: c[3].join(', ') + '. ' + c[2],
+        KidCopy.open({ main: main, text: c[0], title: c[0] + ' (' + c[1] + ')', sub: c[2], say: c[3].join(', ') + '. ' + c[2], reads: c[3],
           back: function () { cjDetail(i); },
           onDone: function (n) { if (n) K.mutate(function (d) { var pr = d.progress.hanja || (d.progress.hanja = {}); var a = pr.cj || (pr.cj = []); if (a.indexOf(i) < 0) a.push(i); }); } });
       } }),
