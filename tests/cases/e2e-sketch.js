@@ -54,20 +54,31 @@ function dense(st, d) {
     if (s && s.phase === 'color') drawOk++; else { fails.push(inf.n + ' 그리기 안 끝남 (획 ' + (s && s.stroke + 1) + '/' + (s && s.strokes) + ')'); continue; }
     /* 닫힌 칸 찾기: 그림 안쪽 점을 차례로 눌러 보고, 바깥(모서리)까지 칠해지면 되돌리고 다음 점을 누른다 */
     const sbox = (await info(i)).box;   /* 색칠 단계로 넘어가며 색 단추가 생겨 판 크기가 바뀐다 */
-    const cands = [inside(inf.S[0])];
-    for (let yy = 20; yy <= 80; yy += 6) for (let xx = 20; xx <= 80; xx += 6) cands.push([xx, yy]);
-    let ok = false, tried = 0, last = '';
-    for (const q of cands) {
-      const isWall = await p.evaluate((q) => { const c = document.querySelector('.sheet canvas.ink'); return c.getContext('2d').getImageData(Math.floor(q[0] / 100 * c.width), Math.floor(q[1] / 100 * c.height), 1, 1).data[3] >= 128; }, q);
-      if (isWall) continue;
-      if (++tried > 25) break;
+    /* 판의 선(벽)을 읽어 바깥과 이어지지 않은 칸을 찾고, 그 칸 한가운데를 누른다. 닫힌 칸이 하나도 없으면 선이 벌어진 것이다 */
+    const q = await p.evaluate(() => {
+      const c = document.querySelector('.sheet canvas.ink'), W = c.width, H = c.height, a = c.getContext('2d').getImageData(0, 0, W, H).data;
+      const wall = i => a[i * 4 + 3] >= 128, seen = new Uint8Array(W * H);
+      let best = null;
+      for (let y0 = 2; y0 < H - 2; y0 += 3) for (let x0 = 2; x0 < W - 2; x0 += 3) {
+        const s0 = y0 * W + x0; if (seen[s0] || wall(s0)) continue;
+        const st = [s0], pts = []; seen[s0] = 1; let edge = false;
+        while (st.length) { const i = st.pop(), x = i % W, y = (i - x) / W; pts.push(i); if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true;
+          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && !seen[j] && !wall(j)) { seen[j] = 1; st.push(j); } }
+        if (!edge && pts.length > 60 && (!best || pts.length > best.length)) best = pts;
+      }
+      if (!best) return null;
+      /* 칸 안에서 벽과 가장 먼 쪽에 가까운 점: 칸 점들 중 가운데(무게중심)에 가장 가까운 칸 점 */
+      let sx = 0, sy = 0; best.forEach(i => { sx += i % W; sy += Math.floor(i / W); }); sx /= best.length; sy /= best.length;
+      let pick = best[0], bd = 1e9; best.forEach(i => { const d = (i % W - sx) ** 2 + (Math.floor(i / W) - sy) ** 2; if (d < bd) { bd = d; pick = i; } });
+      return [(pick % W + 0.5) / W * 100, (Math.floor(pick / W) + 0.5) / H * 100];
+    });
+    let ok = false, last = '닫힌 칸 없음 (선이 벌어짐)';
+    if (q) {
       const before = await pixelAt(q);
       await p.mouse.click(sbox.x + sbox.w * q[0] / 100, sbox.y + sbox.h * q[1] / 100); await p.waitForTimeout(80);
       const after = await pixelAt(q), corner = await pixelAt([1, 1]);
-      last = before + ' → ' + after + ' (바깥 ' + corner + ')';
-      if (corner.join() !== '255,255,255') { await p.locator('.bar button:has-text("되돌리기")').click(); await p.waitForTimeout(60); continue; }
-      ok = after.join() === '230,57,70' && before.join() === '255,255,255';
-      break;
+      last = q.map(v => v.toFixed(1)) + ': ' + before + ' → ' + after + ' (바깥 ' + corner + ')';
+      ok = after.join() === '230,57,70' && before.join() === '255,255,255' && corner.join() === '255,255,255';
     }
     if (ok) fillOk++; else fails.push(inf.n + ' 색칠 안 됨 ' + last);
   }
