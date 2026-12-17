@@ -49,14 +49,24 @@ function dense(st, d) {
     await draw(inf.box, inf.S.map(st => dense(st, 2.5).map(q => [q[0] + dx + (rnd() * 2 - 1) * 2, q[1] + dy + (rnd() * 2 - 1) * 2])));
     const s = await state();
     if (s && s.phase === 'color') drawOk++; else { fails.push(inf.n + ' 그리기 안 끝남 (획 ' + (s && s.stroke + 1) + '/' + (s && s.strokes) + ')'); continue; }
-    const q = inside(inf.S[0]);
-    const before = await pixelAt(q);
+    /* 닫힌 칸 찾기: 그림 안쪽 점을 차례로 눌러 보고, 바깥(모서리)까지 칠해지면 되돌리고 다음 점을 누른다 */
     const sbox = (await info(i)).box;   /* 색칠 단계로 넘어가며 색 단추가 생겨 판 크기가 바뀐다 */
-    await p.mouse.click(sbox.x + sbox.w * q[0] / 100, sbox.y + sbox.h * q[1] / 100); await p.waitForTimeout(150);
-    const after = await pixelAt(q);
-    const corner = await pixelAt([1, 1]);
-    if (after.join() === '230,57,70' && before.join() === '255,255,255' && corner.join() === '255,255,255') fillOk++;
-    else fails.push(inf.n + ' 색칠 안 됨 ' + before + ' → ' + after + ' (바깥 ' + corner + ')');
+    const cands = [inside(inf.S[0])];
+    for (let yy = 20; yy <= 80; yy += 6) for (let xx = 20; xx <= 80; xx += 6) cands.push([xx, yy]);
+    let ok = false, tried = 0, last = '';
+    for (const q of cands) {
+      const isWall = await p.evaluate((q) => { const c = document.querySelector('.sheet canvas.ink'); return c.getContext('2d').getImageData(Math.floor(q[0] / 100 * c.width), Math.floor(q[1] / 100 * c.height), 1, 1).data[3] >= 128; }, q);
+      if (isWall) continue;
+      if (++tried > 25) break;
+      const before = await pixelAt(q);
+      await p.mouse.click(sbox.x + sbox.w * q[0] / 100, sbox.y + sbox.h * q[1] / 100); await p.waitForTimeout(80);
+      const after = await pixelAt(q), corner = await pixelAt([1, 1]);
+      last = before + ' → ' + after + ' (바깥 ' + corner + ')';
+      if (corner.join() !== '255,255,255') { await p.locator('.bar button:has-text("되돌리기")').click(); await p.waitForTimeout(60); continue; }
+      ok = after.join() === '230,57,70' && before.join() === '255,255,255';
+      break;
+    }
+    if (ok) fillOk++; else fails.push(inf.n + ' 색칠 안 됨 ' + last);
   }
   console.log('따라 그리기 끝남:', drawOk + '/' + n, '· 색칠 됨:', fillOk + '/' + n);
   if (fails.length) fails.forEach(f => console.log('  ' + f));
