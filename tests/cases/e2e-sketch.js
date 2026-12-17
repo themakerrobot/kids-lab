@@ -20,7 +20,10 @@ function dense(st, d) {
     await p.goto(URL); await p.waitForSelector('.kl-menu-item');
     const names = await p.$$eval('.kl-menu-item', e => e.map(x => x.textContent));
     await p.locator('.kl-menu-item').nth(names.findIndex(t => t.includes('따라 그리고 색칠하기'))).click();
-    await p.waitForSelector('.tmpl button'); await p.locator('.tmpl button').nth(i).click();
+    await p.waitForSelector('.tmpl button');
+    /* 목록은 쉬운 것부터 다시 정렬되므로 순서가 아니라 이름으로 찾는다 ('달'과 '달팽이'처럼 겹치지 않게 정확히) */
+    const name = await p.evaluate((i) => window.KidSketch.pics[i].n, i);
+    await p.locator('.tmpl button').filter({ has: p.locator('small', { hasText: new RegExp('^' + name + '( ✔)?$') }) }).first().click();
     await p.waitForSelector('.sheet canvas.ink'); await p.waitForTimeout(250);
     await p.locator('.bar button:has-text("지우기")').click();
   }
