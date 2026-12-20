@@ -19,13 +19,14 @@
   /* 미니 스도쿠 */
   .sd-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .sd { display: grid; gap: 0; background: #333; border: 3px solid #333; border-radius: 10px; overflow: hidden; touch-action: manipulation; }
-  .sd button { min-width: 0; padding: 0; border: 0; border-radius: 0; background: #fff; font-size: 26px; font-weight: 900; color: #1982c4; box-shadow: none; }
+  .sd button { min-width: 0; padding: 0; border: 0; border-radius: 0; background: #fff; font-size: inherit; font-weight: 900; color: #1982c4; box-shadow: none; }
   .sd button.given { color: #222; background: #f2f2f2; }
   .sd button.sel { background: #ffe08a; }
   .sd button.bad { background: #ffc9c9; }
   .sd button.ok { color: #2f7d32; }
   .sd-pad { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .sd-pad button { width: 58px; height: 58px; font-size: 26px; font-weight: 900; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  .sd-pad.small button { width: 44px; height: 46px; font-size: 22px; }
+  .sd-pad button { width: 54px; height: 54px; min-width: 0; padding: 0; font-size: 26px; font-weight: 900; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
   @media (max-width: 760px) { .seq { font-size: 26px; } .ops { font-size: 24px; } .say-box { font-size: 18px; } .say-box .who { min-width: 76px; } }
 </style>
 </head>
@@ -505,28 +506,46 @@
 
   /* ============ 숫자 퍼즐 (미니 스도쿠) ============
      정답 판을 규칙으로 만든 뒤 섞고, 답이 하나뿐인 동안만 칸을 비운다(풀이 프로그램으로 확인). */
+  /* 단계: 칸 수(4·6·9)와 남겨 두는 숫자 수(keep)로 어렵기를 정한다. id는 푼 기록에 쓰이므로 바꾸지 않는다 */
   var SDK = [
-    { id: 's4a', n: 4, bw: 2, bh: 2, keep: 10, label: '4칸 쉬움' },
-    { id: 's4b', n: 4, bw: 2, bh: 2, keep: 6, label: '4칸 보통' },
-    { id: 's6a', n: 6, bw: 3, bh: 2, keep: 20, label: '6칸 쉬움' },
-    { id: 's6b', n: 6, bw: 3, bh: 2, keep: 14, label: '6칸 어려움' }
+    { id: 's4z', n: 4, bw: 2, bh: 2, keep: 12, label: '1단계 · 4칸 아주 쉬움' },
+    { id: 's4a', n: 4, bw: 2, bh: 2, keep: 10, label: '2단계 · 4칸 쉬움' },
+    { id: 's4b', n: 4, bw: 2, bh: 2, keep: 6, label: '3단계 · 4칸 보통' },
+    { id: 's6a', n: 6, bw: 3, bh: 2, keep: 20, label: '4단계 · 6칸 쉬움' },
+    { id: 's6m', n: 6, bw: 3, bh: 2, keep: 16, label: '5단계 · 6칸 보통' },
+    { id: 's6b', n: 6, bw: 3, bh: 2, keep: 13, label: '6단계 · 6칸 어려움' },
+    { id: 's9a', n: 9, bw: 3, bh: 3, keep: 46, label: '7단계 · 9칸 쉬움' },
+    { id: 's9b', n: 9, bw: 3, bh: 3, keep: 36, label: '8단계 · 9칸 보통' },
+    { id: 's9c', n: 9, bw: 3, bh: 3, keep: 30, label: '9단계 · 9칸 어려움' }
   ];
+  /* 답의 개수를 limit개까지 센다. 넣을 수 있는 숫자가 가장 적은 빈칸부터 채워 9칸도 빠르게 끝난다 */
   function sdSolve(g, n, bw, bh, limit) {
-    var cnt = 0;
-    (function go(pos) {
+    var cnt = 0, full = (1 << (n + 1)) - 2;
+    var rowM = [], colM = [], boxM = [], bx = n / bw;
+    for (var k = 0; k < n; k++) { rowM.push(0); colM.push(0); boxM.push(0); }
+    var box = function (r, c) { return Math.floor(r / bh) * bx + Math.floor(c / bw); };
+    for (var p = 0; p < n * n; p++) if (g[p]) { var r0 = Math.floor(p / n), c0 = p % n, b = 1 << g[p]; rowM[r0] |= b; colM[c0] |= b; boxM[box(r0, c0)] |= b; }
+    function bits(x) { var c = 0; while (x) { x &= x - 1; c++; } return c; }
+    (function go() {
       if (cnt >= limit) return;
-      while (pos < n * n && g[pos]) pos++;
-      if (pos === n * n) { cnt++; return; }
-      var r = Math.floor(pos / n), c = pos % n;
-      for (var v = 1; v <= n; v++) if (canPut(g, n, bw, bh, r, c, v)) { g[pos] = v; go(pos + 1); g[pos] = 0; if (cnt >= limit) return; }
-    })(0);
+      var best = -1, bestFree = 0, bestN = 99;
+      for (var q = 0; q < n * n; q++) {
+        if (g[q]) continue;
+        var r = Math.floor(q / n), c = q % n, free = full & ~(rowM[r] | colM[c] | boxM[box(r, c)]), nb = bits(free);
+        if (nb < bestN) { bestN = nb; best = q; bestFree = free; if (nb <= 1) break; }
+      }
+      if (best < 0) { cnt++; return; }
+      if (!bestN) return;
+      var rr = Math.floor(best / n), cc = best % n, bb = box(rr, cc);
+      for (var v = 1; v <= n; v++) {
+        var m = 1 << v; if (!(bestFree & m)) continue;
+        g[best] = v; rowM[rr] |= m; colM[cc] |= m; boxM[bb] |= m;
+        go();
+        g[best] = 0; rowM[rr] &= ~m; colM[cc] &= ~m; boxM[bb] &= ~m;
+        if (cnt >= limit) return;
+      }
+    })();
     return cnt;
-  }
-  function canPut(g, n, bw, bh, r, c, v) {
-    for (var k = 0; k < n; k++) { if (g[r * n + k] === v || g[k * n + c] === v) return false; }
-    var r0 = r - r % bh, c0 = c - c % bw;
-    for (var y = r0; y < r0 + bh; y++) for (var x = c0; x < c0 + bw; x++) if (g[y * n + x] === v) return false;
-    return true;
   }
   function sdMake(cfg) {
     var n = cfg.n, bw = cfg.bw, bh = cfg.bh, sol = [];
@@ -550,18 +569,19 @@
     document.body.classList.remove('fixed');
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var d = sdDone();
-    K.menu(main, SDK.map(function (c) { return { icon: c.n === 4 ? '🟨' : '🟧', label: c.label + (d[c.id] ? ' (' + d[c.id] + '번 풂)' : ''), color: c.n === 4 ? '#fff3c4' : '#ffe4d6', run: function () { sudoku(c); } }; }));
+    K.menu(main, SDK.map(function (c) { return { icon: c.n === 4 ? '🟨' : c.n === 6 ? '🟧' : '🟥', label: c.label + (d[c.id] ? ' (' + d[c.id] + '번 풂)' : ''), color: c.n === 4 ? '#fff3c4' : c.n === 6 ? '#ffe4d6' : '#ffd6d6', run: function () { sudoku(c); } }; }));
     main.insertBefore(K.backButton(home), main.firstChild);
     main.appendChild(el('div', { class: 'kl-hint', text: '가로줄, 세로줄, 굵은 선 안에 같은 숫자가 두 번 들어가지 않게 채워요' }));
   }
   function sudoku(cfg) {
     var n = cfg.n, pz = sdMake(cfg), cur = pz.given.slice(), sel = -1;
-    document.body.classList.add('fixed');
+    /* 화면을 고정하지 않는다: 작은 휴대폰에서 9칸 판 아래 숫자 단추가 밀려나도 내려서 누를 수 있게 */
+    document.body.classList.remove('fixed');
     main.innerHTML = ''; main.appendChild(K.backButton(sudokuHome));
     var wrap = el('div', { class: 'sd-wrap' });
     var msg = el('div', { class: 'verdict', text: '빈칸을 누르고 숫자를 골라요' });
-    var cell = Math.max(40, Math.min(64, Math.floor((Math.min(window.innerWidth - 40, window.innerHeight - 330)) / n)));
-    var grid = el('div', { class: 'sd', style: 'grid-template-columns:repeat(' + n + ',' + cell + 'px);grid-auto-rows:' + cell + 'px' });
+    var cell = Math.max(n === 9 ? 30 : 40, Math.min(64, Math.floor((Math.min(window.innerWidth - 32, window.innerHeight - (n === 9 ? 360 : 330))) / n)));
+    var grid = el('div', { class: 'sd', style: 'grid-template-columns:repeat(' + n + ',' + cell + 'px);grid-auto-rows:' + cell + 'px;font-size:' + Math.round(cell * 0.55) + 'px' });
     var btns = cur.map(function (v, p) {
       var r = Math.floor(p / n), c = p % n;
       var bs = [(c % cfg.bw === cfg.bw - 1 && c < n - 1) ? '3px' : '1px', (r % cfg.bh === cfg.bh - 1 && r < n - 1) ? '3px' : '1px'];
@@ -573,7 +593,8 @@
       grid.appendChild(b); return b;
     });
     grid.style.gap = '0';
-    var padRow = el('div', { class: 'sd-pad' });
+    var padRow = el('div', { class: 'sd-pad', style: n === 9 && window.innerWidth < 400 ? 'max-width:' + (n * cell) + 'px' : '' });
+    if (n === 9 && window.innerWidth < 400) padRow.classList.add('small');
     range(1, n).forEach(function (v) {
       padRow.appendChild(el('button', { text: String(v), onclick: function () {
         if (sel < 0) { msg.textContent = '먼저 빈칸을 눌러요 👆'; return; }
