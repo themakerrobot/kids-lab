@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ko" data-db-app="kids-lab" data-db-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>생각 놀이</title>
+<link rel="stylesheet" href="../../shared/app.css">
+<style>
+  .bal { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+  .bal svg { width: 210px; max-width: 46vw; height: auto; display: block; }
+  .bal.big svg { width: 250px; max-width: 70vw; }
+  .seq { font-size: 34px; font-weight: 900; letter-spacing: 1px; word-break: keep-all; line-height: 1.5; }
+  .seq b { display: inline-block; min-width: 46px; padding: 0 8px; border-radius: 12px; background: #3d6b4f; color: #fff; }
+  .ops { font-size: 30px; font-weight: 900; line-height: 1.6; }
+  .ops b { display: inline-block; min-width: 42px; padding: 0 8px; border-radius: 12px; background: #3d6b4f; color: #fff; }
+  .net svg, .fig svg { display: block; margin: 0 auto; height: auto; }
+  .kl-choice .net svg { width: 100%; max-width: 130px; }
+  .say-box { text-align: left; display: inline-block; font-size: 21px; font-weight: 800; line-height: 1.7; }
+  .say-box .who { display: inline-block; min-width: 88px; }
+  /* 미니 스도쿠 */
+  .sd-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .sd { display: grid; gap: 0; background: #333; border: 3px solid #333; border-radius: 10px; overflow: hidden; touch-action: manipulation; }
+  .sd button { min-width: 0; padding: 0; border: 0; border-radius: 0; background: #fff; font-size: 26px; font-weight: 900; color: #1982c4; box-shadow: none; }
+  .sd button.given { color: #222; background: #f2f2f2; }
+  .sd button.sel { background: #ffe08a; }
+  .sd button.bad { background: #ffc9c9; }
+  .sd button.ok { color: #2f7d32; }
+  .sd-pad { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .sd-pad button { width: 58px; height: 58px; font-size: 26px; font-weight: 900; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  @media (max-width: 760px) { .seq { font-size: 26px; } .ops { font-size: 24px; } .say-box { font-size: 18px; } .say-box .who { min-width: 76px; } }
+</style>
+</head>
+<body data-app="think">
+<main id="main"></main>
+<script src="../../shared/kid.js"></script>
+<script>
+/* 생각 놀이 - 사고력 문제를 프로그램이 매번 새로 만든다.
+   문제는 손으로 옮긴 것이 아니라 규칙으로 만들고, 답이 하나뿐인지는 모든 경우를 직접 따져서 확인한다. */
+(function () {
+  var K = KidLab, el = K.el;
+  K.header({ title: '생각 놀이', icon: '🤔', say: '생각 놀이' });
+  var main = document.getElementById('main');
+  var R = K.randInt, pick = K.pick, shuffle = K.shuffle;
+
+  function home() {
+    document.body.classList.remove('fixed');
+    main.innerHTML = '';
+    K.menu(main, [
+      { icon: '⚖️', label: '저울 생각', mode: 'balance', color: '#e9f3ff', run: function () { quiz('balance', balanceQ); } },
+      { icon: '🔢', label: '수 규칙 찾기', mode: 'seq', color: '#fff3c4', run: function () { quiz('seq', seqQ); } },
+      { icon: '✨', label: '기호 규칙 찾기', mode: 'ops', color: '#ffe9ee', run: function () { quiz('ops', opsQ); } },
+      { icon: '📦', label: '접으면 주사위', mode: 'net', color: '#e3f7cf', run: function () { quiz('net', netQ); } },
+      { icon: '🎲', label: '주사위 맞은편', mode: 'dice', color: '#fde2c8', run: function () { quiz('dice', diceQ); } },
+      { icon: '🔺', label: '도형 모두 세기', mode: 'figs', color: '#ece6f5', run: function () { quiz('figs', figQ); } },
+      { icon: '🕵️', label: '누가 했을까?', mode: 'who', color: '#d0f4de', run: function () { quiz('who', whoQ); } },
+      { icon: '🧮', label: '숫자 퍼즐', color: '#ffd6a5', run: sudokuHome }
+    ]);
+    main.appendChild(el('div', { class: 'kl-hint', text: '답을 맞히는 것보다, 어떻게 알아냈는지 말해 보는 게 더 중요해요' }));
+  }
+  function quiz(mode, make) {
+    main.innerHTML = ''; main.appendChild(K.backButton(home));
+    var box = el('div'); main.appendChild(box);
+    K.runQuiz({ el: box, mode: mode, total: 6, make: make, onFinish: home });
+  }
+  /* 보기: 정답과 겹치지 않는 양수 오답 3개 */
+  function numChoices(ans, cands, n) {
+    n = n || 4;
+    var out = [ans], pool = cands.concat([ans + 1, ans - 1, ans + 2, ans - 2, ans + 3, ans * 2, ans + 5]);
+    for (var i = 0; i < pool.length && out.length < n; i++) { var v = pool[i]; if (v > 0 && Number.isInteger(v) && out.indexOf(v) < 0) out.push(v); }
+    for (var k = 1; out.length < n; k++) if (out.indexOf(ans + 3 + k) < 0) out.push(ans + 3 + k);
+    return shuffle(out).map(function (v) { return { html: String(v), correct: v === ans, say: String(v) }; });
+  }
+
+  /* ============ 저울 ============
+     모양마다 무게(정수)를 먼저 정하고, 그 무게로 수평인 저울을 만든다.
+     저울마다 새 모양이 하나씩만 나오게 해서(앞에서 무게를 안 모양과만 비교) 답이 하나로 정해진다. */
+  var SH = {
+    c: { n: '동그라미', svg: function (x, y) { return '<circle cx="' + x + '" cy="' + (y - 9) + '" r="9" fill="#4a90e2" stroke="#2b5d9b" stroke-width="1.5"/>'; } },
+    s: { n: '네모', svg: function (x, y) { return '<rect x="' + (x - 9) + '" y="' + (y - 18) + '" width="18" height="18" fill="#3cc84a" stroke="#227a2b" stroke-width="1.5"/>'; } },
+    t: { n: '세모', svg: function (x, y) { return '<polygon points="' + x + ',' + (y - 19) + ' ' + (x + 10) + ',' + y + ' ' + (x - 10) + ',' + y + '" fill="#ef4444" stroke="#9b1c1c" stroke-width="1.5"/>'; } },
+    d: { n: '마름모', svg: function (x, y) { return '<polygon points="' + x + ',' + (y - 20) + ' ' + (x + 10) + ',' + (y - 10) + ' ' + x + ',' + y + ' ' + (x - 10) + ',' + (y - 10) + '" fill="#ffd23f" stroke="#a08000" stroke-width="1.5"/>'; } }
+  };
+  function pan(items, cx, y) {
+    /* 한 줄에 4개까지, 넘치면 위로 쌓는다 */
+    var g = '', per = 4;
+    items.forEach(function (k, i) {
+      var row = Math.floor(i / per), col = i % per, inRow = Math.min(per, items.length - row * per);
+      var x = cx + (col - (inRow - 1) / 2) * 21, yy = y - row * 21;
+      g += k === '?' ? '<text x="' + x + '" y="' + (yy - 2) + '" font-size="24" font-weight="900" text-anchor="middle" fill="#555">?</text>' : SH[k].svg(x, yy);
+    });
+    return g;
+  }
+  /* tilt: 0 수평, 1 왼쪽이 무거움(왼쪽이 내려감), -1 오른쪽이 무거움 */
+  function balanceSvg(L, Rr, tilt) {
+    var d = (tilt || 0) * 12, ly = 80 + d, ry = 80 - d;
+    return '<svg viewBox="0 0 220 150"><polygon points="110,96 92,140 128,140" fill="#ddd" stroke="#999"/>' +
+      '<line x1="30" y1="' + ly + '" x2="190" y2="' + ry + '" stroke="#777" stroke-width="3"/>' +
+      '<rect x="6" y="' + (ly - 4) + '" width="74" height="7" rx="2" fill="#eee" stroke="#999"/>' +
+      '<rect x="140" y="' + (ry - 4) + '" width="74" height="7" rx="2" fill="#eee" stroke="#999"/>' +
+      pan(L, 43, ly - 5) + pan(Rr, 177, ry - 5) + '</svg>';
+  }
+  function rep(k, n) { var a = []; for (var i = 0; i < n; i++) a.push(k); return a; }
+  function weightOf(items, w) { return items.reduce(function (s, k) { return s + w[k]; }, 0); }
+  function balanceQ(i, lv) {
+    /* 높은 단계에서는 가끔 "가장 무거운/가벼운 것" 문제 */
+    if (lv >= 3 && i % 3 === 2) return orderQ(lv);
+    var order = lv <= 2 ? ['c', 's'].concat(lv === 2 ? ['t'] : []) : lv === 3 ? ['c', 't', 's'] : ['c', 't', 's', 'd'];
+    var w = { c: 1 }, eqs = [];
+    for (var k = 1; k < order.length; k++) {
+      var X = order[k], known = order.slice(0, k), tries = 0, made = null;
+      while (!made && tries++ < 40) {
+        var Y = pick(known), form = lv <= 1 ? 0 : R(0, 2);
+        if (form === 0) {               /* X 1개 = Y n개 */
+          var n = R(2, lv <= 2 ? 4 : 3); w[X] = w[Y] * n;
+          if (w[X] <= 12) made = [[X], rep(Y, n)];
+        } else if (form === 1) {        /* X 1개 = Y 1개 + 동그라미 m개 */
+          var m = R(1, 3); if (Y === 'c') continue; w[X] = w[Y] + m;
+          made = [[X], [Y].concat(rep('c', m))];
+        } else {                        /* X 2개 = Y 1개 + 동그라미 m개 (무게가 정수가 되게) */
+          if (Y === 'c') continue;
+          var mm = R(1, 4); if ((w[Y] + mm) % 2) continue; w[X] = (w[Y] + mm) / 2; if (w[X] <= 1 || w[X] === w[Y]) continue;
+          made = [[X, X], [Y].concat(rep('c', mm))];
+        }
+      }
+      if (!made) { w[X] = w[order[k - 1]] * 2; made = [[X], rep(order[k - 1], 2)]; }
+      if (Math.random() < 0.5) made.reverse();
+      eqs.push(made);
+    }
+    /* 묻는 것: 마지막 모양(과 덧붙임) = 단위 모양 몇 개 */
+    var last = order[order.length - 1], ask = lv <= 1 ? rep(last, R(2, 3)) : lv >= 4 && Math.random() < 0.5 ? [last, order[1]] : [last];
+    var unit = 'c';
+    if (lv >= 4) { var alt = order[1]; if (weightOf(ask, w) % w[alt] === 0 && ask.indexOf(alt) < 0) unit = alt; }
+    var ans = weightOf(ask, w) / w[unit];
+    if (!Number.isInteger(ans) || ans > 16) return balanceQ(i, lv);
+    /* 만든 저울이 정말 수평인지 확인 */
+    eqs.forEach(function (e) { if (weightOf(e[0], w) !== weightOf(e[1], w)) throw new Error('저울 무게가 맞지 않음'); });
+    var html = '<div class="bal">' + eqs.map(function (e) { return balanceSvg(e[0], e[1], 0); }).join('') + balanceSvg(ask, ['?'], 0) + '</div>';
+    var un = SH[unit].n;
+    return {
+      key: 'b' + JSON.stringify(eqs) + ask.join(''), prompt: html,
+      sub: '저울이 모두 수평이에요. ? 에 ' + un + K.josa(un, '이/가') + ' 몇 개 있어야 수평이 될까요?',
+      say: '저울이 모두 수평이에요. 물음표에 ' + un + K.josa(un, '이/가') + ' 몇 개 있어야 할까요?', cols: 4,
+      choices: numChoices(ans, [ans + 1, ans - 1, eqs.length + 1, weightOf(ask, w) + 1])
+    };
+  }
+  /* 기울어진 저울로 무게 순서 맞히기: 이웃한 두 모양씩 비교해 보여 주면 순서가 하나로 정해진다 */
+  function orderQ(lv) {
+    var ks = shuffle(lv >= 4 ? ['c', 's', 't', 'd'] : ['c', 's', 't']);   /* 앞쪽이 더 무겁다 */
+    var pairs = [];
+    for (var j = 0; j + 1 < ks.length; j++) pairs.push([ks[j], ks[j + 1]]);
+    pairs = shuffle(pairs).map(function (p) { return Math.random() < 0.5 ? { L: p[0], Rr: p[1], tilt: 1 } : { L: p[1], Rr: p[0], tilt: -1 }; });
+    var heavy = Math.random() < 0.5, ans = heavy ? ks[0] : ks[ks.length - 1];
+    var html = '<div class="bal">' + pairs.map(function (p) { return balanceSvg([p.L], [p.Rr], p.tilt); }).join('') + '</div>';
+    return {
+      key: 'o' + ks.join('') + heavy, prompt: html,
+      sub: '내려간 쪽이 더 무거워요. 가장 ' + (heavy ? '무거운' : '가벼운') + ' 것은?',
+      say: '내려간 쪽이 더 무거워요. 가장 ' + (heavy ? '무거운' : '가벼운') + ' 것은 무엇일까요?', cols: ks.length,
+      choices: shuffle(ks).map(function (k) { return { html: '<svg viewBox="-14 -26 28 30" width="48" height="52">' + SH[k].svg(0, 0) + '</svg>', correct: k === ans, say: SH[k].n }; })
+    };
+  }
+
+  /* ============ 수 규칙 ============ */
+  var SEQ = [
+    /* [최소 단계, 이름, 만들기(길이) -> 수열] */
+    [1, '더하기', function (n) { var a = R(1, 9), d = R(1, 3), s = []; for (var i = 0; i < n; i++) s.push(a + d * i); return s; }],
+    [2, '큰 수 더하기', function (n) { var a = R(1, 20), d = R(4, 9), s = []; for (var i = 0; i < n; i++) s.push(a + d * i); return s; }],
+    [2, '빼기', function (n) { var d = R(2, 5), a = d * n + R(1, 9), s = []; for (var i = 0; i < n; i++) s.push(a - d * i); return s; }],
+    [2, '두 배', function (n) { var a = R(1, 3), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] * 2); return s; }],
+    [3, '커지는 차', function (n) { var a = R(1, 5), d = R(1, 2), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] + d + i - 1); return s; }],
+    [3, '번갈아 더하기', function (n) { var a = R(1, 9), p = R(1, 3), q = R(4, 6), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] + (i % 2 ? p : q)); return s; }],
+    [3, '세 배', function (n) { var a = R(1, 2), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] * 3); return s.slice(0, Math.min(n, 6)); }],
+    [4, '두 배 하고 하나 더', function (n) { var a = R(1, 3), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] * 2 + 1); return s; }],
+    [4, '앞의 두 수 더하기', function (n) { var s = [R(1, 3), R(1, 4)]; for (var i = 2; i < n; i++) s.push(s[i - 1] + s[i - 2]); return s; }],
+    [4, '같은 수 곱하기', function (n) { var a = R(1, 3), s = []; for (var i = 0; i < n; i++) s.push((a + i) * (a + i)); return s; }],
+    [5, '앞의 세 수 더하기', function (n) { var s = [1, R(1, 2), R(2, 3)]; for (var i = 3; i < n; i++) s.push(s[i - 1] + s[i - 2] + s[i - 3]); return s; }],
+    [5, '이웃한 두 수 곱하기', function (n) { var a = R(1, 3), s = []; for (var i = 0; i < n; i++) s.push((a + i) * (a + i + 1)); return s; }],
+    [5, '두 줄 섞기', function (n) { var a = R(1, 5), b = R(20, 30), d = R(2, 3), s = []; for (var i = 0; i < n; i++) s.push(i % 2 ? b - d * ((i - 1) / 2) : a + d * (i / 2)); return s; }]
+  ];
+  function seqQ(i, lv) {
+    var pool = SEQ.filter(function (r) { return r[0] <= lv && r[0] >= Math.max(1, lv - 2); });
+    var rule = pick(pool), n = lv <= 2 ? 6 : 7, s = rule[2](n);
+    if (s.length < 5 || s.some(function (v) { return v <= 0 || v > 400; })) return seqQ(i, lv);
+    var at = R(lv <= 1 ? s.length - 1 : 2, s.length - 1);   /* 처음 두 수는 보여 준다 */
+    if (lv >= 3 && Math.random() < 0.4) at = R(2, s.length - 2);
+    var ans = s[at];
+    var shown = s.map(function (v, k) { return k === at ? '<b>?</b>' : String(v); }).join(' , ');
+    var prev = s[at - 1], prev2 = s[at - 2];
+    return {
+      key: 's' + s.join(','), prompt: '<div class="seq">' + shown + '</div>', sub: '규칙을 찾아 ? 에 들어갈 수를 골라요', say: '규칙을 찾아 물음표에 들어갈 수를 골라요', cols: 4,
+      choices: numChoices(ans, [prev + (prev - prev2), ans + 1, ans - 1, prev * 2])
+    };
+  }
+
+  /* ============ 기호 규칙: a ◆ b ============
+     예 세 줄을 보여 주고 네 번째를 묻는다. 규칙 후보를 모두 대 보아, 예에 맞는 다른 규칙이 다른 답을 내면 다시 만든다. */
+  var OPS = [
+    [1, function (a, b) { return a + b; }], [1, function (a, b) { return a + b + 1; }], [1, function (a, b) { return a + b - 1; }],
+    [2, function (a, b) { return a * 2 + b; }], [2, function (a, b) { return a + b * 2; }], [2, function (a, b) { return a * b; }], [2, function (a, b) { return (a + b) * 2; }],
+    [3, function (a, b) { return a * b + 1; }], [3, function (a, b) { return a * b - 1; }], [3, function (a, b) { return a * b + a; }], [3, function (a, b) { return a * a + b; }],
+    [4, function (a, b) { return a * b + a + b; }], [4, function (a, b) { return a * a + b * b; }], [4, function (a, b) { return (a + b) * b; }],
+    [5, function (a, b) { return a * b - a - b; }], [5, function (a, b) { var p = a * b; return Math.floor(p / 10) + p % 10; }], [5, function (a, b) { return a * a - b; }]
+  ];
+  function opsQ(i, lv) {
+    var pool = OPS.filter(function (r) { return r[0] <= lv && r[0] >= Math.max(1, lv - 1); });
+    for (var t = 0; t < 60; t++) {
+      var f = pick(pool)[1], ex = [], used = {};
+      while (ex.length < 4) { var a = R(2, lv <= 2 ? 6 : 9), b = R(1, lv <= 2 ? 6 : 9); if (used[a + ',' + b]) continue; used[a + ',' + b] = 1; ex.push([a, b, f(a, b)]); }
+      if (ex.some(function (e) { return e[2] < 0 || e[2] > 200; })) continue;
+      var q = ex[3], ans = q[2], clash = false;
+      OPS.forEach(function (o) { var g = o[1]; if (ex.slice(0, 3).every(function (e) { return g(e[0], e[1]) === e[2]; }) && g(q[0], q[1]) !== ans) clash = true; });
+      if (clash) continue;
+      var lines = ex.slice(0, 3).map(function (e) { return e[0] + ' ◆ ' + e[1] + ' = ' + e[2]; }).concat([q[0] + ' ◆ ' + q[1] + ' = <b>?</b>']);
+      var others = OPS.map(function (o) { return o[1](q[0], q[1]); });
+      return {
+        key: 'p' + JSON.stringify(ex), prompt: '<div class="ops">' + lines.join('<br>') + '</div>', sub: '◆ 는 어떤 규칙일까요? ? 에 들어갈 수를 골라요', say: '세모 네모 같은 기호가 어떤 규칙인지 찾아서 물음표에 들어갈 수를 골라요', cols: 4,
+        choices: numChoices(ans, others.filter(function (v) { return v !== ans && v > 0; }).slice(0, 4))
+      };
+    }
+    return opsQ(i, Math.max(1, lv - 1));
+  }
+
+  /* ============ 전개도 ============
+     정사각형 6개를 이은 모양을 만들고, 주사위를 굴리듯 칸을 따라 접어 본다.
+     여섯 칸이 정육면체의 여섯 면에 하나씩 닿으면 주사위가 된다. */
+  function hexomino() {
+    var cells = [[0, 0]], has = { '0,0': 1 };
+    while (cells.length < 6) {
+      var c = pick(cells), d = pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), nx = c[0] + d[0], ny = c[1] + d[1];
+      if (has[nx + ',' + ny]) continue; has[nx + ',' + ny] = 1; cells.push([nx, ny]);
+    }
+    return norm(cells);
+  }
+  function norm(cells) { var mx = Math.min.apply(null, cells.map(function (c) { return c[0]; })), my = Math.min.apply(null, cells.map(function (c) { return c[1]; })); return cells.map(function (c) { return [c[0] - mx, c[1] - my]; }).sort(function (a, b) { return a[1] - b[1] || a[0] - b[0]; }); }
+  /* 접기: 칸마다 정육면체의 어느 면이 바닥에 닿는지. 면 번호 0-1, 2-3, 4-5가 서로 맞은편 */
+  function fold(cells) {
+    var at = {}, face = {};
+    cells.forEach(function (c) { at[c[0] + ',' + c[1]] = c; });
+    var start = cells[0], st = { top: 0, bot: 1, n: 2, s: 3, e: 4, w: 5 };
+    face[start[0] + ',' + start[1]] = st.bot;
+    (function walk(c, s) {
+      [[1, 0, 'e'], [-1, 0, 'w'], [0, 1, 's'], [0, -1, 'n']].forEach(function (d) {
+        var k = (c[0] + d[0]) + ',' + (c[1] + d[1]);
+        if (!at[k] || face[k] !== undefined) return;
+        var t = { top: s.top, bot: s.bot, n: s.n, s: s.s, e: s.e, w: s.w };
+        if (d[2] === 'e') { t.bot = s.e; t.e = s.top; t.top = s.w; t.w = s.bot; }
+        if (d[2] === 'w') { t.bot = s.w; t.w = s.top; t.top = s.e; t.e = s.bot; }
+        if (d[2] === 's') { t.bot = s.s; t.s = s.top; t.top = s.n; t.n = s.bot; }
+        if (d[2] === 'n') { t.bot = s.n; t.n = s.top; t.top = s.s; t.s = s.bot; }
+        face[k] = t.bot; walk(at[k], t);
+      });
+    })(start, st);
+    return face;
+  }
+  function isCube(cells) { var f = fold(cells), seen = {}; return Object.keys(f).every(function (k) { if (seen[f[k]]) return false; seen[f[k]] = 1; return true; }) && Object.keys(f).length === 6; }
+  function netSvg(cells, labels) {
+    var u = 26, W = Math.max.apply(null, cells.map(function (c) { return c[0]; })) + 1, H = Math.max.apply(null, cells.map(function (c) { return c[1]; })) + 1;
+    var g = cells.map(function (c, k) {
+      var t = labels ? labels[k] : '';
+      return '<rect x="' + (c[0] * u) + '" y="' + (c[1] * u) + '" width="' + u + '" height="' + u + '" fill="' + (t === '?' ? '#ffe08a' : '#f4f4f4') + '" stroke="#555" stroke-width="1.5"/>' +
+        (t !== '' ? '<text x="' + (c[0] * u + u / 2) + '" y="' + (c[1] * u + u / 2 + 6) + '" font-size="17" font-weight="900" text-anchor="middle" fill="#333">' + t + '</text>' : '');
+    }).join('');
+    return '<svg viewBox="-2 -2 ' + (W * u + 4) + ' ' + (H * u + 4) + '" width="' + Math.min(200, (W * u + 4) * 1.6) + '">' + g + '</svg>';
+  }
+  function netKey(cells) { return cells.map(function (c) { return c.join(','); }).join(' '); }
+  function netQ(i, lv) {
+    var want = lv <= 2 ? 2 : lv <= 3 ? 3 : 4, good = [], bad = [], seen = {}, tries = 0;
+    var findBad = Math.random() < 0.5;                 /* "주사위가 되는 것" 또는 "안 되는 것" 찾기 */
+    while ((findBad ? (bad.length < 1 || good.length < want - 1) : (good.length < 1 || bad.length < want - 1)) && tries++ < 500) {
+      var h = hexomino(), k = netKey(h); if (seen[k]) continue; seen[k] = 1;
+      var w = Math.max.apply(null, h.map(function (c) { return c[0]; })) + 1, hh = Math.max.apply(null, h.map(function (c) { return c[1]; })) + 1;
+      if (w > 5 || hh > 5) continue;
+      (isCube(h) ? good : bad).push(h);
+    }
+    var ans = findBad ? bad[0] : good[0], others = findBad ? good.slice(0, want - 1) : bad.slice(0, want - 1);
+    var opts = shuffle([ans].concat(others));
+    return {
+      key: 'n' + findBad + opts.map(netKey).join('|'), prompt: '📦', big: true,
+      sub: '접었을 때 주사위(정육면체)가 ' + (findBad ? '안 되는' : '되는') + ' 것은?', say: '접었을 때 주사위가 ' + (findBad ? '안 되는' : '되는') + ' 것을 골라요', cols: opts.length > 2 ? 2 : 2,
+      choices: opts.map(function (c) { return { html: '<div class="net">' + netSvg(c) + '</div>', correct: c === ans }; })
+    };
+  }
+  /* 주사위 전개도에 1~6을 모두 적고, 노란 칸의 맞은편(접었을 때 반대쪽)에 오는 수를 묻는다.
+     숫자를 하나 가리면 안 보이는 수만 고르면 맞으므로, 숫자는 모두 보여 준다 */
+  function diceQ(i, lv) {
+    var h; do { h = hexomino(); } while (!isCube(h));
+    var nums = shuffle([1, 2, 3, 4, 5, 6]), f = fold(h), qi = R(0, 5);
+    var opp = function (x) { return x % 2 ? x - 1 : x + 1; };
+    var fq = f[h[qi].join(',')], ai = h.findIndex(function (c) { return f[c.join(',')] === opp(fq); });
+    var ans = nums[ai];
+    /* 칸 바로 옆(붙은 칸)은 맞은편이 될 수 없으므로, 그런 수를 오답 보기로 먼저 넣는다 */
+    var nb = nums.filter(function (v, k) { return k !== qi && k !== ai && Math.abs(h[k][0] - h[qi][0]) + Math.abs(h[k][1] - h[qi][1]) === 1; });
+    var rest = nums.filter(function (v, k) { return k !== qi && k !== ai && nb.indexOf(v) < 0; });
+    var wrong = shuffle(nb).concat(shuffle(rest)).slice(0, 3);
+    var labels = nums.map(String);
+    var svg = netSvg(h, labels).replace('<svg ', '<svg data-q="' + qi + '" ');
+    /* 묻는 칸을 노랗게 */
+    var u = 26, c = h[qi];
+    svg = svg.replace('</svg>', '<rect x="' + (c[0] * u + 2) + '" y="' + (c[1] * u + 2) + '" width="' + (u - 4) + '" height="' + (u - 4) + '" fill="none" stroke="#f5a400" stroke-width="4"/></svg>');
+    return {
+      key: 'd' + netKey(h) + nums.join('') + qi, prompt: '<div class="net">' + svg.replace(/width="\d+(\.\d+)?">/, 'width="230">') + '</div>',
+      sub: '접어서 주사위를 만들면, 노란 테두리 ' + nums[qi] + '의 맞은편(반대쪽)에는 어떤 수가 올까요?',
+      say: '접어서 주사위를 만들면, 노란 테두리 ' + nums[qi] + '의 맞은편에는 어떤 수가 올까요?', cols: 4,
+      choices: shuffle([ans].concat(wrong)).map(function (v) { return { html: String(v), correct: v === ans, say: String(v) }; })
+    };
+  }
+
+  /* ============ 도형 모두 세기 ============ 개수는 칸을 모두 대 보아 센다 */
+  function countSquares(m, n) { var c = 0; for (var k = 1; k <= Math.min(m, n); k++) c += (m - k + 1) * (n - k + 1); return c; }
+  function countRects(m, n) { return (m * (m + 1) / 2) * (n * (n + 1) / 2); }
+  /* 세모를 n줄로 나눈 그림의 세모 개수: 꼭짓점 세 개를 모두 대 보아 센다 */
+  function countTriangles(n) {
+    var c = 0;
+    for (var s = 1; s <= n; s++) c += (n - s + 1) * (n - s + 2) / 2;            /* 위를 향한 세모 */
+    for (var s2 = 1; 2 * s2 <= n; s2++) c += (n - 2 * s2 + 1) * (n - 2 * s2 + 2) / 2; /* 아래를 향한 세모 */
+    return c;
+  }
+  function gridSvg(m, n) {
+    var u = 34, g = '';
+    for (var x = 0; x <= n; x++) g += '<line x1="' + (x * u) + '" y1="0" x2="' + (x * u) + '" y2="' + (m * u) + '" stroke="#444" stroke-width="2"/>';
+    for (var y = 0; y <= m; y++) g += '<line x1="0" y1="' + (y * u) + '" x2="' + (n * u) + '" y2="' + (y * u) + '" stroke="#444" stroke-width="2"/>';
+    return '<svg viewBox="-3 -3 ' + (n * u + 6) + ' ' + (m * u + 6) + '" width="' + Math.min(240, n * u * 1.4) + '">' + g + '</svg>';
+  }
+  function triSvg(n) {
+    var L = 180, h = L * Math.sqrt(3) / 2, g = '';
+    for (var k = 1; k <= n; k++) {
+      var y = h * k / n, x0 = L / 2 - (L / 2) * k / n, x1 = L / 2 + (L / 2) * k / n;
+      g += '<line x1="' + x0 + '" y1="' + y + '" x2="' + x1 + '" y2="' + y + '" stroke="#444" stroke-width="2"/>';
+    }
+    for (var j = 0; j <= n; j++) {
+      var bx = L * j / n;
+      g += '<line x1="' + bx + '" y1="' + h + '" x2="' + (L / 2 + (L / 2) * j / n) + '" y2="' + (h - h * (n - j) / n) + '" stroke="#444" stroke-width="2"/>';
+      g += '<line x1="' + bx + '" y1="' + h + '" x2="' + ((L / 2) * j / n) + '" y2="' + (h - h * j / n) + '" stroke="#444" stroke-width="2"/>';
+    }
+    return '<svg viewBox="-4 -4 ' + (L + 8) + ' ' + (h + 8) + '" width="220">' + g + '</svg>';
+  }
+  function figQ(i, lv) {
+    var kinds = lv <= 1 ? ['sq'] : lv === 2 ? ['sq', 'tri'] : ['sq', 'rect', 'tri'];
+    var kind = kinds[i % kinds.length], ans, svg, what;
+    if (kind === 'sq') {
+      var dims = lv <= 1 ? [[1, 2], [2, 2], [1, 3]] : lv === 2 ? [[2, 2], [2, 3]] : lv === 3 ? [[2, 3], [3, 3]] : [[3, 3], [3, 4], [2, 4]];
+      var dm = pick(dims); ans = countSquares(dm[0], dm[1]); svg = gridSvg(dm[0], dm[1]); what = '정사각형';
+    } else if (kind === 'rect') {
+      var dr = pick(lv <= 3 ? [[1, 3], [2, 2]] : [[1, 4], [2, 3], [2, 2]]); ans = countRects(dr[0], dr[1]); svg = gridSvg(dr[0], dr[1]); what = '사각형(네모)';
+    } else {
+      var tn = lv <= 2 ? 2 : lv <= 4 ? 3 : 4; ans = countTriangles(tn); svg = triSvg(tn); what = '세모';
+    }
+    return {
+      key: 'f' + kind + svg.length + ans, prompt: '<div class="fig">' + svg + '</div>',
+      sub: '그림 안에 크고 작은 ' + what + K.josa(what, '이/가') + ' 모두 몇 개 있을까요?', say: '크고 작은 ' + what.replace(/\(.*\)/, '') + K.josa(what.replace(/\(.*\)/, ''), '을/를') + ' 모두 세어 봐요', cols: 4,
+      choices: numChoices(ans, [ans - 1, ans + 1, ans - 2, ans + 2])
+    };
+  }
+
+  /* ============ 누가 했을까? ============
+     동물들이 한마디씩 한다. 범인을 하나씩 가정해 보고, 거짓말한 동물 수가 조건과 맞는 경우가 딱 하나일 때만 낸다. */
+  var ANI = [['토끼', '🐰'], ['곰', '🐻'], ['여우', '🦊'], ['강아지', '🐶'], ['다람쥐', '🐿️'], ['고양이', '🐱']];
+  var DEEDS = ['쿠키를 몰래 먹었어요', '꽃병을 깼어요', '창문에 낙서를 했어요', '사탕을 숨겼어요'];
+  function whoQ(i, lv) {
+    var n = lv <= 3 ? 3 : 4, liars = lv <= 2 ? 0 : 1, an = K.sample(ANI, n), deed = pick(DEEDS);
+    for (var t = 0; t < 400; t++) {
+      var st = an.map(function (a, k) {
+        var o = R(0, n - 1); while (o === k) o = R(0, n - 1);
+        var o2 = R(0, n - 1); while (o2 === k || o2 === o) o2 = R(0, n - 1);
+        var types = lv >= 4 ? ['self', 'acc', 'clr', 'or'] : ['self', 'acc', 'clr'];
+        var ty = pick(types);
+        return { who: k, ty: ty, o: o, o2: o2 };
+      });
+      function truth(s, c) { return s.ty === 'self' ? c !== s.who : s.ty === 'acc' ? c === s.o : s.ty === 'clr' ? c !== s.o : (c === s.o || c === s.o2); }
+      var ok = [];
+      for (var c = 0; c < n; c++) { var f = st.filter(function (s) { return !truth(s, c); }).length; if (f === liars) ok.push(c); }
+      if (ok.length !== 1) continue;
+      /* 한 사람만 거짓말: 그 경우의 거짓말쟁이도 하나로 정해진다 */
+      var ans = ok[0];
+      var nm = function (k) { return an[k][0]; };
+      var lines = st.map(function (s) {
+        var txt = s.ty === 'self' ? '나는 안 했어.' : s.ty === 'acc' ? nm(s.o) + K.josa(nm(s.o), '이/가') + ' 했어.' : s.ty === 'clr' ? nm(s.o) + K.josa(nm(s.o), '은/는') + ' 안 했어.' : nm(s.o) + K.josa(nm(s.o), '이나/나') + ' ' + nm(s.o2) + ' 중에서 했어.';
+        return '<div><span class="who">' + an[s.who][1] + ' ' + nm(s.who) + '</span> “' + txt + '”</div>';
+      }).join('');
+      var rule = liars ? '이 중 딱 한 명만 거짓말을 해요.' : '모두 참말만 해요.';
+      return {
+        key: 'w' + JSON.stringify(st) + deed + an.map(function (a) { return a[0]; }).join(''), prompt: '<div class="say-box">' + lines + '</div>',
+        sub: '누군가 ' + deed + '. ' + rule + ' 누가 했을까요?', say: '누군가 ' + deed + '. ' + rule + ' 누가 했을까요?', cols: n,
+        choices: an.map(function (a, k) { return { html: a[1] + '<div style="font-size:18px">' + a[0] + '</div>', correct: k === ans, say: a[0] }; })
+      };
+    }
+    return whoQ(i, Math.max(1, lv - 1));
+  }
+
+  /* ============ 숫자 퍼즐 (미니 스도쿠) ============
+     정답 판을 규칙으로 만든 뒤 섞고, 답이 하나뿐인 동안만 칸을 비운다(풀이 프로그램으로 확인). */
+  var SDK = [
+    { id: 's4a', n: 4, bw: 2, bh: 2, keep: 10, label: '4칸 쉬움' },
+    { id: 's4b', n: 4, bw: 2, bh: 2, keep: 6, label: '4칸 보통' },
+    { id: 's6a', n: 6, bw: 3, bh: 2, keep: 20, label: '6칸 쉬움' },
+    { id: 's6b', n: 6, bw: 3, bh: 2, keep: 14, label: '6칸 어려움' }
+  ];
+  function sdSolve(g, n, bw, bh, limit) {
+    var cnt = 0;
+    (function go(pos) {
+      if (cnt >= limit) return;
+      while (pos < n * n && g[pos]) pos++;
+      if (pos === n * n) { cnt++; return; }
+      var r = Math.floor(pos / n), c = pos % n;
+      for (var v = 1; v <= n; v++) if (canPut(g, n, bw, bh, r, c, v)) { g[pos] = v; go(pos + 1); g[pos] = 0; if (cnt >= limit) return; }
+    })(0);
+    return cnt;
+  }
+  function canPut(g, n, bw, bh, r, c, v) {
+    for (var k = 0; k < n; k++) { if (g[r * n + k] === v || g[k * n + c] === v) return false; }
+    var r0 = r - r % bh, c0 = c - c % bw;
+    for (var y = r0; y < r0 + bh; y++) for (var x = c0; x < c0 + bw; x++) if (g[y * n + x] === v) return false;
+    return true;
+  }
+  function sdMake(cfg) {
+    var n = cfg.n, bw = cfg.bw, bh = cfg.bh, sol = [];
+    /* 기본 판: (r, c) 칸 = (bw*(r%bh) + floor(r/bh) + c) % n. 숫자·줄·묶음을 섞는다 */
+    var digits = shuffle(range(1, n));
+    var bands = shuffle(range(0, n / bh - 1)), rows = [];
+    bands.forEach(function (b) { shuffle(range(0, bh - 1)).forEach(function (r) { rows.push(b * bh + r); }); });
+    var stacks = shuffle(range(0, n / bw - 1)), cols = [];
+    stacks.forEach(function (s) { shuffle(range(0, bw - 1)).forEach(function (c) { cols.push(s * bw + c); }); });
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) { var rr = rows[r], cc = cols[c]; sol.push(digits[(bw * (rr % bh) + Math.floor(rr / bh) + cc) % n]); }
+    var g = sol.slice(), order = shuffle(range(0, n * n - 1)), filled = n * n;
+    for (var k = 0; k < order.length && filled > cfg.keep; k++) {
+      var p = order[k], v = g[p]; g[p] = 0;
+      if (sdSolve(g.slice(), n, bw, bh, 2) !== 1) g[p] = v; else filled--;
+    }
+    return { sol: sol, given: g };
+  }
+  function range(a, b) { var o = []; for (var i = a; i <= b; i++) o.push(i); return o; }
+  function sdDone() { return K.progress().sudoku || {}; }
+  function sudokuHome() {
+    document.body.classList.remove('fixed');
+    main.innerHTML = ''; main.appendChild(K.backButton(home));
+    var d = sdDone();
+    K.menu(main, SDK.map(function (c) { return { icon: c.n === 4 ? '🟨' : '🟧', label: c.label + (d[c.id] ? ' (' + d[c.id] + '번 풂)' : ''), color: c.n === 4 ? '#fff3c4' : '#ffe4d6', run: function () { sudoku(c); } }; }));
+    main.insertBefore(K.backButton(home), main.firstChild);
+    main.appendChild(el('div', { class: 'kl-hint', text: '가로줄, 세로줄, 굵은 선 안에 같은 숫자가 두 번 들어가지 않게 채워요' }));
+  }
+  function sudoku(cfg) {
+    var n = cfg.n, pz = sdMake(cfg), cur = pz.given.slice(), sel = -1;
+    document.body.classList.add('fixed');
+    main.innerHTML = ''; main.appendChild(K.backButton(sudokuHome));
+    var wrap = el('div', { class: 'sd-wrap' });
+    var msg = el('div', { class: 'verdict', text: '빈칸을 누르고 숫자를 골라요' });
+    var cell = Math.max(40, Math.min(64, Math.floor((Math.min(window.innerWidth - 40, window.innerHeight - 330)) / n)));
+    var grid = el('div', { class: 'sd', style: 'grid-template-columns:repeat(' + n + ',' + cell + 'px);grid-auto-rows:' + cell + 'px' });
+    var btns = cur.map(function (v, p) {
+      var r = Math.floor(p / n), c = p % n;
+      var bs = [(c % cfg.bw === cfg.bw - 1 && c < n - 1) ? '3px' : '1px', (r % cfg.bh === cfg.bh - 1 && r < n - 1) ? '3px' : '1px'];
+      var b = el('button', { class: pz.given[p] ? 'given' : '', text: v ? String(v) : '', style: 'margin:0 ' + bs[0] + ' ' + bs[1] + ' 0' });
+      b.addEventListener('click', function () {
+        if (pz.given[p] || cur[p] === pz.sol[p]) return;
+        sel = p; btns.forEach(function (x, k) { x.classList.toggle('sel', k === p); }); K.sfx.click();
+      });
+      grid.appendChild(b); return b;
+    });
+    grid.style.gap = '0';
+    var padRow = el('div', { class: 'sd-pad' });
+    range(1, n).forEach(function (v) {
+      padRow.appendChild(el('button', { text: String(v), onclick: function () {
+        if (sel < 0) { msg.textContent = '먼저 빈칸을 눌러요 👆'; return; }
+        var p = sel;
+        if (v === pz.sol[p]) {
+          cur[p] = v; btns[p].textContent = String(v); btns[p].classList.remove('sel', 'bad'); btns[p].classList.add('ok'); sel = -1; K.sfx.correct(); msg.textContent = '';
+          if (cur.every(function (x, k) { return x === pz.sol[k]; })) win();
+        } else {
+          btns[p].classList.add('bad'); K.sfx.wrong();
+          var r = Math.floor(p / n), c = p % n, why = '';
+          for (var k = 0; k < n; k++) { if (cur[r * n + k] === v) why = '같은 가로줄에 ' + v + K.josa(String(v), '이/가') + ' 있어요'; else if (cur[k * n + c] === v) why = '같은 세로줄에 ' + v + K.josa(String(v), '이/가') + ' 있어요'; }
+          if (!why) { var r0 = r - r % cfg.bh, c0 = c - c % cfg.bw; for (var y = r0; y < r0 + cfg.bh; y++) for (var x = c0; x < c0 + cfg.bw; x++) if (cur[y * n + x] === v) why = '굵은 선 안에 ' + v + K.josa(String(v), '이/가') + ' 있어요'; }
+          msg.textContent = why || '다른 숫자를 생각해 봐요';
+          setTimeout(function () { btns[p].classList.remove('bad'); }, 700);
+        }
+      } }));
+    });
+    wrap.appendChild(grid); wrap.appendChild(msg); wrap.appendChild(padRow);
+    wrap.appendChild(el('button', { class: 'kl-btn', text: '🔁 새 퍼즐', onclick: function () { K.sfx.click(); sudoku(cfg); } }));
+    main.appendChild(wrap);
+    K.speak('가로줄, 세로줄, 굵은 선 안에 같은 숫자가 두 번 들어가지 않게 채워요');
+    function win() {
+      msg.textContent = '🎉 다 풀었어요!';
+      K.mutate(function (dd) { var pr = dd.progress.think || (dd.progress.think = {}); var s = pr.sudoku || (pr.sudoku = {}); s[cfg.id] = (s[cfg.id] || 0) + 1; });
+      K.addStar(2); K.event('win'); K.sfx.win(); K.confetti(); K.speak('다 풀었어요! 정말 잘했어요');
+    }
+    /* 검사용 */
+    window.__sudoku = { sol: pz.sol, given: pz.given };
+  }
+
+  /* 검사용: 문제 만들기 함수 */
+  window.__think = { fold: fold, isCube: isCube, sdMake: sdMake, sdSolve: sdSolve, countTriangles: countTriangles, SDK: SDK };
+  home();
+})();
+</script>
+</body>
+</html>

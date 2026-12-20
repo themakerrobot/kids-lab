@@ -92,6 +92,7 @@
       { icon: '🧊', label: '쌓기나무 몇 개?', mode: 'count', color: '#fff3c4', run: countQuiz },
       { icon: '👀', label: '바닥에 닿은 자리', mode: 'foot', color: '#e3f7cf', run: footQuiz },
       { icon: '🔭', label: '앞·옆에서 본 모양', mode: 'view', color: '#e0f3f6', run: viewQuiz },
+      { icon: '🧩', label: '앞·옆·위 보고 세기', mode: 'views3', color: '#fde2c8', run: views3Quiz },
       { icon: '🔷', label: '칠교 맞추기', color: '#e9f3ff', run: tanList }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '보이지 않는 뒤쪽·아래쪽 나무도 생각해서 세어요' }));
@@ -190,6 +191,53 @@
       return {
         key: 'v' + dir + JSON.stringify(s.h), prompt: stackWithEye(s, dir), sub: '빨간 화살표(' + name + ')에서 보면 어떤 모양일까요?', say: name + '에서 보면 어떤 모양일까요? 뒤에 가려진 나무가 더 높으면 그 높이가 보여요', cols: 2,
         choices: opts.map(function (c) { return { html: viewSvg(c), correct: c === ans }; })
+      };
+    });
+  }
+
+  /* ---------- 앞·옆·위 보고 세기 ----------
+     세 방향에서 본 모양만 보여 주고, 쌓을 수 있는 가장 적은/많은 개수를 묻는다.
+     위에서 본 자리마다 높이를 모두 대 보아(1 ~ 그 줄의 앞·옆 높이) 세 모양이 똑같이 나오는 경우만 센다 */
+  function topSvg(s, xs, ys) {
+    var u = 22, g = '';
+    for (var y = 0; y < ys; y++) for (var x = 0; x < xs; x++) if (s.h[x][y]) g += '<rect x="' + (x * u) + '" y="' + (y * u) + '" width="' + u + '" height="' + u + '" fill="#8ac926" stroke="#3d6b10" stroke-width="2"/>';
+    return '<svg class="iso" viewBox="-2 -2 ' + (xs * u + 4) + ' ' + (ys * u + 4) + '" style="width:' + Math.min(110, xs * 30) + 'px">' + g + '</svg>';
+  }
+  function views3Quiz() {
+    quiz('views3', function (i, lv) {
+      var s, xs, ys, tries = 0;
+      do {
+        s = makeStack(Math.max(2, lv));
+        xs = 0; ys = 0;
+        for (var x = 0; x < s.W; x++) for (var y = 0; y < s.D; y++) if (s.h[x][y]) { xs = Math.max(xs, x + 1); ys = Math.max(ys, y + 1); }
+      } while ((xs < 2 || ys < 2) && ++tries < 60);
+      var front = [], side = [], cells = [];
+      for (var x2 = 0; x2 < xs; x2++) { var m = 0; for (var y2 = 0; y2 < ys; y2++) m = Math.max(m, s.h[x2][y2]); front.push(m); }
+      for (var y3 = 0; y3 < ys; y3++) { var m2 = 0; for (var x3 = 0; x3 < xs; x3++) m2 = Math.max(m2, s.h[x3][y3]); side.push(m2); }
+      for (var x4 = 0; x4 < xs; x4++) for (var y4 = 0; y4 < ys; y4++) if (s.h[x4][y4]) cells.push([x4, y4, Math.min(front[x4], side[y4])]);
+      /* 모든 높이 조합을 대 보아 가장 적은 수와 가장 많은 수를 구한다 */
+      var lo = Infinity, hi = -Infinity, hv = cells.map(function () { return 1; });
+      (function go(k) {
+        if (k === cells.length) {
+          var f = front.map(function () { return 0; }), sd = side.map(function () { return 0; }), sum = 0;
+          cells.forEach(function (c, j) { f[c[0]] = Math.max(f[c[0]], hv[j]); sd[c[1]] = Math.max(sd[c[1]], hv[j]); sum += hv[j]; });
+          if (f.join() === front.join() && sd.join() === side.join()) { lo = Math.min(lo, sum); hi = Math.max(hi, sum); }
+          return;
+        }
+        for (var v = 1; v <= cells[k][2]; v++) { hv[k] = v; go(k + 1); }
+      })(0);
+      var askMax = lv >= 3 && i % 2 === 1, ans = askMax ? hi : lo;
+      /* 옆 모양은 오른쪽 아래에서 본 모습: 왼쪽부터 앞쪽 줄 → 뒤쪽 줄 */
+      var sideCols = side.slice().reverse();
+      var html = '<div style="display:flex;gap:14px;justify-content:center;align-items:flex-end;flex-wrap:wrap">' +
+        [['앞', viewSvg(front)], ['옆', viewSvg(sideCols)], ['위', topSvg(s, xs, ys)]].map(function (v) { return '<div style="text-align:center">' + v[1] + '<div style="font-weight:900;margin-top:4px">' + v[0] + '</div></div>'; }).join('') + '</div>';
+      var opts = [ans], cand = [askMax ? lo : hi, s.total, ans + 1, ans - 1, ans + 2, ans - 2, ans + 3];
+      cand.forEach(function (v) { if (opts.length < 4 && v > 0 && opts.indexOf(v) < 0) opts.push(v); });
+      return {
+        key: 'v3' + askMax + front.join('') + '|' + side.join('') + '|' + cells.map(function (c) { return c[0] + '' + c[1]; }).join(''), prompt: html,
+        sub: '쌓기나무를 앞·옆·위에서 본 모양이에요. 쌓기나무는 ' + (askMax ? '가장 많으면' : '가장 적으면') + ' 몇 개일까요?',
+        say: '앞, 옆, 위에서 본 모양이에요. 쌓기나무는 ' + (askMax ? '가장 많으면' : '가장 적으면') + ' 몇 개일까요?', cols: 4,
+        choices: K.shuffle(opts).map(function (v) { return { html: String(v), correct: v === ans, say: v + '개' }; })
       };
     });
   }
