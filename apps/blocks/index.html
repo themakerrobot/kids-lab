@@ -26,6 +26,7 @@
   .rod { display: flex; flex-direction: column-reverse; gap: 3px; }
   @media (max-height: 500px) { body[data-app] .cube { width: 24px; height: 24px; } body[data-app] .fig.l .cube { width: 30px; height: 30px; } .big-num { font-size: 48px; } .stage-row { min-height: 0; } }
   @media (max-width: 760px) { .cube { width: 30px; height: 30px; } .fig.l .cube { width: 40px; height: 40px; } .big-num { font-size: 60px; } }
+  @media (max-width: 500px) { .fig.s .cube { width: 24px; height: 24px; border-radius: 5px; } .blk-ctl { gap: 8px; } .blk-ctl .kl-btn { min-width: 0; padding: 12px 14px; font-size: 24px; } .blk-ctl .speak-btn { order: 9; flex-basis: 100%; max-width: 260px; } }
 </style>
 </head>
 <body data-app="blocks">
@@ -39,9 +40,15 @@
   /* 수마다 고유한 색을 준다 */
   var COLORS = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff8fa3', '#00b4a6', '#c1666b', '#f4a261',
                 '#9b5de5', '#00bbf9', '#f15bb5', '#fee440', '#70c1b3', '#e76f51', '#2a9d8f', '#e07a5f', '#81b29a', '#3d5a80'];
-  var NAME = ['영', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열',
-              '열하나', '열둘', '열셋', '열넷', '열다섯', '열여섯', '열일곱', '열여덟', '열아홉', '스물'];
-  function koName(n) { return NAME[n] || K.numToKo(n); }
+  /* 고유어 이름: 하나 ~ 아흔아홉, 100은 '백' */
+  var ONE = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉'];
+  var TEN = ['', '열', '스물', '서른', '마흔', '쉰', '예순', '일흔', '여든', '아흔'];
+  var MAX = 100;
+  function koName(n) {
+    if (n === 0) return '영';
+    if (n >= 100 || n < 0) return K.numToKo(n);
+    return TEN[Math.floor(n / 10)] + ONE[n % 10];
+  }
   function colorOf(n) { return COLORS[(n - 1 + COLORS.length) % COLORS.length]; }
 
   /* 큐브 n개로 만든 블록 친구. 아래부터 한 줄에 최대 5개씩 쌓는다 */
@@ -63,7 +70,7 @@
     });
     return html + '</div>';
   }
-  function tell(n) { K.speak(koName(n) + '. ' + K.numToKo(n)); }
+  function tell(n) { var a = koName(n), b = K.numToKo(n); K.speak(a === b ? a : a + '. ' + b); }
 
   function home() {
     main.innerHTML = '';
@@ -89,19 +96,30 @@
     var info = el('div');
     card.appendChild(stage); card.appendChild(info);
     function draw(bump) {
-      stage.innerHTML = fig(n, { size: n <= 10 ? 'l' : '' });
+      /* 20 넘으면 한 줄에 10개씩 쌓아 십 묶음이 보이게 한다 */
+      stage.innerHTML = n <= 20 ? fig(n, { size: n <= 10 ? 'l' : '' }) : fig(n, { per: 10, size: 's' });
       info.innerHTML = '<div class="big-num" style="color:' + colorOf(n) + '">' + n + '</div>' +
-        '<div class="name">' + koName(n) + ' · ' + K.numToKo(n) + '</div>' +
-        '<div class="kl-hint">' + (n % 2 === 0 ? '짝수예요 👫' : '홀수예요 🙋') + (n > 10 ? ' · 십 ' + Math.floor(n / 10) + '개와 일 ' + (n % 10) + '개' : '') + '</div>';
+        '<div class="name">' + (koName(n) === K.numToKo(n) ? koName(n) : koName(n) + ' · ' + K.numToKo(n)) + '</div>' +
+        '<div class="kl-hint">' + (n % 2 === 0 ? '짝수예요 👫' : '홀수예요 🙋') + (n >= 100 ? ' · 십이 10개' : n > 10 ? ' · 십 ' + Math.floor(n / 10) + '개와 일 ' + (n % 10) + '개' : '') + '</div>';
       if (bump) { var cubes = stage.querySelectorAll('.cube'); var last = cubes[cubes.length - 1]; if (last) last.classList.add('pop'); }
     }
-    var row = el('div', { class: 'kl-row' }, [
-      el('button', { class: 'kl-btn red big', text: '－', onclick: function () { if (n <= 1) return; n--; K.sfx.pop(); draw(); tell(n); } }),
+    function go(d) {
+      var m = Math.max(1, Math.min(MAX, n + d));
+      if (m === n) { if (d > 0) K.toast('백까지 쌓을 수 있어요'); return; }
+      var up = m > n; n = m;
+      if (up) K.sfx.note(300 + Math.min(n, 40) * 30, 0.2); else K.sfx.pop();
+      draw(up); tell(n);
+      if (up && n % 10 === 0) { K.confetti(); K.addStar(1); K.event('build'); }
+    }
+    var row = el('div', { class: 'kl-row blk-ctl' }, [
+      el('button', { class: 'kl-btn red', text: '－10', onclick: function () { go(-10); } }),
+      el('button', { class: 'kl-btn red big', text: '－', onclick: function () { go(-1); } }),
       el('button', { class: 'speak-btn', text: '🔊 읽어주기', onclick: function () { tell(n); K.event('learn'); } }),
-      el('button', { class: 'kl-btn green big', text: '＋', onclick: function () { if (n >= 20) { K.toast('스물까지 쌓을 수 있어요'); return; } n++; K.sfx.note(300 + n * 40, 0.2); draw(true); tell(n); if (n === 10 || n === 20) { K.confetti(); K.addStar(1); K.event('build'); } } })
+      el('button', { class: 'kl-btn green big', text: '＋', onclick: function () { go(1); } }),
+      el('button', { class: 'kl-btn green', text: '＋10', onclick: function () { go(10); } })
     ]);
     main.appendChild(card); main.appendChild(row);
-    main.appendChild(el('div', { class: 'kl-hint', text: '블록을 쌓으면서 수를 세어 봐요' }));
+    main.appendChild(el('div', { class: 'kl-hint', text: '블록을 쌓으면서 수를 세어 봐요 · ＋10은 열 개를 한 번에 (백까지)' }));
     draw(); tell(n);
   }
 
@@ -214,7 +232,7 @@
   }
   function tensQuiz() {
     quiz('tens', 8, function (i, lv) {
-      var max = lv === 1 ? 29 : lv === 2 ? 59 : lv === 3 ? 99 : 99;
+      var max = lv === 1 ? 29 : lv === 2 ? 59 : lv === 3 ? 99 : 100;
       var n = K.randInt(11, max);
       var tens = Math.floor(n / 10), ones = n % 10;
       if (i % 2) {
@@ -222,7 +240,7 @@
         while (wrong.length < 3 && guard++ < 200) { var w = K.randInt(11, max); if (w !== n && wrong.indexOf(w) < 0) wrong.push(w); }
         return { key: 't' + n, prompt: rodsView(n) + '<div style="font-size:24px;margin-top:10px">파란 줄은 10개씩이에요. 모두 몇 개?</div>',
           say: '파란 줄은 열 개씩이에요. 모두 몇 개일까요?', cols: 4,
-          choices: K.shuffle([n].concat(wrong)).map(function (x) { return { html: String(x), correct: x === n, say: K.numToKo(x) }; }) };
+          choices: K.shuffle([n].concat(wrong)).map(function (x) { return { html: String(x), correct: x === n, say: koName(x) }; }) };
       }
       var opts = [[tens, ones]]; var guard2 = 0;
       while (opts.length < 4 && guard2++ < 200) {

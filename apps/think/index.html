@@ -575,12 +575,13 @@
   }
   function sudoku(cfg) {
     var n = cfg.n, pz = sdMake(cfg), cur = pz.given.slice(), sel = -1;
-    /* 화면을 고정하지 않는다: 작은 휴대폰에서 9칸 판 아래 숫자 단추가 밀려나도 내려서 누를 수 있게 */
-    document.body.classList.remove('fixed');
+    /* 화면은 고정한다(태블릿에서 끌 때 화면이 밀리지 않게). 판을 화면에 맞게 줄이고,
+       가장 작게 해도 안 들어가는 아주 작은 화면에서만 고정을 풀어 내려 볼 수 있게 한다 (아래 fit) */
+    document.body.classList.add('fixed');
     main.innerHTML = ''; main.appendChild(K.backButton(sudokuHome));
     var wrap = el('div', { class: 'sd-wrap' });
     var msg = el('div', { class: 'verdict', text: '빈칸을 누르고 숫자를 골라요' });
-    var cell = Math.max(n === 9 ? 30 : 40, Math.min(64, Math.floor((Math.min(window.innerWidth - 32, window.innerHeight - (n === 9 ? 360 : 330))) / n)));
+    var minCell = n === 9 ? 30 : 40, cell = Math.max(minCell, Math.min(72, Math.floor((window.innerWidth - 32) / n)));
     var grid = el('div', { class: 'sd', style: 'grid-template-columns:repeat(' + n + ',' + cell + 'px);grid-auto-rows:' + cell + 'px;font-size:' + Math.round(cell * 0.55) + 'px' });
     var btns = cur.map(function (v, p) {
       var r = Math.floor(p / n), c = p % n;
@@ -615,6 +616,19 @@
     wrap.appendChild(grid); wrap.appendChild(msg); wrap.appendChild(padRow);
     wrap.appendChild(el('button', { class: 'kl-btn', text: '🔁 새 퍼즐', onclick: function () { K.sfx.click(); sudoku(cfg); } }));
     main.appendChild(wrap);
+    /* 맨 아래 단추까지 화면에 들어올 때까지 칸을 줄인다 */
+    function setCell(v) { cell = v; grid.style.gridTemplateColumns = 'repeat(' + n + ',' + v + 'px)'; grid.style.gridAutoRows = v + 'px'; grid.style.fontSize = Math.round(v * 0.55) + 'px'; if (padRow.style.maxWidth) padRow.style.maxWidth = (n * v) + 'px'; }
+    function fit() {
+      if (!document.body.contains(grid)) { window.removeEventListener('resize', fit); return; }
+      document.body.classList.add('fixed');
+      setCell(Math.max(minCell, Math.min(72, Math.floor((window.innerWidth - 32) / n))));
+      var bottom = function () { return Math.max.apply(null, [].slice.call(wrap.querySelectorAll('button')).map(function (x) { return x.getBoundingClientRect().bottom; })); };
+      var guard = 0;
+      while (bottom() > window.innerHeight - 6 && cell > minCell && guard++ < 60) setCell(cell - 2);
+      if (bottom() > window.innerHeight - 6) document.body.classList.remove('fixed');
+    }
+    fit();
+    window.addEventListener('resize', fit);
     K.speak('가로줄, 세로줄, 굵은 선 안에 같은 숫자가 두 번 들어가지 않게 채워요');
     function win() {
       msg.textContent = '🎉 다 풀었어요!';
