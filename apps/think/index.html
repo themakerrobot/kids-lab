@@ -47,6 +47,7 @@
     K.menu(main, [
       { icon: '⚖️', label: '저울 생각', mode: 'balance', color: '#e9f3ff', run: function () { quiz('balance', balanceQ); } },
       { icon: '🔢', label: '수 규칙 찾기', mode: 'seq', color: '#fff3c4', run: function () { quiz('seq', seqQ); } },
+      { icon: '🔄', label: '그림 규칙 찾기', mode: 'pat', color: '#e0f3f6', run: function () { quiz('pat', patQ); } },
       { icon: '✨', label: '기호 규칙 찾기', mode: 'ops', color: '#ffe9ee', run: function () { quiz('ops', opsQ); } },
       { icon: '📦', label: '접으면 주사위', mode: 'net', color: '#e3f7cf', run: function () { quiz('net', netQ); } },
       { icon: '🎲', label: '주사위 맞은편', mode: 'dice', color: '#fde2c8', run: function () { quiz('dice', diceQ); } },
@@ -59,7 +60,7 @@
   function quiz(mode, make) {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var box = el('div'); main.appendChild(box);
-    K.runQuiz({ el: box, mode: mode, total: 6, make: make, onFinish: home });
+    K.runQuiz({ el: box, mode: mode, total: 10, make: make, onFinish: home });
   }
   /* 보기: 정답과 겹치지 않는 양수 오답 3개 */
   function numChoices(ans, cands, n) {
@@ -103,7 +104,7 @@
   function balanceQ(i, lv) {
     /* 높은 단계에서는 가끔 "가장 무거운/가벼운 것" 문제 */
     if (lv >= 3 && i % 3 === 2) return orderQ(lv);
-    var order = lv <= 2 ? ['c', 's'].concat(lv === 2 ? ['t'] : []) : lv === 3 ? ['c', 't', 's'] : ['c', 't', 's', 'd'];
+    var order = lv <= 1 ? ['c', pick(['s', 't', 'd'])] : lv === 2 ? ['c'].concat(shuffle(['s', 't', 'd']).slice(0, 2)) : lv === 3 ? ['c'].concat(shuffle(['t', 's', 'd'])) : ['c', 't', 's', 'd'];
     var w = { c: 1 }, eqs = [];
     for (var k = 1; k < order.length; k++) {
       var X = order[k], known = order.slice(0, k), tries = 0, made = null;
@@ -126,7 +127,7 @@
       eqs.push(made);
     }
     /* 묻는 것: 마지막 모양(과 덧붙임) = 단위 모양 몇 개 */
-    var last = order[order.length - 1], ask = lv <= 1 ? rep(last, R(2, 3)) : lv >= 4 && Math.random() < 0.5 ? [last, order[1]] : [last];
+    var last = order[order.length - 1], ask = lv <= 1 ? pick([rep(last, R(2, 3)), [last, 'c'], [last, last, 'c']]) : lv >= 4 && Math.random() < 0.5 ? [last, order[1]] : [last];
     var unit = 'c';
     if (lv >= 4) { var alt = order[1]; if (weightOf(ask, w) % w[alt] === 0 && ask.indexOf(alt) < 0) unit = alt; }
     var ans = weightOf(ask, w) / w[unit];
@@ -173,6 +174,14 @@
     [4, '같은 수 곱하기', function (n) { var a = R(1, 3), s = []; for (var i = 0; i < n; i++) s.push((a + i) * (a + i)); return s; }],
     [5, '앞의 세 수 더하기', function (n) { var s = [1, R(1, 2), R(2, 3)]; for (var i = 3; i < n; i++) s.push(s[i - 1] + s[i - 2] + s[i - 3]); return s; }],
     [5, '이웃한 두 수 곱하기', function (n) { var a = R(1, 3), s = []; for (var i = 0; i < n; i++) s.push((a + i) * (a + i + 1)); return s; }],
+    [1, '거꾸로 세기', function (n) { var d = R(1, 2), a = R(12, 20), s = []; for (var i = 0; i < n; i++) s.push(a - d * i); return s; }],
+    [2, '10씩 더하기', function (n) { var a = R(1, 9), s = []; for (var i = 0; i < n; i++) s.push(a + 10 * i); return s; }],
+    [2, '반씩 줄이기', function (n) { var a = R(1, 3) * Math.pow(2, n - 1), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] / 2); return s; }],
+    [3, '두 배 하고 하나 빼기', function (n) { var a = R(2, 3), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] * 2 - 1); return s; }],
+    [3, '1·2·3씩 차례로 더하기', function (n) { var a = R(1, 9), s = [a]; for (var i = 1; i < n; i++) s.push(s[i - 1] + ((i - 1) % 3) + 1); return s; }],
+    [4, '같은 수 곱하고 하나 더', function (n) { var a = R(1, 3), s = []; for (var i = 0; i < n; i++) s.push((a + i) * (a + i) + 1); return s; }],
+    [4, '세 배 하고 하나 빼기', function (n) { var s = [R(1, 2)]; for (var i = 1; i < n; i++) s.push(s[i - 1] * 3 - 1); return s.slice(0, 6); }],
+    [5, '두 배와 하나 더를 번갈아', function (n) { var s = [R(1, 3)]; for (var i = 1; i < n; i++) s.push(i % 2 ? s[i - 1] * 2 : s[i - 1] + 1); return s; }],
     [5, '두 줄 섞기', function (n) { var a = R(1, 5), b = R(20, 30), d = R(2, 3), s = []; for (var i = 0; i < n; i++) s.push(i % 2 ? b - d * ((i - 1) / 2) : a + d * (i / 2)); return s; }]
   ];
   function seqQ(i, lv) {
@@ -197,6 +206,11 @@
     [2, function (a, b) { return a * 2 + b; }], [2, function (a, b) { return a + b * 2; }], [2, function (a, b) { return a * b; }], [2, function (a, b) { return (a + b) * 2; }],
     [3, function (a, b) { return a * b + 1; }], [3, function (a, b) { return a * b - 1; }], [3, function (a, b) { return a * b + a; }], [3, function (a, b) { return a * a + b; }],
     [4, function (a, b) { return a * b + a + b; }], [4, function (a, b) { return a * a + b * b; }], [4, function (a, b) { return (a + b) * b; }],
+    [1, function (a, b) { return a - b; }],
+    [2, function (a, b) { return a * b + b; }], [2, function (a, b) { return a * 10 + b; }],
+    [3, function (a, b) { return b * 10 + a; }], [3, function (a, b) { return (a - b) * 2; }],
+    [4, function (a, b) { return (a * b) % 10; }], [4, function (a, b) { return (a + b) * (a + b); }],
+    [5, function (a, b) { return a * b + a - b; }], [5, function (a, b) { return (a + b) * (a - b); }],
     [5, function (a, b) { return a * b - a - b; }], [5, function (a, b) { var p = a * b; return Math.floor(p / 10) + p % 10; }], [5, function (a, b) { return a * a - b; }]
   ];
   function opsQ(i, lv) {
@@ -332,11 +346,52 @@
     }
     return '<svg viewBox="-4 -4 ' + (L + 8) + ' ' + (h + 8) + '" width="220">' + g + '</svg>';
   }
+  /* 칸 몇 개를 뺀 바둑판: 들어갈 수 있는 정사각형·사각형을 모든 자리에 대 보아 센다 */
+  function holeGrid(m, n, k) {
+    for (var t = 0; t < 50; t++) {
+      var on = []; for (var y = 0; y < m; y++) { on.push([]); for (var x = 0; x < n; x++) on[y].push(1); }
+      for (var r = 0; r < k; r++) on[R(0, m - 1)][R(0, n - 1)] = 0;
+      var cells = [], seen = {}; for (var y2 = 0; y2 < m; y2++) for (var x2 = 0; x2 < n; x2++) if (on[y2][x2]) cells.push([x2, y2]);
+      if (cells.length < m * n - k || cells.length < 3) continue;
+      /* 남은 칸이 모두 이어져 있어야 한 그림으로 보인다 */
+      var st = [cells[0]]; seen[cells[0].join()] = 1;
+      while (st.length) { var c = st.pop(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var q = [c[0] + d[0], c[1] + d[1]]; if (q[0] >= 0 && q[1] >= 0 && q[0] < n && q[1] < m && on[q[1]][q[0]] && !seen[q.join()]) { seen[q.join()] = 1; st.push(q); } }); }
+      if (Object.keys(seen).length === cells.length) return on;
+    }
+    return null;
+  }
+  function countIn(on, squaresOnly) {
+    var m = on.length, n = on[0].length, c = 0;
+    for (var y0 = 0; y0 < m; y0++) for (var x0 = 0; x0 < n; x0++) for (var h = 1; y0 + h <= m; h++) for (var w = 1; x0 + w <= n; w++) {
+      if (squaresOnly && w !== h) continue;
+      var full = true; for (var y = y0; y < y0 + h && full; y++) for (var x = x0; x < x0 + w; x++) if (!on[y][x]) { full = false; break; }
+      if (full) c++;
+    }
+    return c;
+  }
+  function holeSvg(on) {
+    var u = 34, m = on.length, n = on[0].length, g = '';
+    for (var y = 0; y < m; y++) for (var x = 0; x < n; x++) if (on[y][x]) g += '<rect x="' + (x * u) + '" y="' + (y * u) + '" width="' + u + '" height="' + u + '" fill="#fff" stroke="#444" stroke-width="2"/>';
+    return '<svg viewBox="-3 -3 ' + (n * u + 6) + ' ' + (m * u + 6) + '" width="' + Math.min(240, n * u * 1.4) + '">' + g + '</svg>';
+  }
   function figQ(i, lv) {
+    if (i % 2 === 1) {
+      var dims2 = lv <= 1 ? [[2, 2, 1], [2, 3, 1], [2, 3, 2], [1, 4, 1]] : lv === 2 ? [[2, 3, 1], [3, 3, 1], [2, 4, 1], [3, 3, 2]] : lv === 3 ? [[3, 3, 1], [3, 3, 2], [3, 4, 1]] : [[3, 4, 2], [4, 4, 2], [3, 5, 2]];
+      var dd = pick(dims2), on = holeGrid(dd[0], dd[1], dd[2]);
+      if (on) {
+        var sqOnly = lv <= 2 || Math.random() < 0.5, ans2 = countIn(on, sqOnly), what2 = sqOnly ? '정사각형' : '사각형(네모)';
+        var svg2 = holeSvg(on);
+        return {
+          key: 'h' + sqOnly + JSON.stringify(on), prompt: '<div class="fig">' + svg2 + '</div>',
+          sub: '그림 안에 크고 작은 ' + what2 + K.josa(what2, '이/가') + ' 모두 몇 개 있을까요?', say: '크고 작은 ' + what2.replace(/\(.*\)/, '') + K.josa(what2.replace(/\(.*\)/, ''), '을/를') + ' 모두 세어 봐요', cols: 4,
+          choices: numChoices(ans2, [ans2 - 1, ans2 + 1, ans2 - 2, ans2 + 2])
+        };
+      }
+    }
     var kinds = lv <= 1 ? ['sq'] : lv === 2 ? ['sq', 'tri'] : ['sq', 'rect', 'tri'];
     var kind = kinds[i % kinds.length], ans, svg, what;
     if (kind === 'sq') {
-      var dims = lv <= 1 ? [[1, 2], [2, 2], [1, 3]] : lv === 2 ? [[2, 2], [2, 3]] : lv === 3 ? [[2, 3], [3, 3]] : [[3, 3], [3, 4], [2, 4]];
+      var dims = lv <= 1 ? [[1, 2], [2, 2], [1, 3], [1, 4], [2, 3]] : lv === 2 ? [[2, 2], [2, 3], [1, 4], [3, 3]] : lv === 3 ? [[2, 3], [3, 3]] : [[3, 3], [3, 4], [2, 4]];
       var dm = pick(dims); ans = countSquares(dm[0], dm[1]); svg = gridSvg(dm[0], dm[1]); what = '정사각형';
     } else if (kind === 'rect') {
       var dr = pick(lv <= 3 ? [[1, 3], [2, 2]] : [[1, 4], [2, 3], [2, 2]]); ans = countRects(dr[0], dr[1]); svg = gridSvg(dr[0], dr[1]); what = '사각형(네모)';
@@ -350,21 +405,84 @@
     };
   }
 
+  /* ============ 그림 규칙 찾기 ============
+     칸이 일정하게 움직이거나 화살표가 일정하게 돌아가는 그림 4개를 보여 주고 다음 그림을 묻는다.
+     움직이는 양이 늘 같으므로 다음 그림은 하나로 정해진다 */
+  var RING = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2], [0, 1]];   /* 3×3 테두리를 시계 방향으로 */
+  function cellFrame(marks) {
+    var u = 18, g = '';
+    for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) {
+      var col = '#f4f4f4'; marks.forEach(function (mk) { if (mk.x === x && mk.y === y) col = mk.c; });
+      g += '<rect x="' + (x * u) + '" y="' + (y * u) + '" width="' + u + '" height="' + u + '" fill="' + col + '" stroke="#555" stroke-width="1.5"/>';
+    }
+    return '<svg viewBox="-2 -2 58 58" width="62" height="62">' + g + '</svg>';
+  }
+  function arrowFrame(deg, col) {
+    return '<svg viewBox="-30 -30 60 60" width="62" height="62"><circle r="27" fill="#f7f7f7" stroke="#bbb" stroke-width="1.5"/>' +
+      '<g transform="rotate(' + deg + ')"><line x1="0" y1="14" x2="0" y2="-12" stroke="' + col + '" stroke-width="5" stroke-linecap="round"/><polygon points="0,-22 -9,-9 9,-9" fill="' + col + '"/></g></svg>';
+  }
+  function patQ(i, lv) {
+    var frames = [], opts = [], ansHtml;
+    if (i % 3 === 2) {
+      /* 칸 늘어나기: 테두리를 따라 칠한 칸이 하나씩(높은 단계는 두 개씩) 늘어난다 */
+      var p0 = R(0, 7), dg = pick([1, -1]), inc = lv >= 3 ? pick([1, 2]) : 1, base = lv >= 3 ? R(0, 1) : 0;
+      var grow = function (k) { var mk = []; for (var j = 0; j < base + 1 + inc * k && j < 8; j++) { var q = RING[((p0 + dg * j) % 8 + 8) % 8]; mk.push({ x: q[0], y: q[1], c: '#222' }); } return cellFrame(mk); };
+      if (base + 1 + inc * 4 > 8) { base = 0; inc = 1; }
+      for (var kk = 0; kk < 4; kk++) frames.push(grow(kk));
+      ansHtml = grow(4);
+      [3, 5, 2].forEach(function (k5) { var hh = grow(k5); if (hh !== ansHtml && opts.indexOf(hh) < 0) opts.push(hh); });
+      var mirror = []; for (var j2 = 0; j2 < base + 1 + inc * 4 && j2 < 8; j2++) { var q2 = RING[((p0 - dg * j2) % 8 + 8) % 8]; mirror.push({ x: q2[0], y: q2[1], c: '#222' }); }
+      var mh = cellFrame(mirror); if (mh !== ansHtml && opts.indexOf(mh) < 0) opts.push(mh);
+    } else if (i % 3 === 0) {
+      /* 칸 움직이기: 1~2개의 색칸이 테두리를 따라 일정하게 움직인다 */
+      var movers, clash, tr = 0;
+      do {
+        movers = [{ p: R(0, 7), d: lv <= 1 ? pick([1, -1]) : pick([1, 2, -1, -2]), c: '#222' }];
+        if (lv >= 4) movers.push({ p: R(0, 7), d: pick([-1, -2, 1, 3]), c: '#e63946' });
+        /* 두 칸이 같은 자리에 겹치면 하나가 가려져 규칙이 안 보이므로 다시 만든다 (정답 그림까지) */
+        clash = movers.length > 1 && [0, 1, 2, 3, 4].some(function (k) { return ((movers[0].p + movers[0].d * k) % 8 + 8) % 8 === ((movers[1].p + movers[1].d * k) % 8 + 8) % 8; });
+      } while (clash && ++tr < 50);
+      var at = function (k) { return movers.map(function (mv) { var q = RING[((mv.p + mv.d * k) % 8 + 8) % 8]; return { x: q[0], y: q[1], c: mv.c }; }); };
+      for (var k = 0; k < 4; k++) frames.push(cellFrame(at(k)));
+      ansHtml = cellFrame(at(4));
+      /* 오답: 한 칸 덜/더 움직인 것, 반대로 움직인 것 */
+      [3, 5, 6, 2, 7].forEach(function (k2) { var h = cellFrame(at(k2)); if (h !== ansHtml && opts.indexOf(h) < 0 && opts.length < 3) opts.push(h); });
+      var rev = cellFrame(movers.map(function (mv) { var q = RING[((mv.p - mv.d * 4) % 8 + 8) % 8]; return { x: q[0], y: q[1], c: mv.c }; }));
+      if (rev !== ansHtml && opts.indexOf(rev) < 0) opts[opts.length < 3 ? opts.length : 2] = rev;
+    } else {
+      /* 화살표 돌리기: 45°나 90°씩 돌고, 높은 단계에서는 색도 번갈아 바뀐다 */
+      var step = lv <= 2 ? 90 : pick([45, 90, 135]), dir = pick([1, -1]), d0 = R(0, 7) * 45;
+      var cols = lv >= 3 ? ['#1982c4', '#e63946'] : ['#1982c4'];
+      var af = function (k) { return arrowFrame(((d0 + dir * step * k) % 360 + 360) % 360, cols[k % cols.length]); };
+      for (var k3 = 0; k3 < 4; k3++) frames.push(af(k3));
+      ansHtml = af(4);
+      [5, 3, 6].forEach(function (k4) { var h2 = af(k4); if (h2 !== ansHtml && opts.indexOf(h2) < 0) opts.push(h2); });
+      if (cols.length > 1) { var other = arrowFrame(((d0 + dir * step * 4) % 360 + 360) % 360, cols[1]); if (other !== ansHtml && opts.indexOf(other) < 0) opts[2] = other; }
+    }
+    var tries = 0; while (opts.length < 3 && tries++ < 20) { var extra = i % 3 !== 1 ? cellFrame([{ x: R(0, 2), y: R(0, 2), c: '#222' }]) : arrowFrame(R(0, 7) * 45, '#1982c4'); if (extra !== ansHtml && opts.indexOf(extra) < 0) opts.push(extra); }
+    var row = '<div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap">' + frames.join('') + '<div style="font-size:34px;font-weight:900;width:50px">?</div></div>';
+    return {
+      key: 'g' + frames.join('').length + frames[0] + frames[1], prompt: row,
+      sub: '그림이 일정한 규칙으로 바뀌어요. ? 에 올 그림은?', say: '그림이 일정한 규칙으로 바뀌어요. 물음표에 올 그림을 골라요', cols: 4,
+      choices: shuffle([ansHtml].concat(opts.slice(0, 3))).map(function (h) { return { html: h, correct: h === ansHtml }; })
+    };
+  }
+
   /* ============ 누가 했을까? ============
      동물들이 한마디씩 한다. 범인을 하나씩 가정해 보고, 거짓말한 동물 수가 조건과 맞는 경우가 딱 하나일 때만 낸다. */
-  var ANI = [['토끼', '🐰'], ['곰', '🐻'], ['여우', '🦊'], ['강아지', '🐶'], ['다람쥐', '🐿️'], ['고양이', '🐱']];
-  var DEEDS = ['쿠키를 몰래 먹었어요', '꽃병을 깼어요', '창문에 낙서를 했어요', '사탕을 숨겼어요'];
+  var ANI = [['토끼', '🐰'], ['곰', '🐻'], ['여우', '🦊'], ['강아지', '🐶'], ['다람쥐', '🐿️'], ['고양이', '🐱'], ['사자', '🦁'], ['펭귄', '🐧'], ['돼지', '🐷'], ['오리', '🦆'], ['원숭이', '🐵'], ['판다', '🐼']];
+  var DEEDS = ['쿠키를 몰래 먹었어요', '꽃병을 깼어요', '창문에 낙서를 했어요', '사탕을 숨겼어요', '우유를 쏟았어요', '장난감을 숨겼어요', '모래성을 무너뜨렸어요', '책에 그림을 그렸어요', '케이크를 한 입 먹었어요', '화분의 꽃을 꺾었어요'];
   function whoQ(i, lv) {
     var n = lv <= 3 ? 3 : 4, liars = lv <= 2 ? 0 : 1, an = K.sample(ANI, n), deed = pick(DEEDS);
     for (var t = 0; t < 400; t++) {
       var st = an.map(function (a, k) {
         var o = R(0, n - 1); while (o === k) o = R(0, n - 1);
         var o2 = R(0, n - 1); while (o2 === k || o2 === o) o2 = R(0, n - 1);
-        var types = lv >= 4 ? ['self', 'acc', 'clr', 'or'] : ['self', 'acc', 'clr'];
+        var types = lv >= 4 ? ['self', 'acc', 'clr', 'or', 'and', 'me'] : lv === 3 ? ['self', 'acc', 'clr', 'and'] : ['self', 'acc', 'clr'];
         var ty = pick(types);
         return { who: k, ty: ty, o: o, o2: o2 };
       });
-      function truth(s, c) { return s.ty === 'self' ? c !== s.who : s.ty === 'acc' ? c === s.o : s.ty === 'clr' ? c !== s.o : (c === s.o || c === s.o2); }
+      function truth(s, c) { return s.ty === 'self' ? c !== s.who : s.ty === 'acc' ? c === s.o : s.ty === 'clr' ? c !== s.o : s.ty === 'and' ? (c !== s.o && c !== s.o2) : s.ty === 'me' ? c === s.who : (c === s.o || c === s.o2); }
       var ok = [];
       for (var c = 0; c < n; c++) { var f = st.filter(function (s) { return !truth(s, c); }).length; if (f === liars) ok.push(c); }
       if (ok.length !== 1) continue;
@@ -372,7 +490,7 @@
       var ans = ok[0];
       var nm = function (k) { return an[k][0]; };
       var lines = st.map(function (s) {
-        var txt = s.ty === 'self' ? '나는 안 했어.' : s.ty === 'acc' ? nm(s.o) + K.josa(nm(s.o), '이/가') + ' 했어.' : s.ty === 'clr' ? nm(s.o) + K.josa(nm(s.o), '은/는') + ' 안 했어.' : nm(s.o) + K.josa(nm(s.o), '이나/나') + ' ' + nm(s.o2) + ' 중에서 했어.';
+        var txt = s.ty === 'self' ? '나는 안 했어.' : s.ty === 'acc' ? nm(s.o) + K.josa(nm(s.o), '이/가') + ' 했어.' : s.ty === 'clr' ? nm(s.o) + K.josa(nm(s.o), '은/는') + ' 안 했어.' : s.ty === 'and' ? nm(s.o) + K.josa(nm(s.o), '과/와') + ' ' + nm(s.o2) + K.josa(nm(s.o2), '은/는') + ' 안 했어.' : s.ty === 'me' ? '내가 했어.' : nm(s.o) + K.josa(nm(s.o), '이나/나') + ' ' + nm(s.o2) + ' 중에서 했어.';
         return '<div><span class="who">' + an[s.who][1] + ' ' + nm(s.who) + '</span> “' + txt + '”</div>';
       }).join('');
       var rule = liars ? '이 중 딱 한 명만 거짓말을 해요.' : '모두 참말만 해요.';
