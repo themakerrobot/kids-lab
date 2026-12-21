@@ -2,7 +2,8 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 /* R04 반응형: 320 폭(아주 크게)·가로 작은 폰·485 폭(작게)에서 모든 앱 첫 화면과 메뉴 화면의 가로 넘침·잘림·오류 */
 const APPS = require('fs').readFileSync(require('path').join(__dirname,'../../shared/apps.js'),'utf8').match(/id: '([a-z]+)'/g).map(x=>x.slice(5,-1));
 (async()=>{const b=await chromium.launch();const bad=[];let n=0;
-for (const [vw,vh] of [[320,640],[640,320],[485,900]]) {
+/* 화면 크기끼리는 서로 영향이 없어 동시에 돌린다 */
+await Promise.all([[320,640],[640,320],[485,900]].map(async ([vw,vh]) => {
  const c=await b.newContext({viewport:{width:vw,height:vh},isMobile:true,hasTouch:true,deviceScaleFactor:2});const p=await c.newPage();
  await p.addInitScript(()=>{window.__err=[];addEventListener('error',e=>window.__err.push(e.message));});
  for (const a of APPS) {
@@ -17,5 +18,5 @@ for (const [vw,vh] of [[320,640],[640,320],[485,900]]) {
    if(r.over>1||r.cut.length||r.err.length) bad.push(vw+'x'+vh+' '+a+'#'+i+' over'+r.over+' '+r.cut.join(',')+' '+r.err.join(''));
   }
  }
- await c.close();}
+ await c.close();}));
 console.log('화면 '+n+' · 문제 '+bad.length); if(bad.length) console.log(bad.slice(0,8).join('\n')); await b.close();})();

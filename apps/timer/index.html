@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ko" data-db-app="kids-lab" data-db-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>타이머</title>
+<link rel="stylesheet" href="../../shared/app.css">
+<style>
+  /* 재는 동안에는 화면이 움직이지 않게 고정한다 */
+  body.fixed { overflow: hidden; }
+  body.fixed main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px 12px; }
+  .tm { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 640px; margin: 0 auto; }
+  .tm-title { font-size: 24px; font-weight: 900; text-align: center; }
+  .tm-dial { position: relative; flex: 1; min-height: 120px; width: 100%; display: flex; align-items: center; justify-content: center; }
+  .tm-dial svg { height: 100%; max-height: 420px; width: auto; max-width: 100%; aspect-ratio: 1; }
+  .tm-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .tm-emoji { font-size: 40px; line-height: 1; }
+  .tm-time { font-size: 48px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.05; }
+  .tm-tip { font-size: 20px; font-weight: 800; color: #6a4c93; min-height: 28px; text-align: center; }
+  .tm-ctl { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .tm-ctl .kl-btn { min-width: 110px; }
+  .tm-adj { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .tm-adj button { min-height: 44px; white-space: nowrap; background: #fff; border-radius: 16px; padding: 8px 14px; font-size: 18px; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  .tm-done { animation: tmPulse .8s ease-in-out infinite alternate; }
+  .al-list { max-width: 640px; margin: 14px auto 0; display: flex; flex-direction: column; gap: 8px; }
+  .al-item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 18px; padding: 10px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.06); }
+  .al-item .ic { font-size: 34px; }
+  .al-item .tx { flex: 1; min-width: 0; }
+  .al-item .tx b { display: block; font-size: 20px; }
+  .al-item .tx small { color: #666; font-size: 15px; }
+  .al-set { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .al-big { font-size: 56px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .al-when { font-size: 20px; font-weight: 800; color: #6a4c93; }
+  .al-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .al-row button { min-height: 48px; background: #fff; border-radius: 16px; padding: 8px 14px; font-size: 19px; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,.08); white-space: nowrap; }
+  .al-row button.on { background: #6a4c93; color: #fff; }
+  .al-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .al-col button { width: 64px; min-height: 48px; font-size: 24px; background: #fff; border-radius: 14px; font-weight: 900; box-shadow: 0 3px 0 rgba(0,0,0,.08); }
+  @keyframes tmPulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+  @media (max-height: 720px) { .tm { gap: 6px; } .tm-ctl .kl-btn { min-width: 0; padding: 10px 20px; font-size: 22px; } .tm-adj { gap: 6px; flex-wrap: nowrap; } .tm-adj button { padding: 6px 9px; font-size: 15px; } .tm-tip { font-size: 17px; min-height: 22px; } }
+  @media (max-width: 360px) { .tm-adj { gap: 4px; } .tm-adj button { padding: 6px 7px; font-size: 14px; } }
+  @media (max-height: 560px) { .tm-title { font-size: 18px; } .tm-tip { font-size: 16px; min-height: 20px; } .tm-ctl .kl-btn { min-width: 0; padding: 10px 16px; font-size: 20px; } }
+  /* 가로로 눕힌 폰: 왼쪽에 시계, 오른쪽에 단추. 이름은 시계 안 그림이 대신한다 */
+  @media (max-height: 460px) and (min-width: 480px) {
+    body.fixed main { padding: 6px 12px; }
+    .tm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-auto-rows: auto; align-content: stretch; align-items: center; justify-items: center; gap: 6px 14px; max-width: 760px; }
+    .tm > * { grid-column: 2; }
+    .tm-title { display: none; }
+    .tm-dial { grid-column: 1; grid-row: 1 / span 6; min-height: 0; height: 100%; align-self: stretch; }
+    .tm-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
+    .tm .kl-back { margin: 0; }
+  }
+</style>
+</head>
+<body data-app="timer">
+<main id="main"></main>
+<script src="../../shared/kid.js"></script>
+<script>
+(function () {
+  var K = KidLab, el = K.el;
+  K.header({ title: '타이머', icon: '⏳', say: '타이머' });
+  var main = document.getElementById('main');
+
+  /* 준비된 타이머: [이름, 그림, 초, 색, 중간 안내] — 안내는 [지난 초, 말] */
+  var BRUSH = [[0, '위쪽 오른쪽 이를 닦아요'], [30, '위쪽 왼쪽 이를 닦아요'], [60, '아래쪽 왼쪽 이를 닦아요'], [90, '아래쪽 오른쪽 이를 닦아요']];
+  var PRESETS = [
+    { id: 'brush', name: '양치 2분', icon: '🦷', sec: 120, color: '#4cc9f0', cues: BRUSH, done: '양치 끝! 입을 헹궈요' },
+    { id: 'hand', name: '손 씻기 30초', icon: '🧼', sec: 30, color: '#80ed99', cues: [[0, '손바닥을 비벼요'], [10, '손등과 손가락 사이를 닦아요'], [20, '엄지와 손톱 밑을 닦아요']], done: '깨끗해졌어요! 물로 헹궈요' },
+    { id: 'tidy', name: '정리 5분', icon: '🧸', sec: 300, color: '#ffca3a', cues: [[0, '장난감을 제자리에 놓아요'], [240, '1분 남았어요']], done: '정리 끝! 방이 깨끗해요' },
+    { id: 'study10', name: '공부 10분', icon: '📚', sec: 600, color: '#9d8df1', cues: [[0, '집중해서 해 봐요'], [300, '절반 지났어요'], [540, '1분 남았어요']], done: '10분 집중 완료! 잠깐 쉬어요' },
+    { id: 'study20', name: '공부 20분', icon: '✏️', sec: 1200, color: '#6a4c93', cues: [[0, '집중해서 해 봐요'], [600, '절반 지났어요'], [1140, '1분 남았어요']], done: '20분 집중 완료! 잠깐 쉬어요' },
+    { id: 'rest', name: '쉬는 시간 5분', icon: '🧃', sec: 300, color: '#ff8fa3', cues: [[0, '물 마시고 쉬어요'], [240, '1분 남았어요']], done: '쉬는 시간 끝! 다시 시작해요' },
+    { id: 'sand', name: '모래시계 1분', icon: '⏳', sec: 60, color: '#f4a261', cues: [[0, '모래가 다 떨어질 때까지 기다려요']], done: '모래가 다 떨어졌어요' },
+    { id: 'custom', name: '내가 정하기', icon: '⏱️', sec: 180, color: '#1982c4', cues: [], done: '시간이 다 됐어요!', custom: true }
+  ];
+
+  function fmt(s) { s = Math.max(0, Math.ceil(s)); var m = Math.floor(s / 60), r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+  function sayTime(s) { var m = Math.floor(s / 60), r = s % 60; return (m ? K.numToKo(m) + '분' : '') + (r ? (m ? ' ' : '') + K.numToKo(r) + '초' : ''); }
+
+  var tick = null;
+  function stopTick() { if (tick) { clearInterval(tick); tick = null; } }
+
+  function home() {
+    stopTick(); document.body.classList.remove('fixed');
+    main.innerHTML = '';
+    K.menu(main, PRESETS.map(function (p) {
+      return { icon: p.icon, label: p.name, color: p.color + '33', run: function () { run(p); } };
+    }).concat([
+      { icon: '⏰', label: '몇 분 뒤 알람', color: '#ffe5b4', run: function () { alarmSet('after'); } },
+      { icon: '🕖', label: '시각 정해서 알람', color: '#d7e3fc', run: function () { alarmSet('at'); } }
+    ]));
+    main.appendChild(el('div', { class: 'kl-hint', text: '시간을 고르면 큰 시계가 줄어들어요. 알람은 키즈랩이 켜져 있으면 다른 앱을 하고 있어도 울려요' }));
+    alarmListView();
+  }
+
+  /* ---------- 알람 ---------- */
+  var LABELS = [['⏰', '알람'], ['🍚', '밥 먹을 시간'], ['🛁', '씻을 시간'], ['📚', '공부할 시간'], ['🧸', '정리할 시간'], ['😴', '잘 시간'], ['🚌', '나갈 시간']];
+  function hm(t) { var d = new Date(t), h = d.getHours(), m = d.getMinutes(); return (h < 12 ? '오전 ' : '오후 ') + ((h % 12) || 12) + ':' + (m < 10 ? '0' : '') + m; }
+  function leftText(t) { var s = Math.max(0, Math.round((t - Date.now()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + '시간 ' + m + '분 뒤' : m ? m + '분 뒤' : s + '초 뒤'; }
+  function alarmListView() {
+    var box = el('div', { class: 'al-list' });
+    main.appendChild(box);
+    function draw() {
+      if (!document.body.contains(box)) { clearInterval(iv); return; }
+      var a = K.alarms.list(); box.innerHTML = '';
+      if (!a.length) return;
+      box.appendChild(el('div', { style: 'font-weight:900;font-size:20px', text: '⏰ 맞춰 둔 알람 ' + a.length + '개' }));
+      a.forEach(function (al) {
+        box.appendChild(el('div', { class: 'al-item' }, [el('span', { class: 'ic', text: al.icon }),
+          el('div', { class: 'tx' }, [el('b', { text: hm(al.at) + ' · ' + al.label }), el('small', { text: leftText(al.at) })]),
+          el('button', { class: 'kl-btn', text: '취소', onclick: function () { K.alarms.remove(al.id); K.sfx.pop(); draw(); } })]));
+      });
+    }
+    var iv = setInterval(draw, 15000); draw();
+  }
+  function alarmSet(kind) {
+    stopTick(); document.body.classList.remove('fixed');
+    main.innerHTML = ''; main.appendChild(K.backButton(home));
+    var wrap = el('div', { class: 'al-set' }); main.appendChild(wrap);
+    var label = LABELS[0], mins = 10;
+    var n = new Date(Date.now() + 30 * 60000); var hh = n.getHours(), mm = Math.ceil(n.getMinutes() / 5) * 5; if (mm === 60) { mm = 0; hh = (hh + 1) % 24; }
+    wrap.appendChild(el('div', { class: 'kl-prompt', text: kind === 'after' ? '⏰ 몇 분 뒤에 알려 줄까요?' : '🕖 몇 시에 알려 줄까요?' }));
+    var big = el('div', { class: 'al-big' }), when = el('div', { class: 'al-when' });
+    function target() {
+      if (kind === 'after') return Date.now() + mins * 60000;
+      var d = new Date(); d.setHours(hh, mm, 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime();
+    }
+    function draw() {
+      if (kind === 'after') { big.textContent = mins >= 60 ? Math.floor(mins / 60) + '시간' + (mins % 60 ? ' ' + mins % 60 + '분' : '') : mins + '분'; when.textContent = hm(target()) + '에 울려요'; }
+      else { big.textContent = (hh < 12 ? '오전 ' : '오후 ') + ((hh % 12) || 12) + ':' + (mm < 10 ? '0' : '') + mm; var t = target(); when.textContent = (new Date(t).getDate() !== new Date().getDate() ? '내일 · ' : '') + leftText(t) + ' 울려요'; }
+    }
+    function btn(t, fn) { return el('button', { text: t, onclick: function () { K.sfx.click(); fn(); draw(); } }); }
+    if (kind === 'after') {
+      wrap.appendChild(big); wrap.appendChild(when);
+      wrap.appendChild(el('div', { class: 'al-row' }, [btn('－5분', function () { mins = Math.max(1, mins - 5); }), btn('－1분', function () { mins = Math.max(1, mins - 1); }), btn('＋1분', function () { mins = Math.min(720, mins + 1); }), btn('＋5분', function () { mins = Math.min(720, mins + 5); })]));
+      wrap.appendChild(el('div', { class: 'al-row' }, [1, 5, 10, 20, 30, 60].map(function (v) { return btn(v >= 60 ? '1시간' : v + '분', function () { mins = v; }); })));
+    } else {
+      var ampm = el('div', { class: 'al-row' });
+      function drawAmpm() { ampm.innerHTML = ''; [['오전', 0], ['오후', 12]].forEach(function (x) { var b = btn(x[0], function () { hh = hh % 12 + x[1]; drawAmpm(); }); if ((hh >= 12) === (x[1] === 12)) b.classList.add('on'); ampm.appendChild(b); }); }
+      drawAmpm(); wrap.appendChild(ampm); wrap.appendChild(big); wrap.appendChild(when);
+      wrap.appendChild(el('div', { class: 'al-row', style: 'gap:24px' }, [
+        el('div', { class: 'al-col' }, [btn('▲', function () { hh = (hh + 1) % 24; drawAmpm(); }), el('div', { style: 'font-weight:800', text: '시' }), btn('▼', function () { hh = (hh + 23) % 24; drawAmpm(); })]),
+        el('div', { class: 'al-col' }, [btn('▲', function () { mm = (mm + 5) % 60; }), el('div', { style: 'font-weight:800', text: '분 (5)' }), btn('▼', function () { mm = (mm + 55) % 60; })]),
+        el('div', { class: 'al-col' }, [btn('＋', function () { mm = (mm + 1) % 60; }), el('div', { style: 'font-weight:800', text: '분 (1)' }), btn('－', function () { mm = (mm + 59) % 60; })])
+      ]));
+    }
+    var lrow = el('div', { class: 'al-row' });
+    function drawLabels() { lrow.innerHTML = ''; LABELS.forEach(function (l) { var b = btn(l[0] + ' ' + l[1], function () { label = l; drawLabels(); }); if (l === label) b.classList.add('on'); lrow.appendChild(b); }); }
+    drawLabels();
+    wrap.appendChild(el('div', { style: 'font-weight:800;margin-top:4px', text: '무엇을 알려 줄까요?' })); wrap.appendChild(lrow);
+    wrap.appendChild(el('button', { class: 'kl-btn green big', text: '✔ 알람 맞추기', onclick: function () {
+      var t = target(); K.alarms.add(t, label[1], label[0]); K.sfx.correct();
+      var dd = new Date(t), h2 = dd.getHours(), m2 = dd.getMinutes(); K.speak((h2 < 12 ? '오전 ' : '오후 ') + ((h2 % 12) || 12) + '시 ' + (m2 ? m2 + '분' : '') + '에 ' + label[1] + K.josa(label[1], '을/를') + ' 알려 줄게요');
+      K.toast('⏰ ' + hm(t) + '에 울려요 (' + leftText(t) + ')', 3500); home();
+    } }));
+    var tk = setInterval(function () { if (!document.body.contains(wrap)) { clearInterval(tk); return; } draw(); }, 15000);
+    draw();
+  }
+
+  /* ---------- 타이머 화면 ---------- */
+  function run(p) {
+    stopTick();
+    document.body.classList.add('fixed');
+    main.innerHTML = '';
+    var total = p.sec, left = total, endAt = 0, running = false, cueIdx = 0, finished = false;
+    var wrap = el('div', { class: 'tm' });
+    wrap.appendChild(el('div', { style: 'align-self:flex-start' }, K.backButton(home)));
+    wrap.appendChild(el('div', { class: 'tm-title', text: p.icon + ' ' + p.name }));
+
+    /* 남은 시간만큼 색이 채워진 원. 시간이 갈수록 줄어든다 */
+    var R = 90, C = 2 * Math.PI * R;
+    var dial = el('div', { class: 'tm-dial' });
+    dial.innerHTML = '<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="' + R + '" fill="#fff" stroke="#eee" stroke-width="26"/>' +
+      '<circle class="arc" cx="110" cy="110" r="' + R + '" fill="none" stroke="' + p.color + '" stroke-width="26" stroke-linecap="round" transform="rotate(-90 110 110)" stroke-dasharray="' + C + '" stroke-dashoffset="0"/></svg>';
+    var center = el('div', { class: 'tm-center' }, [el('div', { class: 'tm-emoji', text: p.icon }), el('div', { class: 'tm-time', text: fmt(left) })]);
+    dial.appendChild(center);
+    wrap.appendChild(dial);
+    var arc = dial.querySelector('.arc'), timeEl = center.querySelector('.tm-time'), emojiEl = center.querySelector('.tm-emoji');
+    var tip = el('div', { class: 'tm-tip', text: '▶ 시작을 눌러요' });
+    wrap.appendChild(tip);
+
+    /* 내가 정하기: 시작 전에만 시간을 바꾼다 */
+    var adj = null;
+    if (p.custom) {
+      adj = el('div', { class: 'tm-adj' });
+      [[-60, '－1분'], [-10, '－10초'], [10, '＋10초'], [60, '＋1분'], [300, '＋5분']].forEach(function (d) {
+        var b = el('button', { text: d[1] });
+        b.addEventListener('click', function () {
+          if (running || finished || left !== total) return;
+          total = Math.max(10, Math.min(3600, total + d[0])); left = total; K.sfx.click(); draw();
+        });
+        adj.appendChild(b);
+      });
+      wrap.appendChild(adj);
+    }
+
+    var startBtn = el('button', { class: 'kl-btn green big', text: '▶ 시작' });
+    var resetBtn = el('button', { class: 'kl-btn', text: '↺ 처음부터' });
+    wrap.appendChild(el('div', { class: 'tm-ctl' }, [startBtn, resetBtn]));
+    main.appendChild(wrap);
+
+    /* 원 크기에 맞춰 가운데 글자 크기를 정한다 */
+    function fitDial() {
+      if (!document.body.contains(wrap)) { window.removeEventListener('resize', fitDial); return; }
+      var svg = dial.querySelector('svg'), sz = Math.min(svg.getBoundingClientRect().width, svg.getBoundingClientRect().height) || 200;
+      timeEl.style.fontSize = Math.round(sz * 0.2) + 'px'; emojiEl.style.fontSize = Math.round(sz * 0.15) + 'px';
+    }
+    window.addEventListener('resize', fitDial);
+    function draw() {
+      var frac = total ? left / total : 0;
+      arc.setAttribute('stroke-dashoffset', String(C * (1 - frac)));
+      timeEl.textContent = fmt(left);
+    }
+    function cue() {
+      var passed = total - left;
+      while (p.cues[cueIdx] && passed >= p.cues[cueIdx][0]) {
+        var c = p.cues[cueIdx++][1];
+        tip.textContent = c; K.speak(c); if (cueIdx > 1) K.sfx.pop();
+      }
+    }
+    function step() {
+      left = Math.max(0, (endAt - Date.now()) / 1000);
+      draw(); cue(); K.awakePing();
+      if (left <= 0) finish();
+    }
+    function start() {
+      if (finished) return;
+      running = true; endAt = Date.now() + left * 1000;
+      startBtn.textContent = '⏸ 잠깐 멈춤'; startBtn.className = 'kl-btn red big';
+      if (adj) adj.style.visibility = 'hidden';
+      if (left === total) { cueIdx = 0; if (!p.cues.length) { tip.textContent = sayTime(total) + ' 시작!'; K.speak(sayTime(total) + ' 시작'); } }
+      K.sfx.click(); stopTick(); tick = setInterval(step, 250); step();
+    }
+    function pause() {
+      running = false; stopTick(); left = Math.max(0, (endAt - Date.now()) / 1000);
+      startBtn.textContent = '▶ 계속'; startBtn.className = 'kl-btn green big';
+      tip.textContent = '⏸ 멈췄어요 · 남은 시간 ' + fmt(left); K.sfx.click();
+    }
+    function finish() {
+      stopTick(); running = false; finished = true; left = 0; draw();
+      emojiEl.textContent = '🎉'; dial.classList.add('tm-done');
+      tip.textContent = p.done;
+      startBtn.textContent = '🔁 한 번 더'; startBtn.className = 'kl-btn primary big';
+      K.sfx.win(); K.confetti(); K.buzz([300, 150, 300, 150, 300]); K.speak(p.done);
+      K.addStar(1); K.event('win');
+    }
+    function reset() {
+      stopTick(); running = false; finished = false; left = total; cueIdx = 0;
+      emojiEl.textContent = p.icon; dial.classList.remove('tm-done');
+      startBtn.textContent = '▶ 시작'; startBtn.className = 'kl-btn green big';
+      tip.textContent = '▶ 시작을 눌러요'; if (adj) adj.style.visibility = '';
+      draw();
+    }
+    startBtn.addEventListener('click', function () { if (finished) { reset(); start(); } else if (running) pause(); else start(); });
+    resetBtn.addEventListener('click', function () { K.sfx.click(); reset(); });
+    /* 다른 화면에 갔다 와도 끝나는 시각 기준으로 맞춘다 */
+    document.addEventListener('visibilitychange', function () { if (running && !document.hidden && document.body.contains(wrap)) step(); });
+    draw(); fitDial();
+    K.speak(p.name + '. 시작을 눌러요');
+  }
+
+  home();
+})();
+</script>
+</body>
+</html>

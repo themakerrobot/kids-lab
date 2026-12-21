@@ -3,7 +3,8 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const fs=require('fs');
 const APPS=fs.readFileSync(require('path').join(__dirname,'../../shared/apps.js'),'utf8').match(/id: '([a-z]+)'/g).map(x=>x.slice(5,-1));
 (async()=>{const b=await chromium.launch();const bad=[];let n=0,fixedN=0;
-for (const [w,h] of [[320,460],[412,360],[412,560],[360,420],[640,300],[1000,470]]) {
+/* 화면 크기끼리는 서로 영향이 없어 동시에 돌린다 */
+await Promise.all([[320,460],[412,360],[412,560],[360,420],[640,300],[1000,470]].map(async ([w,h]) => {
  const c=await b.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true});const p=await c.newPage();
  for (const a of APPS) {
   await p.goto('http://127.0.0.1:8765/apps/'+a+'/index.html');await p.waitForTimeout(100);
@@ -26,5 +27,5 @@ for (const [w,h] of [[320,460],[412,360],[412,560],[360,420],[640,300],[1000,470
    }
   }
  }
- await c.close();}
+ await c.close();}));
 console.log('화면 '+n+' (고정 화면 '+fixedN+') · 문제 '+bad.length); console.log(bad.join('\n'));await b.close();})();

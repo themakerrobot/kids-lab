@@ -106,6 +106,10 @@
   html.touch .task .x { padding: 8px 10px; margin: -8px -10px -8px 0; font-size: 18px; opacity: .75; }
   /* 패널 */
   html, body { overscroll-behavior-x: none; }
+  #usePill.warn { background: #ffd6d6; color: #c1121f; }
+  .use-inline { font-size: .72em; font-weight: 800; background: var(--db-card); border: 1px solid var(--db-line); border-radius: 12px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; }
+  .use-inline.warn { background: #ffd6d6; color: #c1121f; border-color: #ffb3b3; }
+  @media (max-width: 600px) { #usePill { padding-left: 7px; padding-right: 7px; font-size: 15px; letter-spacing: -0.3px; } }
   .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 500; padding: 16px; }
   .panel { background: var(--db-card); color: var(--db-text); border-radius: 30px; padding: 28px; width: min(760px, 96vw); max-height: 92vh; overflow: auto; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
   .panel h2 { margin: 0 0 16px; font-size: 32px; }
@@ -250,6 +254,7 @@
     <span class="pill" id="starPill">⭐ 0</span>
     <span class="pill" id="streakPill" title="연속 출석">🔥 0일</span>
     <button class="pill btn" id="stampPill" title="오늘 도장 (활동 3개에 1개)">🏅 0</button>
+    <span class="pill" id="usePill" title="오늘 사용 시간">⏰ 0분</span>
   </div>
   <div class="right">
     <button class="pill btn" id="muteBtn" title="소리 끄기 / 켜기">🔊</button>
@@ -315,7 +320,7 @@
   /* ---------- 막대 높이를 CSS 변수로 ---------- */
   /* 위 막대가 넘치면 덜 중요한 칸부터 접는다 (시계 → 설치 → 연속 출석 → 이름 → 도장).
      화면 폭·별 개수·설치 단추 유무에 따라 칸 너비가 달라져서, 폭별 CSS만으로는 어디선가 잘렸다. */
-  var FIT_ORDER = ['#clock', '#installBtn', '#streakPill', '#profileBtn .nm', '#stampPill'];
+  var FIT_ORDER = ['#clock', '#installBtn', '#streakPill', '#profileBtn .nm', '#stampPill', '#usePill'];
   function fitTopbar() {
     var tb = document.getElementById('topbar'); if (!tb) return;
     var L = tb.querySelector('.left'), Rt = tb.querySelector('.right');
@@ -377,7 +382,18 @@
     var st = K.stampState();
     document.getElementById('stampPill').textContent = '🏅 ' + st.today;
     document.getElementById('stampPill').title = '오늘 도장 ' + st.today + '개 · 활동 ' + st.next + '개 더 하면 도장 1개';
+    /* 오늘 사용 시간: 제한이 있으면 '쓴 시간/제한', 5분 이하로 남으면 빨갛게 */
+    var used = K.usageToday(), lim = K.meta().settings.limitMin, up = document.getElementById('usePill');
+    /* 폰처럼 좁으면 '⏰26/30'처럼 줄여 쓴다 */
+    up.textContent = window.innerWidth < 600 ? '⏰' + used + (lim ? '/' + lim : '분') : '⏰ ' + (lim ? used + '/' + lim + '분' : used + '분');
+    up.title = lim ? '오늘 ' + used + '분 사용 · 하루 ' + lim + '분까지' + (K.limitBypassed() ? ' (제한 풀림)' : '') : '오늘 ' + used + '분 사용';
+    up.classList.toggle('warn', !!lim && !K.limitBypassed() && lim - used <= 5);
     syncBars();   /* 별 숫자가 늘면 칸이 넓어지므로 다시 맞춘다 */
+    /* 폰처럼 위 막대에 사용 시간이 들어가지 못하면 인사말 끝에 붙여 보여 준다 */
+    if (up.classList.contains('fit-hide')) {
+      var ui = el('span', { class: 'use-inline' + (up.classList.contains('warn') ? ' warn' : ''), text: '⏰ ' + (lim ? used + '/' + lim + '분' : used + '분') });
+      gEl.appendChild(ui);
+    }
     document.getElementById('muteBtn').textContent = K.muted() ? '🔇' : '🔊';
     renderQuick(d, ms);
     renderCats();
@@ -958,7 +974,7 @@
   document.getElementById('parentBtn').addEventListener('click', function () { K.sfx.click(); showParent(); });
   /* ---------- 사용 시간 · 휴식 알림 ----------
      화면을 보고 있는 동안만 20초씩 더한다. 부모가 정한 시간을 넘으면 잠긴다. */
-  var TICK = 20, sinceBreak = 0, bypass = false;
+  var TICK = 20, sinceBreak = 0;
   setInterval(function () {
     if (document.hidden) return;
     K.addUsage(TICK);
@@ -969,12 +985,12 @@
       K.toast('👀 잠깐 눈을 쉬어요. 먼 곳을 20초 바라보기!', 5000);
       K.speak('잠깐 눈을 쉬어요. 먼 곳을 바라봐요');
     }
+    K.limitWarn();   /* 5분·3분·1분 전 안내 */
     checkLimit();
     renderTop();
   }, TICK * 1000);
   function limitReached() {
-    var lim = K.meta().settings.limitMin;
-    return !!lim && !bypass && K.usageToday() >= lim;
+    return K.limitReached();
   }
   function checkLimit() { if (limitReached() && !document.getElementById('limitLock')) showLimit(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden) checkLimit(); });
@@ -989,12 +1005,14 @@
     var input = el('input', { type: 'text', inputmode: 'numeric', placeholder: '답' });
     panel.appendChild(input);
     panel.appendChild(el('div', { class: 'kl-row' }, el('button', { class: 'kl-btn primary', text: '더 하기', onclick: function () {
-      if (parseInt(input.value, 10) === a * b) { bypass = true; wrap.remove(); K.toast('10분 더 할 수 있어요'); setTimeout(function () { bypass = false; }, 10 * 60 * 1000); }
+      if (parseInt(input.value, 10) === a * b) { K.grantExtra(10); wrap.remove(); K.toast('10분 더 할 수 있어요'); }
       else { K.sfx.wrong(); input.value = ''; }
     } })));
     wrap.appendChild(panel); document.getElementById('panels').appendChild(wrap);
     K.speak('오늘은 여기까지예요. 내일 또 만나요');
   }
+  /* 개발 모드(?dev)일 때는 화면 구석에 표시해서 아이 기기에 켜진 채로 두지 않게 한다 */
+  if (K.devMode()) document.body.appendChild(el('div', { text: '🛠 개발 모드 · 시간 제한 꺼짐', style: 'position:fixed;left:50%;transform:translateX(-50%);top:4px;z-index:9998;background:#333;color:#fff;font-size:13px;padding:3px 10px;border-radius:10px;opacity:.85;pointer-events:none' }));
   checkLimit();
 
   /* ---------- 도장판 (아이용 짧은 목표) ---------- */

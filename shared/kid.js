@@ -845,5 +845,98 @@
     numToKo: numToKo, comma: comma, josa: josa,
     el: el, esc: esc, randInt: randInt, pick: pick, shuffle: shuffle, sample: sample, notify: notify, APP_ID: APP_ID
   };
+  /* ---------- 하루 사용 시간 제한 ----------
+     부모님 설정의 '하루 사용 시간'을 넘으면 잠근다. 바탕화면(첫 화면)뿐 아니라
+     앱 주소로 바로 연 경우에도 여기서 시간을 세고 잠근다 (바탕화면 창 안에서는 바탕화면이 센다).
+     · 부모님 해제(곱셈)는 기기에 저장해 10분 동안 어느 창에서나 풀린다.
+     · 개발 모드: 주소 끝에 ?dev 를 붙여 열면 그 탭을 닫을 때까지 제한이 걸리지 않는다. */
+  var DEV_KEY = 'kidlab-dev';
+  try { if (/[?&]dev(=|&|$)/.test(location.search)) sessionStorage.setItem(DEV_KEY, '1'); } catch (e) { }
+  function devMode() { try { return sessionStorage.getItem(DEV_KEY) === '1' || (window.top !== window && window.top.sessionStorage.getItem(DEV_KEY) === '1'); } catch (e) { return false; } }
+  function grantExtra(min) { var m = meta(); m.bypassUntil = Date.now() + min * 60000; saveMeta(m); }
+  function limitBypassed() { return devMode() || (meta().bypassUntil || 0) > Date.now(); }
+  function limitReached() { var lim = meta().settings.limitMin; return !!lim && !limitBypassed() && usageToday() >= lim; }
+  /* 남은 시간 안내: 5분·3분·1분 전에 한 번씩 (하루에 한 번, 기기에 기록해 새로 열어도 되풀이하지 않는다) */
+  var WARN_AT = [5, 3, 1];
+  function limitWarn() {
+    var lim = meta().settings.limitMin; if (!lim || limitBypassed()) return;
+    var left = lim - usageToday(), m = meta(), day = todayKey();
+    if (!m.limitWarned || m.limitWarned.day !== day) m.limitWarned = { day: day, at: [] };
+    for (var i = 0; i < WARN_AT.length; i++) {
+      var w = WARN_AT[i];
+      if (left <= w && left > 0 && m.limitWarned.at.indexOf(w) < 0) {
+        /* 늦게 열어 여러 개가 한꺼번에 걸리면 가장 가까운 것 하나만 말한다 */
+        WARN_AT.forEach(function (x) { if (x >= w && m.limitWarned.at.indexOf(x) < 0) m.limitWarned.at.push(x); });
+        saveMeta(m);
+        var msg = w + '분 남았어요. ' + (w === 1 ? '이제 마무리해요' : '하던 것을 마무리해요');
+        toast('⏰ ' + msg, 5000); speak(msg);
+        return;
+      }
+    }
+  }
+  global.KidLab.limitWarn = limitWarn;
+  global.KidLab.devMode = devMode; global.KidLab.grantExtra = grantExtra; global.KidLab.limitBypassed = limitBypassed; global.KidLab.limitReached = limitReached;
+
+  var inLauncher = false; try { inLauncher = window.top !== window && !!window.top.document.getElementById('panels'); } catch (e) { }
+  /* ---------- 알람 ----------
+     타이머 앱에서 맞춘 알람을 기기에 저장해 두고, 키즈랩이 열려 있으면 어느 화면에서든 울린다.
+     바탕화면 창 안의 앱은 바탕화면이 대신 확인한다. 브라우저를 닫거나 화면이 꺼지면 울리지 못한다. */
+  var ALARM_KEY = 'kidlab-alarms';
+  function alarmList() { var a = loadJSON(ALARM_KEY, []); return Array.isArray(a) ? a : []; }
+  function alarmSave(a) { saveJSON(ALARM_KEY, a); notify('alarms', a); }
+  function alarmAdd(at, label, icon) { var a = alarmList(); var it = { id: 'a' + Date.now() + randInt(10, 99), at: at, label: label || '알람', icon: icon || '⏰' }; a.push(it); a.sort(function (x, y) { return x.at - y.at; }); alarmSave(a); return it; }
+  function alarmRemove(id) { alarmSave(alarmList().filter(function (x) { return x.id !== id; })); }
+  global.KidLab.alarms = { list: alarmList, add: alarmAdd, remove: alarmRemove };
+  if (APP_ID === 'os' || !inLauncher) {
+    var ringing = null;
+    var ring = function (al) {
+      var loop = 0, wrap = el('div', { id: 'alarmRing', style: 'position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px' });
+      var stop = function () { if (!ringing) return; clearInterval(ringing.t); ringing = null; wrap.remove(); try { speechSynthesis.cancel(); } catch (e) { } };
+      wrap.appendChild(el('div', { class: 'kl-card kl-center', style: 'max-width:420px;width:100%' }, [
+        el('div', { style: 'font-size:84px;line-height:1.1', text: al.icon || '⏰' }),
+        el('div', { style: 'font-size:30px;font-weight:900;margin:6px 0', text: al.label }),
+        el('div', { style: 'font-size:18px;color:#666;margin-bottom:12px', text: '알람이 울려요!' }),
+        el('button', { class: 'kl-btn red big', text: '🔕 끄기', onclick: stop })
+      ]));
+      document.body.appendChild(wrap);
+      var beep = function () { if (loop++ > 45) return stop(); [880, 1175, 880, 1175].forEach(function (f, i) { setTimeout(function () { sfx.note(f, 0.18); }, i * 220); }); buzz([200, 100, 200]); if (loop % 5 === 1) speak(al.label + '. 알람이 울려요'); };
+      ringing = { t: setInterval(beep, 1600) }; beep();
+    };
+    setInterval(function () {
+      if (ringing) return;
+      var now = Date.now(), a = alarmList(), due = a.filter(function (x) { return x.at <= now; });
+      if (!due.length) return;
+      alarmSave(a.filter(function (x) { return x.at > now; }));
+      var last = due[due.length - 1];
+      /* 10분 넘게 지난 알람(키즈랩을 닫아 둔 사이)은 울리지 않고 알려만 준다 */
+      if (now - last.at > 600000) { toast('⏰ 놓친 알람: ' + last.label, 6000); return; }
+      ring(last);
+    }, 1000);
+  }
+
+  if (APP_ID !== 'os' && !inLauncher) {
+    var lockShown = false;
+    var appLock = function () {
+      if (lockShown || !limitReached()) return;
+      lockShown = true; try { speechSynthesis.cancel(); } catch (e) { }
+      var a = randInt(3, 9), b = randInt(3, 9);
+      var wrap = el('div', { id: 'limitLock', style: 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px' });
+      var input = el('input', { type: 'text', inputmode: 'numeric', placeholder: '답', style: 'font-size:24px;width:120px;text-align:center;padding:8px;border-radius:12px;border:2px solid #ccc' });
+      var panel = el('div', { class: 'kl-card kl-center', style: 'max-width:420px;width:100%' }, [
+        el('div', { style: 'font-size:28px;font-weight:900;margin-bottom:8px', text: '⏰ 오늘은 여기까지!' }),
+        el('p', { text: '오늘 ' + usageToday() + '분 놀았어요. 내일 또 만나요! 👋' }),
+        el('p', { text: '부모님이 더 하게 해 주려면: ' + a + ' × ' + b + ' = ?' }), input,
+        el('div', { class: 'kl-row', style: 'margin-top:10px' }, el('button', { class: 'kl-btn primary', text: '더 하기', onclick: function () {
+          if (parseInt(input.value, 10) === a * b) { grantExtra(10); wrap.remove(); lockShown = false; toast('10분 더 할 수 있어요'); }
+          else { sfx.wrong(); input.value = ''; }
+        } }))
+      ]);
+      wrap.appendChild(panel); document.body.appendChild(wrap);
+      speak('오늘은 여기까지예요. 내일 또 만나요');
+    };
+    setInterval(function () { if (document.hidden) return; addUsage(20); limitWarn(); appLock(); }, 20000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) appLock(); });
+    appLock();
+  }
   if (APP_ID !== 'os') { try { markVisit(APP_ID); } catch (e) { } }
 })(window);
