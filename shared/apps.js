@@ -25,7 +25,7 @@ window.KIDLAB_APPS = [
   { id: 'safety',   name: '안전 지킴이', icon: '🚦', color: '#ffb3a7', desc: '신호등, 위험한 것, 119', cat: '생활', how: '위험한 것을 찾고, 신호등을 지켜요.' },
   { id: 'shop',     name: '가게 놀이',   icon: '🛒', color: '#ffe4a1', desc: '동전 세기, 물건 사기', cat: '생활', how: '동전을 세어 물건 값을 내요.' },
   { id: 'phonics',  name: '파닉스',     icon: '🔡', color: '#bde0fe', desc: '글자 읽고 그림 고르기, 가운데 소리, 끝소리가 같은 말(라임), 듣고 낱말', cat: '영어', how: '영어 글자 소리를 모아 낱말을 읽어요.' },
-  { id: 'esent',    name: '영어 문장',   icon: '🗣️', color: '#caf0f8', desc: 'It is a cat. / I like apples. 그림 보고 문장, 듣고 그림, 문장 만들기', cat: '영어', how: '그림을 보고 알맞은 영어 문장을 골라요.' },
+  { id: 'esent',    name: '영어 문장',   icon: '🗣️', color: '#caf0f8', desc: 'It is a cat. / I like apples. / Let\'s play. 문장 틀 13가지, 그림 보고 문장, 듣고 그림, 문장 만들기', cat: '영어', how: '그림을 보고 알맞은 영어 문장을 골라요.' },
   { id: 'ebooks',   name: '영어 그림책', icon: '📗', color: '#d8f3dc', desc: '6~7쪽 영어 그림책 14권, 낱말 누르면 읽어 주기, 다 읽으면 질문', cat: '영어', how: '영어 문장을 듣고 한 쪽씩 넘겨요. 낱말을 누르면 읽어 줘요.' },
   { id: 'space',    name: '쌓기나무·칠교', icon: '🧊', color: '#ffe5a0', desc: '쌓기나무 개수·바닥 자리·앞과 옆에서 본 모양, 칠교 22가지(7조각 포함)', cat: '수학', how: '보이지 않는 나무도 생각해서 세어요. 칠교는 조각을 끌어다 놓아요.' },
   { id: 'wordmath', name: '이야기 수학', icon: '➗', color: '#fde4cf', desc: '글을 읽고 푸는 수학 문제, 알맞은 식 고르기, 필요 없는 수 가려내기', cat: '수학', how: '문제를 끝까지 읽고 무엇을 묻는지 찾아요.' },

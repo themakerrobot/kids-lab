@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .scene { font-size: 72px; line-height: 1.15; word-break: break-all; }
-  .scene .chip { display: inline-block; width: 86px; height: 86px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,.2); vertical-align: middle; }
+  .scene .chip { display: inline-block; width: 86px; height: 86px; border-radius: 50%; border: 4px solid #e8e8e8; box-shadow: 0 3px 10px rgba(0,0,0,.2); vertical-align: middle; }
   .ko { font-size: 18px; font-weight: 800; color: #6b6b6b; margin-top: 4px; }
   .sent { font-size: 26px; font-weight: 900; font-family: "Trebuchet MS", Arial, sans-serif; }
   .opt-scene { font-size: 44px; line-height: 1.1; word-break: break-all; }
@@ -37,17 +37,40 @@
   /* 문장 틀과 채울 말 [영어, 그림, 우리말]. 같은 틀 안에서만 보기를 섞어서 한 낱말 차이를 읽게 한다 */
   var PAT = [
     { id: 'it', lv: 1, make: function (w) { return 'It is ' + (/^[aeiou]/.test(w[0]) ? 'an ' : 'a ') + w[0] + '.'; }, ko: function (w) { return w[2] + K.josa(w[2], '이에요/예요') + '.'; },
-      words: [['cat', '🐱', '고양이'], ['dog', '🐶', '강아지'], ['pig', '🐷', '돼지'], ['bird', '🐦', '새'], ['fish', '🐟', '물고기'], ['car', '🚗', '자동차'], ['ball', '⚽', '공'], ['book', '📖', '책'], ['apple', '🍎', '사과'], ['egg', '🥚', '달걀'], ['duck', '🦆', '오리'], ['frog', '🐸', '개구리']] },
+      words: [['cat', '🐱', '고양이'], ['dog', '🐶', '강아지'], ['pig', '🐷', '돼지'], ['bird', '🐦', '새'], ['fish', '🐟', '물고기'], ['car', '🚗', '자동차'], ['ball', '⚽', '공'], ['book', '📖', '책'], ['apple', '🍎', '사과'], ['egg', '🥚', '달걀'], ['duck', '🦆', '오리'], ['frog', '🐸', '개구리'],
+              ['bear', '🐻', '곰'], ['lion', '🦁', '사자'], ['rabbit', '🐰', '토끼'], ['bus', '🚌', '버스'], ['hat', '🎩', '모자'], ['orange', '🍊', '오렌지'], ['ant', '🐜', '개미'], ['owl', '🦉', '부엉이'], ['umbrella', '☂️', '우산'], ['elephant', '🐘', '코끼리']] },
     { id: 'color', lv: 1, make: function (w) { return 'It is ' + w[0] + '.'; }, ko: function (w) { return w[2] + '이에요.'; }, pic: function (w) { return chip(w[1]); },
-      words: [['red', '#e63946', '빨간색'], ['blue', '#1982c4', '파란색'], ['green', '#4caf50', '초록색'], ['yellow', '#ffca3a', '노란색'], ['purple', '#8e44ad', '보라색'], ['pink', '#ff8fa3', '분홍색'], ['black', '#222', '검은색'], ['brown', '#8d5524', '갈색']] },
+      words: [['red', '#e63946', '빨간색'], ['blue', '#1982c4', '파란색'], ['green', '#4caf50', '초록색'], ['yellow', '#ffca3a', '노란색'], ['purple', '#8e44ad', '보라색'], ['pink', '#ff8fa3', '분홍색'], ['black', '#222', '검은색'], ['brown', '#8d5524', '갈색'], ['orange', '#ff8c42', '주황색'], ['white', '#ffffff', '흰색'], ['gray', '#9e9e9e', '회색']] },
     { id: 'feel', lv: 2, make: function (w) { return 'I am ' + w[0] + '.'; }, ko: function (w) { return '나는 ' + w[2] + '.'; },
-      words: [['happy', '😄', '기뻐요'], ['sad', '😢', '슬퍼요'], ['angry', '😠', '화가 나요'], ['sleepy', '😴', '졸려요'], ['hot', '🥵', '더워요'], ['cold', '🥶', '추워요']] },
+      words: [['happy', '😄', '기뻐요'], ['sad', '😢', '슬퍼요'], ['angry', '😠', '화가 나요'], ['sleepy', '😴', '졸려요'], ['hot', '🥵', '더워요'], ['cold', '🥶', '추워요'], ['hungry', '😋', '배고파요'], ['scared', '😱', '무서워요'], ['tired', '😩', '피곤해요'], ['surprised', '😲', '깜짝 놀랐어요']] },
     { id: 'like', lv: 2, make: function (w) { return 'I like ' + w[0] + '.'; }, ko: function (w) { return '나는 ' + w[2] + K.josa(w[2], '을/를') + ' 좋아해요.'; }, pic: function (w) { return '😋' + w[1]; },
-      words: [['apples', '🍎', '사과'], ['bananas', '🍌', '바나나'], ['grapes', '🍇', '포도'], ['carrots', '🥕', '당근'], ['cookies', '🍪', '쿠키'], ['milk', '🥛', '우유'], ['pizza', '🍕', '피자'], ['cake', '🎂', '케이크']] },
+      words: [['apples', '🍎', '사과'], ['bananas', '🍌', '바나나'], ['grapes', '🍇', '포도'], ['carrots', '🥕', '당근'], ['cookies', '🍪', '쿠키'], ['milk', '🥛', '우유'], ['pizza', '🍕', '피자'], ['cake', '🎂', '케이크'], ['strawberries', '🍓', '딸기'], ['ice cream', '🍦', '아이스크림'], ['bread', '🍞', '빵'], ['cheese', '🧀', '치즈'], ['corn', '🌽', '옥수수']] },
     { id: 'can', lv: 3, make: function (w) { return 'I can ' + w[0] + '.'; }, ko: function (w) { return '나는 ' + w[2] + ' 수 있어요.'; },
-      words: [['swim', '🏊', '헤엄칠'], ['run', '🏃', '달릴'], ['sing', '🎤', '노래할'], ['dance', '💃', '춤출'], ['read', '📖', '책을 읽을'], ['ride a bike', '🚴', '자전거를 탈']] },
+      words: [['swim', '🏊', '헤엄칠'], ['run', '🏃', '달릴'], ['sing', '🎤', '노래할'], ['dance', '💃', '춤출'], ['read', '📖', '책을 읽을'], ['ride a bike', '🚴', '자전거를 탈'], ['jump', '🤸', '뛰어오를'], ['draw', '🎨', '그림을 그릴'], ['cook', '🍳', '요리할'], ['climb', '🧗', '기어오를'], ['kick a ball', '⚽', '공을 찰']] },
     { id: 'have', lv: 3, make: function (w) { return 'I have ' + w[0] + '.'; }, ko: function (w) { return '나는 ' + w[2] + ' 있어요.'; },
-      words: [['two cats', '🐱🐱', '고양이가 두 마리'], ['three cats', '🐱🐱🐱', '고양이가 세 마리'], ['two balls', '⚽⚽', '공이 두 개'], ['four balls', '⚽⚽⚽⚽', '공이 네 개'], ['three stars', '⭐⭐⭐', '별이 세 개'], ['five stars', '⭐⭐⭐⭐⭐', '별이 다섯 개'], ['two dogs', '🐶🐶', '강아지가 두 마리'], ['four ducks', '🦆🦆🦆🦆', '오리가 네 마리']] }
+      words: [['two cats', '🐱🐱', '고양이가 두 마리'], ['three cats', '🐱🐱🐱', '고양이가 세 마리'], ['two balls', '⚽⚽', '공이 두 개'], ['four balls', '⚽⚽⚽⚽', '공이 네 개'], ['three stars', '⭐⭐⭐', '별이 세 개'], ['five stars', '⭐⭐⭐⭐⭐', '별이 다섯 개'], ['two dogs', '🐶🐶', '강아지가 두 마리'], ['four ducks', '🦆🦆🦆🦆', '오리가 네 마리'], ['one pencil', '✏️', '연필이 한 자루'], ['three books', '📚📚📚', '책이 세 권']] },
+    /* 내 물건: This is my ___. */
+    { id: 'my', lv: 2, make: function (w) { return 'This is my ' + w[0] + '.'; }, ko: function (w) { return '이것은 내 ' + w[2] + K.josa(w[2], '이에요/예요') + '.'; },
+      words: [['bag', '🎒', '가방'], ['hat', '🧢', '모자'], ['pencil', '✏️', '연필'], ['cup', '☕', '컵'], ['bed', '🛏️', '침대'], ['shoe', '👟', '신발'], ['umbrella', '☂️', '우산'], ['robot', '🤖', '로봇'], ['teddy bear', '🧸', '곰 인형'], ['kite', '🪁', '연']] },
+    /* 가족: This is my ___. */
+    { id: 'fam', lv: 3, make: function (w) { return 'This is my ' + w[0] + '.'; }, ko: function (w) { return '이 사람은 우리 ' + w[2] + K.josa(w[2], '이에요/예요') + '.'; },
+      words: [['mom', '👩', '엄마'], ['dad', '👨', '아빠'], ['grandma', '👵', '할머니'], ['grandpa', '👴', '할아버지'], ['sister', '👧', '여동생'], ['brother', '👦', '남동생'], ['baby', '👶', '아기']] },
+    /* 원하는 것: I want ___. */
+    { id: 'want', lv: 3, make: function (w) { return 'I want ' + w[0] + '.'; }, ko: function (w) { return '나는 ' + w[2] + K.josa(w[2], '을/를') + ' 원해요.'; }, pic: function (w) { return '🙏' + w[1]; },
+      words: [['water', '💧', '물'], ['juice', '🧃', '주스'], ['a hug', '🤗', '안아 주기'], ['a cookie', '🍪', '쿠키'], ['a balloon', '🎈', '풍선'], ['a puppy', '🐶', '강아지'], ['an apple', '🍎', '사과'], ['an ice cream', '🍦', '아이스크림']] },
+    /* 날씨: It is ___. */
+    { id: 'weather', lv: 4, make: function (w) { return 'It is ' + w[0] + '.'; }, ko: function (w) { return '날씨가 ' + w[2] + '.'; },
+      words: [['sunny', '☀️', '맑아요'], ['rainy', '🌧️', '비가 와요'], ['snowy', '❄️', '눈이 와요'], ['windy', '🌬️', '바람이 불어요'], ['cloudy', '☁️', '흐려요'], ['stormy', '⛈️', '천둥 번개가 쳐요']] },
+    /* 지금 하는 일: The ___ is ___ing. */
+    { id: 'ing', lv: 4, make: function (w) { return 'The ' + w[0] + '.'; }, ko: function (w) { return w[2] + '.'; },
+      words: [['cat is sleeping', '🐱💤', '고양이가 자고 있어요'], ['dog is running', '🐶💨', '강아지가 달리고 있어요'], ['bird is flying', '🐦☁️', '새가 날고 있어요'], ['fish is swimming', '🐟🌊', '물고기가 헤엄치고 있어요'],
+              ['baby is crying', '👶😢', '아기가 울고 있어요'], ['frog is jumping', '🐸⤴️', '개구리가 뛰고 있어요'], ['girl is reading', '👧📖', '여자아이가 책을 읽고 있어요'], ['boy is eating', '👦🍽️', '남자아이가 먹고 있어요'], ['bear is singing', '🐻🎵', '곰이 노래하고 있어요']] },
+    /* 직업: She/He is a ___. */
+    { id: 'job', lv: 5, make: function (w) { return w[3] + ' is ' + (/^[aeiou]/.test(w[0]) ? 'an ' : 'a ') + w[0] + '.'; }, ko: function (w) { return '이분은 ' + w[2] + K.josa(w[2], '이에요/예요') + '.'; },
+      words: [['doctor', '👩‍⚕️', '의사', 'She'], ['teacher', '👨‍🏫', '선생님', 'He'], ['cook', '👩‍🍳', '요리사', 'She'], ['farmer', '👨‍🌾', '농부', 'He'], ['police officer', '👮', '경찰관', 'He'], ['firefighter', '👩‍🚒', '소방관', 'She'], ['artist', '👨‍🎨', '화가', 'He'], ['astronaut', '👩‍🚀', '우주 비행사', 'She']] },
+    /* 함께 하자: Let's ___. */
+    { id: 'lets', lv: 5, make: function (w) { return "Let's " + w[0] + '.'; }, ko: function (w) { return '우리 같이 ' + w[2] + '.'; }, pic: function (w) { return '🧒🧒' + w[1]; },
+      words: [['play soccer', '⚽', '축구 하자'], ['go home', '🏠', '집에 가자'], ['eat lunch', '🍱', '점심 먹자'], ['go swimming', '🏊', '수영하러 가자'], ['sing a song', '🎤', '노래하자'], ['read a book', '📖', '책 읽자'], ['clean up', '🧹', '정리하자'], ['take a picture', '📷', '사진 찍자']] }
   ];
   function picOf(p, w) { return p.pic ? p.pic(w) : w[1]; }
   function patsFor(lv) { return PAT.filter(function (p) { return p.lv <= Math.max(1, lv); }); }
@@ -87,7 +110,7 @@
   function list() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     PAT.forEach(function (p) {
-      main.appendChild(el('div', { class: 'kl-prompt', text: p.make(['___', '', '']).replace(' a ___', ' a(an) ___'), style: 'font-size:22px;margin:14px 0 6px;text-align:left' }));
+      main.appendChild(el('div', { class: 'kl-prompt', text: p.id === 'ing' ? 'The ___ is ___ing.' : p.id === 'fam' ? 'This is my ___. (가족)' : p.make(['___', '', '', 'She/He']).replace(' a ___', ' a(an) ___'), style: 'font-size:22px;margin:14px 0 6px;text-align:left' }));
       var box = el('div', { class: 'kl-menu' });
       p.words.forEach(function (w) {
         var b = el('button', { class: 'kl-menu-item', html: '<div class="kl-menu-icon" style="font-size:30px">' + picOf(p, w) + '</div><div class="kl-menu-label" style="font-size:16px">' + p.make(w) + '<br><small style="color:#666">' + p.ko(w) + '</small></div>' });
