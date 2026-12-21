@@ -95,7 +95,7 @@
     <tr><td>위 왼쪽</td><td>🐣 친구 이름 · ⭐ 모은 별 · 🔥 연속 출석 날수 · 🏅 오늘 받은 도장</td></tr>
     <tr><td>위 오른쪽</td><td>🔊 소리 끄기/켜기 · 🎯 오늘의 미션 · 📅 학습 코스 · 🧸 스티커 도감 · 👨‍👩‍👧 부모 설정 · 시계</td></tr>
     <tr><td>큰 카드 줄</td><td>오늘 할 코스, 이어서 하기, 오늘 미션, 다시 풀 문제가 있는 앱을 먼저 보여 줍니다. 아이콘을 다 고르기 어려운 어린아이는 여기서 시작하면 됩니다.</td></tr>
-    <tr><td>묶음 탭</td><td>전체 · 한글 · 읽기 · 우리말 · 한자·고전 · 영어 · 수학 · 과학·사회 · 생활 · 디지털 · 두뇌·놀이 · 창작</td></tr>
+    <tr><td>묶음 탭</td><td>전체 · 국어(한글·읽기·우리말·한자·고전) · 수학·생각(수학·두뇌·놀이) · 영어 · 세상·생활(과학·사회·생활) · 만들기·디지털(창작·디지털). 아이콘 아래 나이는 처음 시작하기 좋은 나이</td></tr>
     <tr><td>아래 막대</td><td>🏠 바탕화면 · 열려 있는 앱 · 오늘 미션 아이콘</td></tr>
   </table>
   <h3>앱 창 다루기</h3>
@@ -186,14 +186,8 @@
 <script>
 (function () {
   var APPS = window.KIDLAB_APPS || [], C = window.KIDLAB_COURSES || { list: [], types: [] };
-  var CATS = ['한글', '읽기', '우리말', '한자·고전', '영어', '수학', '과학·사회', '생활', '디지털', '두뇌·놀이', '창작'];
-  var CAT_ICON = { '한글': '✏️', '읽기': '📚', '우리말': '💬', '한자·고전': '📜', '영어': '🔤', '수학': '🔢', '과학·사회': '🔬', '생활': '🏠', '디지털': '💻', '두뇌·놀이': '🧩', '창작': '🎨' };
-  /* 처음 시작하기 좋은 나이 (단계가 오르면 더 큰 아이도 쓴다) */
-  var AGE = { hangul: '5세~', batchim: '6세~', wordmake: '5세~', sounds: '5세~', sentence: '6세~', books: '5세~', listen: '5세~', passage: '초1~중1', sequence: '5세~',
-    vocab: '6세~', korean: '초1~6', hanja: '7세~', classic: '초1~', english: '5세~', phonics: '6세~', esent: '6세~', ebooks: '6세~',
-    math: '5세~', shapes: '5세~', clock: '6세~', calc: '6세~', blocks: '5세~', space: '6세~', wordmath: '7세~',
-    science: '5세~', earth: '6세~', world: '6세~', money: '6세~', daily: '5세~', feelings: '5세~', safety: '5세~', shop: '6세~', diary: '5세~', timer: '4세~',
-    coding: '6세~', aiteach: '7세~', media: '7세~', typing: '7세~', memory: '5세~', think: '6세~', maze: '5세~', arcade: '5세~', draw: '5세~', music: '5세~', story: '6세~' };
+  /* 갈래·아이콘·권장 나이는 shared/apps.js 한 곳에서 가져온다 (첫 화면과 같은 것) */
+  var CATS = [].concat.apply([], window.KIDLAB_GROUPS.map(function (x) { return x.cats; })), CAT_ICON = window.KIDLAB_CAT_ICON, AGE = window.KIDLAB_AGE;
   var byId = {}; APPS.forEach(function (a) { byId[a.id] = a; });
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ic(a) { return a.svg ? '<img src="' + a.svg + '" alt="">' : esc(a.icon); }

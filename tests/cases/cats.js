@@ -12,16 +12,17 @@ const { chromium, devices } = require('/opt/node22/lib/node_modules/playwright')
     await p.evaluate(() => document.querySelector('#icons').scrollIntoView());
     await p.screenshot({ path: __dirname + '/cats-' + name + '.png' });
     const per = [];
-    for (const c of await p.$$eval('#cats button', e => e.map(x => x.textContent))) {
-      await p.locator('#cats button', { hasText: c }).first().click(); await p.waitForTimeout(100);
-      per.push(c + ':' + await p.$$eval('#icons .app-icon', e => e.length) + (await p.$$eval('.cat-head', e => e.length) ? 'h' : ''));
+    const tabOver = await p.$eval('#cats', e => Math.max(0, e.scrollWidth - e.clientWidth));
+    for (const g of await p.$$eval('#cats button', e => e.map(x => x.dataset.g))) {
+      await p.locator('#cats button[data-g="' + g + '"]').click(); await p.waitForTimeout(100);
+      per.push(g + ':' + await p.$$eval('#icons .app-icon', e => e.length));
     }
     // 우리말 탭에서 새 앱 열기
-    await p.locator('#cats button', { hasText: '한자·고전' }).click();
+    await p.locator('#cats button[data-g="kor"]').click();
     await p.locator('.app-icon', { hasText: '고전 한 문장' }).click(); await p.waitForTimeout(800);
     const fr = p.frameLocator('iframe[src*="classic"]'); const n = await fr.locator('.kl-menu-item').count();
     const ov = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    console.log(name, 'heads', heads.join('|'), 'icons', icons, per.join(' '), 'classic menus', n, 'ov', ov, 'errs', errs);
+    console.log(name, 'heads', heads.join('|'), 'icons', icons, per.join(' '), '탭넘침', tabOver, 'classic menus', n, 'ov', ov, 'errs', errs);
     await ctx.close();
   }
   await b.close();

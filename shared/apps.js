@@ -46,3 +46,20 @@ window.KIDLAB_APPS = [
   { id: 'diary',    name: '나의 하루',   icon: '📔', color: '#e2ece9', desc: '오늘 기분·날씨 기록, 달력', cat: '생활', how: '오늘 기분과 날씨를 골라 기록해요.' },
   { id: 'arcade',   name: '오락실',     icon: '🕹️', color: '#ff99c8', desc: '인형뽑기, 글자 낚시, 두더지 잡기', cat: '두뇌·놀이', how: '낚시와 두더지로 별을 모아 인형을 뽑아요.' }
 ];
+
+/* 첫 화면의 큰 묶음. 탭은 큰 묶음만 보여 주고, 갈래(cat)는 그 안의 소제목이 된다.
+   short는 폰의 좁은 탭에 쓰는 짧은 이름, bg는 묶음 바탕색, ink는 제목 글자색 */
+window.KIDLAB_GROUPS = [
+  { key: 'kor',  name: '국어',          short: '국어',   icon: '📖', bg: '#ffeceb', ink: '#b3261e', cats: ['한글', '읽기', '우리말', '한자·고전'] },
+  { key: 'math', name: '수학·생각',     short: '수학',   icon: '🔢', bg: '#e4effc', ink: '#1a5a9e', cats: ['수학', '두뇌·놀이'] },
+  { key: 'eng',  name: '영어',          short: '영어',   icon: '🔤', bg: '#dcf4ef', ink: '#0b6b5e', cats: ['영어'] },
+  { key: 'life', name: '세상·생활',     short: '생활',   icon: '🌏', bg: '#e9f4d9', ink: '#3b6b14', cats: ['과학·사회', '생활'] },
+  { key: 'make', name: '만들기·디지털', short: '만들기', icon: '🎨', bg: '#f0e8fc', ink: '#6236a8', cats: ['창작', '디지털'] }
+];
+window.KIDLAB_CAT_ICON = { '한글': '✏️', '읽기': '📚', '우리말': '💬', '한자·고전': '📜', '영어': '🔤', '수학': '🔢', '과학·사회': '🔬', '생활': '🏠', '디지털': '💻', '두뇌·놀이': '🧩', '창작': '🎨' };
+/* 처음 시작하기 좋은 나이 (단계가 오르면 더 큰 아이도 쓴다) */
+window.KIDLAB_AGE = { hangul: '5세~', batchim: '6세~', wordmake: '5세~', sounds: '5세~', sentence: '6세~', books: '5세~', listen: '5세~', passage: '초1~중1', sequence: '5세~',
+  vocab: '6세~', korean: '초1~6', hanja: '7세~', classic: '초1~', english: '5세~', phonics: '6세~', esent: '6세~', ebooks: '6세~',
+  math: '5세~', shapes: '5세~', clock: '6세~', calc: '6세~', blocks: '5세~', space: '6세~', wordmath: '7세~',
+  science: '5세~', earth: '6세~', world: '6세~', money: '6세~', daily: '5세~', feelings: '5세~', safety: '5세~', shop: '6세~', diary: '5세~', timer: '4세~',
+  coding: '6세~', aiteach: '7세~', media: '7세~', typing: '7세~', memory: '5세~', think: '6세~', maze: '5세~', arcade: '5세~', draw: '5세~', music: '5세~', story: '6세~' };
