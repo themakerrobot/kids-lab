@@ -594,35 +594,58 @@
   /* 문제 글 안에 넣은 [data-say] 단추는 눌러도 답이 되지 않고 소리만 낸다.
      함수 없이 글로만 된 문제라 오답 노트에 그대로 저장할 수 있다. */
   /* ---------- 터치 보완 ----------
-     아이가 누를 때 손가락이 조금 미끄러지면 브라우저가 "화면 끌기"로 보고 누름(click)을 취소한다.
-     그래서 몇 번 눌러야 되는 일이 생긴다. 단추를 짧게(1초 안) 눌렀고 손가락이 22px 안에서만 움직였는데
-     click이 오지 않았으면, 대신 한 번 눌러 준다. 진짜 click이 늦게 오면 그것은 버려 두 번 눌리지 않게 한다.
+     아이가 누를 때 손가락이 조금 미끄러지면 브라우저가 누름(click)을 취소해 몇 번 눌러야 되는 일이 있다.
+     단추를 짧게(0.8초 안) 눌렀고 손가락이 12px 안에서만 움직였고 화면이 전혀 스크롤되지 않았는데
+     click이 오지 않았으면, 대신 한 번 눌러 준다.
+     스크롤하려고 끈 경우(화면이나 안쪽 칸이 1px이라도 움직임)에는 절대 누르지 않는다.
+     진짜 click이 늦게 오면 그것은 버려 두 번 눌리지 않게 한다.
      그리기 판(canvas)·칠교 조각(svg)처럼 끌어서 쓰는 곳은 건드리지 않는다. */
   (function () {
     var TAP = 'button, .kl-choice, .kl-menu-item, [role="button"]';
-    var cur = null, recent = null;
-    function near(a, b) { return Math.abs(a[0] - b[0]) <= 22 && Math.abs(a[1] - b[1]) <= 22; }
+    var SLOP = 12, HOLD = 800;
+    var cur = null, recent = null, watching = null;
+    function near(a, b) { return Math.abs(a[0] - b[0]) <= SLOP && Math.abs(a[1] - b[1]) <= SLOP; }
+    /* 누른 단추를 감싼 모든 칸과 문서의 스크롤 위치를 적어 둔다 */
+    function snap(t) {
+      var out = [], n = t;
+      while (n && n.nodeType === 1) { out.push([n, n.scrollTop, n.scrollLeft]); n = n.parentElement; }
+      var se = document.scrollingElement || document.documentElement;
+      out.push([se, se.scrollTop, se.scrollLeft]);
+      out.push([null, window.scrollX, window.scrollY]);
+      return out;
+    }
+    function scrolled(list) {
+      return list.some(function (r) {
+        if (!r[0]) return Math.abs(window.scrollX - r[1]) > 0.5 || Math.abs(window.scrollY - r[2]) > 0.5;
+        return Math.abs(r[0].scrollTop - r[1]) > 0.5 || Math.abs(r[0].scrollLeft - r[2]) > 0.5;
+      });
+    }
     document.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' || !e.isPrimary) { cur = null; return; }
       var t = e.target && e.target.closest ? e.target.closest(TAP) : null;
       if (!t || t.disabled || t.closest('canvas, svg.tan-svg, .sheet')) { cur = null; return; }
-      cur = { el: t, id: e.pointerId, start: [e.clientX, e.clientY], last: [e.clientX, e.clientY], t: Date.now(), clicked: false };
+      cur = { el: t, id: e.pointerId, start: [e.clientX, e.clientY], last: [e.clientX, e.clientY], t: Date.now(), clicked: false, sc: snap(t), moved: false };
     }, { capture: true, passive: true });
-    document.addEventListener('pointermove', function (e) { if (cur && e.pointerId === cur.id) cur.last = [e.clientX, e.clientY]; }, { capture: true, passive: true });
+    document.addEventListener('pointermove', function (e) {
+      if (!cur || e.pointerId !== cur.id) return;
+      cur.last = [e.clientX, e.clientY];
+      if (!near(cur.start, cur.last)) cur.moved = true;
+    }, { capture: true, passive: true });
+    document.addEventListener('scroll', function () { if (cur) cur.moved = true; if (watching) watching.moved = true; }, { capture: true, passive: true });
     function end(e) {
       if (!cur || e.pointerId !== cur.id) return;
       var c = cur; cur = null;
       if (e.type === 'pointerup') c.last = [e.clientX, e.clientY];
-      if (Date.now() - c.t > 1000 || !near(c.start, c.last)) return;
-      /* 진짜 click은 보통 손을 뗀 직후 온다. 조금 기다렸다가 오지 않았을 때만 대신 누른다 */
+      if (c.moved || Date.now() - c.t > HOLD || !near(c.start, c.last) || scrolled(c.sc)) return;
+      watching = c;
+      /* 진짜 click은 보통 손을 뗀 직후 온다. 조금 기다렸다가, 그동안 스크롤도 없고 click도 없을 때만 대신 누른다 */
       setTimeout(function () {
-        if (c.clicked || !document.contains(c.el) || c.el.disabled) return;
+        if (watching === c) watching = null;
+        if (c.clicked || c.moved || scrolled(c.sc) || !document.contains(c.el) || c.el.disabled) return;
         recent = { el: c.el, until: Date.now() + 700 };
         c.el.click();
       }, 320);
-      c.watch = true; watching = c;
     }
-    var watching = null;
     document.addEventListener('pointerup', end, { capture: true, passive: true });
     document.addEventListener('pointercancel', end, { capture: true, passive: true });
     document.addEventListener('click', function (e) {

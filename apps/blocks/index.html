@@ -11,6 +11,8 @@
   .cube.pop { animation: pop .35s; }
   .fig.s .cube { width: 26px; height: 26px; border-radius: 6px; }
   .fig.l .cube { width: 52px; height: 52px; border-radius: 11px; }
+  .fig.xs, .fig.xs .row { gap: 2px; }
+  .fig.xs .cube { width: 24px; height: 24px; border-radius: 5px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.16); }
   .eyes { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 18%; }
   .eyes i { width: 22%; height: 30%; background: #fff; border-radius: 50%; display: block; position: relative; }
   .eyes i::after { content: ""; position: absolute; left: 22%; top: 28%; width: 56%; height: 45%; background: #222; border-radius: 50%; }
@@ -24,9 +26,9 @@
   .pairs .pair { display: flex; flex-direction: column; gap: 3px; }
   .rods { display: flex; gap: 10px; align-items: flex-end; justify-content: center; flex-wrap: wrap; }
   .rod { display: flex; flex-direction: column-reverse; gap: 3px; }
-  @media (max-height: 500px) { body[data-app] .cube { width: 24px; height: 24px; } body[data-app] .fig.l .cube { width: 30px; height: 30px; } .big-num { font-size: 48px; } .stage-row { min-height: 0; } }
+  @media (max-height: 500px) { .fig.xs .cube { width: 15px; height: 15px; } body[data-app] .cube { width: 24px; height: 24px; } body[data-app] .fig.l .cube { width: 30px; height: 30px; } .big-num { font-size: 48px; } .stage-row { min-height: 0; } }
   @media (max-width: 760px) { .cube { width: 30px; height: 30px; } .fig.l .cube { width: 40px; height: 40px; } .big-num { font-size: 60px; } }
-  @media (max-width: 500px) { .fig.s .cube { width: 24px; height: 24px; border-radius: 5px; } .blk-ctl { gap: 8px; } .blk-ctl .kl-btn { min-width: 0; padding: 12px 14px; font-size: 24px; } .blk-ctl .speak-btn { order: 9; flex-basis: 100%; max-width: 260px; } }
+  @media (max-width: 500px) { .fig.xs .cube { width: 19px; height: 19px; border-radius: 4px; } .fig.s .cube { width: 24px; height: 24px; border-radius: 5px; } .blk-ctl { gap: 8px; } .blk-ctl .kl-btn { min-width: 0; padding: 12px 14px; font-size: 24px; } .blk-ctl .speak-btn { order: 9; flex-basis: 100%; max-width: 260px; } }
 </style>
 </head>
 <body data-app="blocks">
@@ -126,12 +128,21 @@
   /* ---------- 몇 개일까 ---------- */
   function countQuiz() {
     quiz('count', 8, function (i, lv) {
-      var max = lv === 1 ? 5 : lv === 2 ? 10 : lv === 3 ? 15 : 20;
-      var ans = K.randInt(1, max);
+      /* 단계: 5 → 10 → 20 → 50 → 100. 20 넘으면 한 줄에 10개씩 보여 줘 십 묶음으로 세게 한다 */
+      var max = lv === 1 ? 5 : lv === 2 ? 10 : lv === 3 ? 20 : lv === 4 ? 50 : 100;
+      var min = lv <= 2 ? 1 : lv === 3 ? 6 : lv === 4 ? 21 : 41;
+      var ans = K.randInt(min, max);
       var wrong = []; var guard = 0;
-      while (wrong.length < 3 && guard++ < 200) { var w = K.randInt(1, max); if (w !== ans && wrong.indexOf(w) < 0) wrong.push(w); }
-      return { key: 'c' + ans + '-' + wrong.slice().sort().join(','), prompt: fig(ans), say: '블록이 몇 개일까요?', cols: 4,
-        choices: K.shuffle([ans].concat(wrong)).map(function (x) { return { html: String(x), correct: x === ans, say: koName(x) }; }) };
+      if (ans > 20) {
+        /* 큰 수는 '한 줄 더/덜', '하나 더/덜'처럼 헷갈리기 쉬운 수를 보기로 */
+        K.shuffle([1, -1, 10, -10, 2, -2, 11, -11, 9, -9]).forEach(function (d) {
+          var w = ans + d; if (wrong.length < 3 && w >= 1 && w <= 100 && wrong.indexOf(w) < 0) wrong.push(w);
+        });
+      }
+      while (wrong.length < 3 && guard++ < 200) { var w = K.randInt(Math.max(1, min - 2), max); if (w !== ans && wrong.indexOf(w) < 0) wrong.push(w); }
+      var pic = ans > 20 ? fig(ans, { per: 10, size: 'xs' }) + '<div class="kl-hint" style="margin-top:6px">한 줄에 10개씩이에요</div>' : fig(ans);
+      return { key: 'c' + ans + '-' + wrong.slice().sort().join(','), prompt: pic, say: ans > 20 ? '한 줄에 열 개씩이에요. 블록이 몇 개일까요?' : '블록이 몇 개일까요?', cols: 4,
+        choices: K.shuffle([ans].concat(wrong)).map(function (x) { return { html: x >= 100 ? '<span style="font-size:.8em">' + x + '</span>' : String(x), correct: x === ans, say: koName(x) }; }) };
     });
   }
 
