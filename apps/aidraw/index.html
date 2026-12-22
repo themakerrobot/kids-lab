@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko" data-db-app="kids-lab" data-db-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 그림 맞히기</title>
+<link rel="stylesheet" href="../../shared/app.css">
+<style>
+  body.fixed { overflow: hidden; }
+  body.fixed main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 8px 12px; }
+  .ai { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 8px; width: 100%; max-width: 760px; margin: 0 auto; }
+  .ai-top { display: flex; align-items: center; gap: 8px; }
+  .ai-top .kl-back { margin: 0; }
+  .ai-word { flex: 1; min-width: 0; background: #fff3c4; border-radius: 18px; padding: 8px 12px; font-size: 24px; font-weight: 900; text-align: center; }
+  .ai-word small { font-size: 15px; font-weight: 800; color: #6b5a1e; }
+  .ai-say { text-align: center; font-size: 21px; font-weight: 900; min-height: 30px; color: #6236a8; }
+  .ai-pad { min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .ai-pad canvas { background: #fff; border-radius: 20px; box-shadow: 0 0 0 3px #e3d6f7, 0 5px 0 3px rgba(0,0,0,.06); touch-action: none; cursor: crosshair; }
+  .ai-bars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ai-bars div { position: relative; overflow: hidden; background: #fff; border-radius: 14px; padding: 8px 6px; text-align: center; font-weight: 800; font-size: 17px; min-height: 40px; white-space: nowrap; text-overflow: ellipsis; }
+  .ai-bars div i { position: absolute; left: 0; bottom: 0; height: 5px; background: #b794f4; transition: width .25s; }
+  .ai-bars div.ok { background: #d9f2c4; }
+  .ai-ctl { display: flex; gap: 8px; justify-content: center; }
+  .ai-ctl button { min-height: 50px; padding: 8px 16px; border-radius: 16px; background: #fff; font-size: 18px; font-weight: 900; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  .ai-ctl button:disabled { opacity: .4; }
+  .ai-get { max-width: 460px; margin: 20px auto; text-align: center; }
+  .ai-get .bar { height: 18px; border-radius: 9px; background: #eee; overflow: hidden; margin: 14px 0; }
+  .ai-get .bar i { display: block; height: 100%; width: 0; background: #8e6bd8; }
+  .ai-src { text-align: center; color: #666; font-size: 13px; margin-top: 18px; line-height: 1.5; }
+  /* 가로로 눕힌 폰·태블릿: 왼쪽에 그림판, 오른쪽에 나머지 */
+  @media (orientation: landscape) and (max-height: 760px) {
+    .ai { max-width: 1100px; grid-template-columns: auto minmax(220px, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 8px 16px; }
+    .ai-pad { grid-column: 1; grid-row: 1 / -1; } .ai > :not(.ai-pad) { grid-column: 2; }
+    .ai-bars { grid-template-columns: 1fr; align-content: center; }
+  }
+  @media (max-height: 460px) { .ai-word { font-size: 18px; padding: 5px 8px; } .ai-say { font-size: 16px; min-height: 22px; } .ai-bars { gap: 4px; } .ai-bars div { padding: 3px 6px; min-height: 0; font-size: 14px; } .ai-ctl button { min-height: 44px; font-size: 15px; padding: 4px 10px; } }
+  @media (max-width: 420px) { .ai-word { font-size: 20px; } .ai-bars div { font-size: 14px; } .ai-ctl button { font-size: 16px; padding: 8px 12px; } }
+</style>
+</head>
+<body data-app="aidraw">
+<main id="main"></main>
+<script src="../../shared/kid.js"></script>
+<script>
+(function () {
+  var K = KidLab, el = K.el;
+  K.header({ title: 'AI 그림 맞히기', icon: '🖍️', say: '인공지능 그림 맞히기' });
+  var main = document.getElementById('main');
+
+  /* 모델이 아는 100가지: 순서가 곧 모델의 번호다 [이름, 그림, 단계(1 쉬움 ~ 3)] */
+  var W = [['에펠탑', '🗼', 3], ['비행기', '✈️', 2], ['사과', '🍎', 1], ['책가방', '🎒', 3], ['바나나', '🍌', 1], ['침대', '🛏️', 2], ['벌', '🐝', 2], ['자전거', '🚲', 3], ['새', '🐦', 2], ['생일 케이크', '🎂', 2],
+    ['책', '📖', 2], ['버스', '🚌', 2], ['나비', '🦋', 1], ['선인장', '🌵', 1], ['사진기', '📷', 2], ['촛불', '🕯️', 2], ['자동차', '🚗', 1], ['당근', '🥕', 1], ['성', '🏰', 3], ['고양이', '🐱', 1],
+    ['의자', '🪑', 1], ['시계', '⏰', 1], ['구름', '☁️', 1], ['소', '🐮', 3], ['게', '🦀', 3], ['왕관', '👑', 1], ['컵', '☕', 1], ['강아지', '🐶', 3], ['도넛', '🍩', 1], ['문', '🚪', 1],
+    ['북', '🥁', 3], ['오리', '🦆', 3], ['귀', '👂', 2], ['코끼리', '🐘', 3], ['눈', '👁️', 1], ['안경', '👓', 1], ['물고기', '🐟', 1], ['꽃', '🌸', 1], ['발', '🦶', 2], ['포크', '🍴', 2],
+    ['개구리', '🐸', 3], ['기린', '🦒', 3], ['포도', '🍇', 1], ['기타', '🎸', 2], ['햄버거', '🍔', 2], ['망치', '🔨', 2], ['손', '✋', 1], ['모자', '🎩', 1], ['헤드폰', '🎧', 2], ['헬리콥터', '🚁', 3],
+    ['말', '🐴', 3], ['핫도그', '🌭', 3], ['집', '🏠', 1], ['아이스크림', '🍦', 1], ['열쇠', '🔑', 2], ['사다리', '', 1], ['나뭇잎', '🍃', 1], ['전구', '💡', 2], ['번개', '⚡', 1], ['막대 사탕', '🍭', 1],
+    ['원숭이', '🐵', 3], ['달', '🌙', 1], ['산', '⛰️', 1], ['버섯', '🍄', 1], ['코', '👃', 2], ['문어', '🐙', 2], ['부엉이', '🦉', 3], ['연필', '✏️', 1], ['펭귄', '🐧', 3], ['피아노', '🎹', 3],
+    ['돼지', '🐷', 2], ['파인애플', '🍍', 1], ['피자', '🍕', 1], ['토끼', '🐰', 2], ['무지개', '🌈', 1], ['돛단배', '⛵', 1], ['가위', '✂️', 2], ['상어', '🦈', 3], ['양', '🐑', 3], ['신발', '👟', 2],
+    ['웃는 얼굴', '🙂', 1], ['달팽이', '🐌', 1], ['뱀', '🐍', 1], ['눈송이', '❄️', 1], ['눈사람', '⛄', 1], ['거미', '🕷️', 2], ['네모', '🟦', 1], ['별', '⭐', 1], ['딸기', '🍓', 1], ['해', '☀️', 1],
+    ['티셔츠', '👕', 1], ['전화기', '☎️', 3], ['텔레비전', '📺', 1], ['칫솔', '', 2], ['기차', '🚂', 3], ['나무', '🌳', 1], ['세모', '🔺', 1], ['우산', '☂️', 1], ['수박', '🍉', 2], ['고래', '🐳', 2]];
+  var ROUNDS = 5, N = 224, SMALL = 28;
+
+  /* ---------- AI 준비: 처음 한 번만 받아 기기에 넣어 둔다 ---------- */
+  var FILES = [['ort/ort-wasm-simd-threaded.wasm', 14239897], ['model/quickdraw-100-int8.onnx', 2284843]];
+  var CACHE = 'kidlab-ai-v1', worker = null, ready = false, waiters = {}, seq = 0;
+  function openCache() { return window.caches ? caches.open(CACHE).catch(function () { return null; }) : Promise.resolve(null); }
+  function saved() { return openCache().then(function (c) { return c ? Promise.all(FILES.map(function (f) { return c.match(f[0]); })).then(function (r) { return r.every(Boolean); }) : false; }).catch(function () { return false; }); }
+  function bytes(f, onStep) {
+    return openCache().then(function (c) {
+      return (c ? c.match(f[0]) : Promise.resolve(null)).then(function (hit) {
+        if (hit) return hit.arrayBuffer().then(function (b) { onStep(f[1]); return b; });
+        return fetch(f[0]).then(function (res) {
+          if (!res.ok) throw new Error('받기 실패 ' + res.status);
+          var rd = res.body.getReader(), parts = [], n = 0;
+          return (function next() { return rd.read().then(function (r) { if (r.done) return; parts.push(r.value); n += r.value.length; onStep(n); return next(); }); })().then(function () {
+            if (n !== f[1]) throw new Error('파일이 덜 왔어요');
+            var blob = new Blob(parts);
+            /* 저장 공간이 모자라 넣지 못해도 이번에는 그대로 쓴다 */
+            return (c ? c.put(f[0], new Response(blob)).catch(function () { }) : Promise.resolve()).then(function () { return blob.arrayBuffer(); });
+          });
+        });
+      });
+    });
+  }
+  function load(onProgress) {
+    if (ready) return Promise.resolve();
+    var got = [0, 0], all = FILES[0][1] + FILES[1][1];
+    return Promise.all(FILES.map(function (f, i) { return bytes(f, function (n) { got[i] = n; onProgress((got[0] + got[1]) / all); }); })).then(function (b) {
+      return new Promise(function (ok, no) {
+        if (worker) worker.terminate();
+        worker = new Worker('worker.js');
+        worker.onerror = function (e) { no(new Error(e.message || 'AI를 켜지 못했어요')); };
+        worker.onmessage = function (e) {
+          var m = e.data;
+          if (m.type === 'ready') { ready = true; ok(); } else if (m.type === 'error') no(new Error(m.msg));
+          else if (waiters[m.id]) { waiters[m.id](m.type === 'probs' ? m.p : null); delete waiters[m.id]; }
+        };
+        worker.postMessage({ type: 'load', wasm: b[0], model: b[1] }, [b[0], b[1]]);
+      });
+    });
+  }
+
+  /* ---------- 그림을 모델이 배운 모양으로: 그린 곳만 잘라 가운데에 놓고, 28칸으로 줄였다가 224로 늘린다 ---------- */
+  function cv(w) { var c = document.createElement('canvas'); c.width = c.height = w; return c; }
+  var work = cv(N), tiny = cv(SMALL);
+  function guess(pad, box) {
+    var g = work.getContext('2d', { willReadFrequently: true }), s = tiny.getContext('2d');
+    var w0 = box[2] - box[0], h0 = box[3] - box[1], k = 0.9 * N / Math.max(w0, h0, 1), w = w0 * k, h = h0 * k;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high';
+    g.drawImage(pad, box[0], box[1], w0, h0, (N - w) / 2, (N - h) / 2, w, h);
+    s.imageSmoothingQuality = 'high'; s.drawImage(work, 0, 0, SMALL, SMALL);
+    g.imageSmoothingQuality = 'low'; g.drawImage(tiny, 0, 0, N, N);
+    var px = g.getImageData(0, 0, N, N).data, x = new Float32Array(3 * N * N), n = N * N;
+    for (var i = 0; i < n; i++) { x[i] = px[i * 4] / 255; x[n + i] = px[i * 4 + 1] / 255; x[2 * n + i] = px[i * 4 + 2] / 255; }
+    return new Promise(function (ok) { var id = ++seq; waiters[id] = ok; worker.postMessage({ type: 'run', id: id, x: x }, [x.buffer]); });
+  }
+
+  function home() {
+    document.body.classList.remove('fixed'); main.innerHTML = '';
+    var box = el('div'); main.appendChild(box);
+    K.menu(box, [
+      { icon: '🎯', label: '이걸 그려 봐!', mode: 'draw', color: '#f0e8fc', run: function () { prepare(function () { play(true); }); } },
+      { icon: '🖍️', label: '마음대로 그리기', color: '#e4effc', run: function () { prepare(function () { play(false); }); } }
+    ]);
+    main.appendChild(el('div', { class: 'kl-hint', text: '그림을 그리면 AI가 무엇인지 알아맞혀요. 그림은 이 기기 밖으로 나가지 않아요' }));
+    main.appendChild(el('div', { class: 'ai-src', html: '그림 데이터: The Quick, Draw! Dataset (Google, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · 모델: easydetect (Apache-2.0)<br>이 앱은 Google과 관련이 없습니다' }));
+  }
+
+  /* 처음에는 받을 크기를 알리고 눌러야 받는다. 받아 둔 뒤에는 묻지 않고 켠다 */
+  function prepare(then) {
+    if (ready) return then();
+    main.innerHTML = ''; main.appendChild(K.backButton(function () { home(); }));
+    var card = el('div', { class: 'kl-card ai-get' }); main.appendChild(card);
+    var bar = el('i'), note = el('div', { class: 'kl-hint' });
+    function here() { return document.body.contains(card); }
+    function go() {
+      card.innerHTML = ''; card.appendChild(el('div', { style: 'font-size:64px', text: '🤖' }));
+      card.appendChild(el('div', { style: 'font-size:22px;font-weight:900', text: 'AI를 깨우고 있어요…' }));
+      card.appendChild(el('div', { class: 'bar' }, bar)); card.appendChild(note);
+      load(function (f) { bar.style.width = Math.round(f * 100) + '%'; note.textContent = f < 1 ? Math.round(f * 100) + '%' : '거의 다 됐어요'; }).then(function () { if (here()) then(); }).catch(function (err) {
+        if (!here()) return;
+        card.innerHTML = '';
+        card.appendChild(el('div', { style: 'font-size:56px', text: '😴' }));
+        card.appendChild(el('div', { style: 'font-size:21px;font-weight:900;margin:8px 0', text: 'AI를 깨우지 못했어요' }));
+        card.appendChild(el('div', { class: 'kl-hint', text: '인터넷이 켜져 있는지 보고 다시 눌러요 (' + (err && err.message || err) + ')' }));
+        card.appendChild(el('button', { class: 'kl-btn primary', text: '🔁 다시 하기', onclick: go }));
+      });
+    }
+    saved().then(function (yes) {
+      if (!here()) return;
+      if (yes) return go();
+      card.appendChild(el('div', { style: 'font-size:64px', text: '🤖' }));
+      card.appendChild(el('div', { style: 'font-size:23px;font-weight:900;margin:6px 0', text: 'AI를 데려올까요?' }));
+      card.appendChild(el('p', { text: '처음 한 번만 약 6MB를 받아요. 다음부터는 받지 않아요. 와이파이에서 하는 게 좋아요.' }));
+      card.appendChild(el('button', { class: 'kl-btn primary big', text: '🤖 AI 데려오기', onclick: function () { K.sfx.click(); go(); } }));
+      K.speak('AI를 데려올까요? 단추를 눌러요');
+    });
+  }
+
+  /* ---------- 그리기 ---------- */
+  function play(quest) {
+    document.body.classList.add('fixed'); main.innerHTML = '';
+    var lv = K.getLevel('draw'), list = [], round = -1, hit = 0, target = null, over = false, solved = false;
+    if (quest) list = K.sample(W.map(function (w, i) { return i; }).filter(function (i) { return W[i][2] <= (lv <= 1 ? 1 : lv <= 3 ? 2 : 3) && (lv < 4 || W[i][2] >= 2); }), ROUNDS);
+    var word = el('div', { class: 'ai-word', 'aria-live': 'polite' }), say = el('div', { class: 'ai-say' }), bars = el('div', { class: 'ai-bars' });
+    var pad = cv(512), box = el('div', { class: 'ai-pad' }, pad), g = pad.getContext('2d', { willReadFrequently: true });
+    pad.setAttribute('aria-label', '그림판');
+    var undo = el('button', { text: '↩️ 되돌리기' }), clear = el('button', { text: '🧽 지우기' }), skip = el('button', { text: '⏭️ 다른 것' });
+    main.appendChild(el('div', { class: 'ai' }, [el('div', { class: 'ai-top' }, [K.backButton(function () { quit(); home(); }), word]), say, box, bars, el('div', { class: 'ai-ctl' }, quest ? [undo, clear, skip] : [undo, clear])]));
+    function quit() { over = true; clearInterval(tick); window.removeEventListener('resize', fit); document.body.classList.remove('fixed'); K.stopSpeak(); }
+    function fit() { var r = Math.floor(Math.min(box.clientHeight - 8, (matchMedia('(orientation: landscape) and (max-height: 760px)').matches ? main.clientWidth * 0.62 : box.clientWidth) - 6)); pad.style.width = pad.style.height = Math.max(120, r) + 'px'; }
+    window.addEventListener('resize', fit);
+
+    /* 선: 모델이 가장 잘 알아보는 굵기(512칸에 22) */
+    var strokes = [], cur = null, pid = null, version = 0, asked = 0, busy = false, lastSaid = '', saidAt = 0, streak = 0;
+    function dot(st, from) {
+      g.strokeStyle = g.fillStyle = '#111'; g.lineWidth = 22; g.lineCap = g.lineJoin = 'round'; g.beginPath();
+      if (st.length === 1) { g.arc(st[0][0], st[0][1], 11, 0, 7); g.fill(); return; }
+      g.moveTo(st[from][0], st[from][1]); for (var i = from + 1; i < st.length; i++) g.lineTo(st[i][0], st[i][1]); g.stroke();
+    }
+    function redraw() { g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); strokes.forEach(function (st) { dot(st, 0); }); undo.disabled = clear.disabled = !strokes.length; }
+    function pos(e) { var r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 512, (e.clientY - r.top) / r.height * 512]; }
+    pad.addEventListener('pointerdown', function (e) {
+      if (pid !== null || solved || over) return;
+      e.preventDefault(); pid = e.pointerId; try { pad.setPointerCapture(pid); } catch (x) { }
+      cur = [pos(e)]; strokes.push(cur); dot(cur, 0); version++; undo.disabled = clear.disabled = false; K.awakePing();
+    });
+    pad.addEventListener('pointermove', function (e) {
+      if (e.pointerId !== pid || !cur) return;
+      var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : []; if (!ev.length) ev = [e];
+      var from = cur.length - 1; ev.forEach(function (x) { cur.push(pos(x)); }); dot(cur, from); version++;
+    });
+    function up(e) { if (e.pointerId !== pid) return; pid = null; cur = null; look(); }
+    pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+    undo.addEventListener('click', function () { if (solved) return; strokes.pop(); K.sfx.pop(); changed(); });
+    clear.addEventListener('click', function () { if (solved) return; strokes = []; K.sfx.pop(); changed(); });
+    skip.addEventListener('click', function () { if (solved) return; K.sfx.click(); next(); });
+    function changed() { cur = null; version++; streak = 0; redraw(); if (strokes.length) look(); else blank(); }
+    function blank() { bars.innerHTML = '<div>&nbsp;</div><div>&nbsp;</div><div>&nbsp;</div>'; say.textContent = quest ? '🤖 그려 주면 맞혀 볼게요!' : '🤖 무엇이든 그려 봐요!'; lastSaid = ''; }
+    function area() {
+      var a = [512, 512, 0, 0]; strokes.forEach(function (st) { st.forEach(function (q) { a[0] = Math.min(a[0], q[0] - 11); a[1] = Math.min(a[1], q[1] - 11); a[2] = Math.max(a[2], q[0] + 11); a[3] = Math.max(a[3], q[1] + 11); }); });
+      return [Math.max(0, a[0]), Math.max(0, a[1]), Math.min(512, a[2]), Math.min(512, a[3])];
+    }
+    /* 손을 뗐을 때와 그리는 동안 0.7초마다 본다. 앞의 답이 오기 전에는 새로 묻지 않는다 */
+    var tick = setInterval(look, 700);
+    function look() {
+      if (over || solved || busy || !strokes.length || asked === version) return;
+      busy = true; var v = asked = version, rd = round;
+      guess(pad, area()).then(function (p) { busy = false; if (over || solved || rd !== round || !p || !strokes.length) return; show(p); if (v !== version && pid === null) look(); });
+    }
+    function pic(i) { return (W[i][1] ? W[i][1] + ' ' : '') + W[i][0]; }
+    function show(p) {
+      var top = p.map(function (v, i) { return [v, i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 3), b = top[0];
+      bars.innerHTML = top.map(function (t) { return '<div class="' + (t[1] === target ? 'ok' : '') + '">' + K.esc(pic(t[1])) + '<i style="width:' + Math.round(t[0] * 100) + '%"></i></div>'; }).join('');
+      /* 확신이 크면 한 번에, 보통이면 두 번 이어서 맞아야 정답으로 본다 (그리다 만 그림에 덜컥 맞지 않게) */
+      streak = quest && b[1] === target && b[0] >= 0.4 ? streak + 1 : 0;
+      if (quest && b[1] === target && (b[0] >= 0.7 || streak >= 2) && pid === null) {
+        /* 더 그리려는 참일 수 있으니 손을 떼고 0.6초 동안 새 선이 없을 때 끝낸다 */
+        var seen = version; setTimeout(function () { if (!over && !solved && pid === null && seen === version) win(); }, 600);
+      }
+      var nm = W[b[1]][0], sure = b[0] >= 0.6;
+      say.textContent = b[0] < 0.25 ? '🤖 음… 아직 잘 모르겠어요' : '🤖 ' + (sure ? '알겠다! ' + nm + K.josa(nm, '이죠/죠') + '?' : '음… ' + nm + '?');
+      if (b[0] >= 0.35 && nm !== lastSaid && Date.now() - saidAt > 1500) { lastSaid = nm; saidAt = Date.now(); K.speak(sure ? '알겠다! ' + nm : '음, ' + nm + '?'); if (!quest) K.event('learn'); }
+    }
+    function win() {
+      solved = true; hit++; var nm = W[target][0]; say.textContent = '🎉 맞혔어요! ' + pic(target);
+      K.sfx.correct(); K.addStar(1); K.event('correct'); K.confetti(); K.speak('알겠다! ' + nm + '! 정말 잘 그렸어요');
+      setTimeout(function () { if (!over) next(); }, 2400);
+    }
+    function next() {
+      round++; solved = false; strokes = []; cur = null; pid = null; version++; asked = version; streak = 0; redraw(); blank();
+      if (!quest) { word.textContent = '🖍️ 마음대로 그리기'; return; }
+      if (round >= ROUNDS) return finish();
+      target = list[round]; var nm = W[target][0];
+      word.innerHTML = K.esc(pic(target)) + ' <small>' + (round + 1) + ' / ' + ROUNDS + '</small>';
+      K.speak(nm + K.josa(nm, '을/를') + ' 그려 봐요');
+    }
+    function finish() {
+      quit(); var up = hit >= 4 && lv < 5; if (up) K.setLevel('draw', lv + 1);
+      main.innerHTML = ''; main.appendChild(K.backButton(home));
+      main.appendChild(el('div', { class: 'kl-result' }, [
+        el('div', { class: 'kl-result-emoji', text: '🤖' }), el('div', { class: 'kl-result-title', text: 'AI가 그림 ' + hit + '개를 맞혔어요!' }),
+        el('div', { class: 'kl-result-score', html: '⭐ ' + hit + ' / ' + ROUNDS + (up ? '<div class="kl-levelup">🎊 단계 ' + (lv + 1) + K.josa(lv + 1, '으로/로') + ' 올라갔어요!</div>' : '') }),
+        el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary', text: '🔁 한 번 더', onclick: function () { play(true); } }), el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: home })])
+      ]));
+      if (hit) { K.sfx.win(); K.event('win'); }
+    }
+    /* 시험용 */
+    window.__ai = { get target() { return target; }, get round() { return round; }, get hit() { return hit; }, words: W };
+    next(); fit();
+  }
+  home();
+})();
+</script>
+</body>
+</html>

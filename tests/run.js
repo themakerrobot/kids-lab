@@ -66,7 +66,7 @@ function staticChecks() {
     const sw = read('sw.js'), list = [...sw.matchAll(/"(\.\/[^"]*)"/g)].map(m => m[1]);
     const missing = list.filter(f => f !== './' && !fs.existsSync(path.join(ROOT, f)));
     const deploy = walk('apps').concat(walk('shared'), walk('icons')).map(f => './' + f);
-    const notCached = deploy.filter(f => !list.includes(f));
+    const notCached = deploy.filter(f => !list.includes(f) && !/^\.\/apps\/aidraw\/(ort\/|model\/|NOTICE\.md$)/.test(f));   /* AI 파일은 처음 쓸 때만 받는다 */
     rec('S04', !missing.length && !notCached.length, (missing.length ? '없는 파일 ' + missing.join(',') + ' ' : '') + (notCached.length ? '캐시 빠짐 ' + notCached.join(',') : '캐시 ' + list.length + '개 정상'));
   }
   if (want('S05')) {
@@ -478,6 +478,8 @@ const LEGACY = [
   ['I21', 'e2e-sketch.js', [], o => { const m = o.match(/따라 그리기 끝남: (\d+)\/(\d+) · 색칠 됨: (\d+)\/(\d+)/); return !!m && m[1] === m[2] && m[3] === m[4] && /혼자 그리기 → 색칠: 됨/.test(o) && /오류: 없음/.test(o); }, o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I13', 'copyjudge.js', [], o => /trace\s+통과 32\/32/.test(o) && /fill\s+통과 0\/32/.test(o) && /dot\s+통과 0\/32/.test(o) && /글꼴에 없는 글자 없음/.test(o), o => o.replace(/\s+/g, ' ')],
   ['I15', 'elev2.js', [], o => /돌려 본 건물 20/.test(o) && /문제 없음/.test(o), o => (o.match(/돌려 본 건물.*/) || [''])[0]],
+  ['I22', 'elev3.js', [], o => /운전 11판 · 가장 높은 층 \d+ · 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
+  ['I23', 'aidraw.js', [OUT], o => /AI 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I16', 'arcade.js', [OUT], o => !/오류 (?!없음)/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I17', 'calc.js', [OUT], o => /오류: 없음/.test(o), o => (o.match(/오류:.*/) || [''])[0]],
   ['R05', 'fixed.js', [], o => /화면 \d+ \(고정 화면 \d+\) · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
@@ -486,7 +488,7 @@ const LEGACY = [
   ['L09', 'topbar.js', [], o => { const L = o.trim().split('\n').filter(x => /^\d+ \{/.test(x)); return L.length === 12 && L.every(x => /"bad":\[\],"lsc":0,"rsc":0/.test(x)); }, o => o.trim().split('\n').map(x => x.replace(/"inst":"[a-z]+",/, '').replace(/,"lsc":0,"rsc":0,"h":\d+/, '')).join(' ').slice(0, 300)],
   ['L10', 'modern.js', [], o => /서비스워커 true/.test(o) && /화면잠금 요청 [1-9]/.test(o) && /앱 창 열린 동안 새로고침 안 함 true/.test(o) && /창 닫자 새 버전 적용 true · 안내 true/.test(o) && /기록 보존 줄: 🔒 기록 보존 \S/.test(o) && /오류: 없음/.test(o), o => o.replace(/\s+/g, ' ')],
   ['I18', 'story.js', [], o => /만든 이야기 7200 · 빈 값\/예외 0 · 조사 틀림 0/.test(o) && /입력칸 3 · 이름 들어감 true · 대사 true · 끝 문장 true · 책장 .*\(1\) · 넘침 0/.test(o) && /오류: 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 220)],
-  ['L01', 'cats.js', [], o => (o.match(/icons 45 all:45 kor:13 math:11 eng:4 life:10 make:7/g) || []).length === 2 && (o.match(/errs \[\]/g) || []).length === 2 && /한자·고전 · 2/.test(o) && !/탭넘침 [1-9]/.test(o), o => o.split('\n')[0].slice(0, 200)],
+  ['L01', 'cats.js', [], o => (o.match(/icons 46 all:46 kor:13 math:11 eng:4 life:10 make:8/g) || []).length === 2 && (o.match(/errs \[\]/g) || []).length === 2 && /한자·고전 · 2/.test(o) && !/탭넘침 [1-9]/.test(o), o => o.split('\n')[0].slice(0, 200)],
   ['L02', 'test.js', [], o => /launcher errors: none/.test(o) && /missions: 4/.test(o) && !/ (fail|error)/i.test(o.replace(/launcher errors: none/, '')), o => (o.match(/missions.*|parent.*|launcher errors.*/g) || []).join(' ')],
   ['L03', 'backnav.js', [], o => /뒤로1: \/index\.html 창1\(앱메뉴\)/.test(o) && /뒤로2: \/index\.html 창0/.test(o) && /뒤로3: \/index\.html 창0/.test(o) && /뒤로4: \/apps\/hangul/.test(o) && /미션창: .*겹창1\n뒤로: .*겹창0/.test(o), o => o.replace(/\n/g, ' / ').slice(0, 300)],
   ['L04', 'matrix.js', [], o => o.split('\n').filter(l => /^(PC|노트북|태블릿|폰)/.test(l)).length === 10 && o.split('\n').filter(l => /^(PC|노트북|태블릿|폰)/.test(l)).every(l => /true\s+0\s+0\s+false\s+true\s+\d+\s+0\s+true\s+true\s+\S+\s+없음/.test(l)), o => o.split('\n').filter(l => /^(PC|노트북|태블릿|폰)/.test(l)).map(l => l.split(/\s+/)[0] + ':' + (/없음$/.test(l) ? 'ok' : l)).join(' ')],

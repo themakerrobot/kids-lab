@@ -38,6 +38,7 @@ window.KIDLAB_APPS = [
   { id: 'think',    name: '생각 놀이',   icon: '🤔', color: '#c5e1a5', desc: '저울 생각, 수·그림·기호 규칙 찾기, 전개도와 주사위, 도형 모두 세기, 누가 했을까, 숫자 퍼즐(4·6·9칸)', cat: '두뇌·놀이', how: '그림과 수를 잘 보고 규칙을 찾아요. 어떻게 알았는지 말해 봐요.' },
   { id: 'memory',   name: '기억 카드',   icon: '🃏', color: '#a0e7e5', desc: '같은 그림 짝 맞추기', cat: '두뇌·놀이', how: '카드를 뒤집어 같은 그림을 찾아요.' },
   { id: 'maze',     name: '미로 탐험',   icon: '🧭', color: '#c9f2c7', desc: '화살표로 길 찾기', cat: '두뇌·놀이', how: '화살표를 눌러 길을 찾아가요. 손가락으로 밀어도 돼요.' },
+  { id: 'aidraw',   name: 'AI 그림 맞히기', icon: '🖍️', color: '#d9c8f5', desc: '그림을 그리면 AI가 알아맞히기(100가지), 제시어 그리기 5단계, 마음대로 그리기. 그림은 기기 밖으로 나가지 않음', cat: '디지털', how: '말해 주는 것을 그려요. AI가 알아맞히면 성공! 처음 한 번만 AI를 받아요.' },
   { id: 'coding',   name: '로봇 코딩',   icon: '🤖', color: '#cfd8ff', desc: '명령 블록으로 로봇 움직이기', cat: '디지털', how: '명령을 차례로 놓고 시작을 눌러요.' },
   { id: 'draw',     name: '그림 그리기', icon: '🎨', color: '#ffd9e8', desc: '자유 그림, 색칠하기, 내 갤러리', cat: '창작', how: '색을 고르고 손가락으로 그려요.' },
   { id: 'music',    name: '음악 놀이',   icon: '🎹', color: '#d0f4de', desc: '피아노, 리듬 따라하기, 동요', cat: '창작', how: '아래 건반을 눌러 노래를 쳐요.' },
@@ -62,4 +63,4 @@ window.KIDLAB_AGE = { hangul: '5세~', batchim: '6세~', wordmake: '5세~', soun
   vocab: '6세~', korean: '초1~6', hanja: '7세~', classic: '초1~', english: '5세~', phonics: '6세~', esent: '6세~', ebooks: '6세~',
   math: '5세~', shapes: '5세~', clock: '6세~', calc: '6세~', blocks: '5세~', space: '6세~', wordmath: '7세~',
   science: '5세~', earth: '6세~', world: '6세~', money: '6세~', daily: '5세~', feelings: '5세~', safety: '5세~', shop: '6세~', diary: '5세~', timer: '4세~',
-  coding: '6세~', aiteach: '7세~', media: '7세~', typing: '7세~', memory: '5세~', think: '6세~', maze: '5세~', arcade: '5세~', draw: '5세~', music: '5세~', story: '6세~' };
+  coding: '6세~', aidraw: '5세~', aiteach: '7세~', media: '7세~', typing: '7세~', memory: '5세~', think: '6세~', maze: '5세~', arcade: '5세~', draw: '5세~', music: '5세~', story: '6세~' };

@@ -1,19 +1,21 @@
 const { chromium, devices } = require('/opt/node22/lib/node_modules/playwright');
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ ...devices['Pixel 7'], locale:'ko-KR' });
   const seen = {}; let runs = 0, fails = [];
-  for (let lv = 1; lv <= 5; lv++) for (let rep = 0; rep < 4; rep++) {
+  /* 건물끼리는 서로 영향이 없어 4채씩 동시에 돌린다 (기록이 섞이지 않게 저마다 새 세션) */
+  const jobs = []; for (let lv = 1; lv <= 5; lv++) for (let rep = 0; rep < 4; rep++) jobs.push(lv);
+  const one = async lv => {
+    const ctx = await b.newContext({ ...devices['Pixel 7'], locale:'ko-KR' });
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message));
     await p.goto('http://127.0.0.1:8765/apps/daily/index.html'); await p.waitForSelector('.kl-menu-item');
     await p.evaluate((lv) => { const pr = KidLab.progress(); const L = pr.levels || {}; L.elevator = lv; KidLab.setProgress({ levels: L }); }, lv);
-    await p.locator('.kl-menu-item', { hasText: '엘리베이터' }).click(); await p.waitForSelector('.ev-mission');
+    await p.locator('.kl-menu-item', { hasText: '엘리베이터' }).click(); await p.locator('.kl-menu-item', { hasText: '목적지' }).click(); await p.waitForSelector('.ev-mission');
     const labels = await p.$$eval('.ev-floor', e => e.map(x => x.textContent));
     const legend = await p.evaluate(() => document.querySelector('.ev-legend')?.textContent || '');
     seen[labels.join(',')] = legend.split(/(?=[A-Z]+ =)/)[0];
     let steps = 0, done = false, texts = [];
-    for (; steps < 220; steps++) {
+    for (; steps < 500; steps++) {
       await p.waitForTimeout(200);
       if (await p.locator('.kl-result').count()) { done = true; break; }
       const st = await p.evaluate(() => {
@@ -43,8 +45,9 @@ const { chromium, devices } = require('/opt/node22/lib/node_modules/playwright')
     // 문장 검사: 잘못된 조사
     const bad = texts.join(' ').match(/(로비|그라운드 층|옥상)(은|이 |으로|이에요)|[A-Z]\)이에요|\d(이에요)/g);
     if (!done || errs.length || bad) fails.push('lv' + lv + ' ' + labels.join(',') + (done ? '' : ' 미완') + (errs.length ? ' 오류 ' + errs[0] : '') + (bad ? ' 조사 ' + bad.join(',') : ''));
-    await p.close();
-  }
+    await ctx.close();
+  };
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await one(jobs.shift()); }));
   console.log('돌려 본 건물', runs, '| 서로 다른 층 구성', Object.keys(seen).length);
   Object.entries(seen).slice(0, 12).forEach(([k, v]) => console.log('  ', k, v ? '← ' + v : ''));
   console.log('문제', fails.length ? fails.join('\n') : '없음');

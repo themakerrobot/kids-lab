@@ -2,8 +2,11 @@
    파일을 고치면 CACHE 값을 올린다.
    글꼴(Pretendard) 조각 파일 92개는 미리 받지 않는다. 화면에 필요한 조각만 처음 쓸 때 받아
    FONT_CACHE에 두고, 다음부터는 저장해 둔 것을 쓴다. 글꼴은 바뀌지 않으므로 CACHE를 올려도 지우지 않는다. */
-var CACHE = 'kidlab-v52';
+var CACHE = 'kidlab-v53';
 var FONT_CACHE = 'kidlab-fonts-v1';
+/* AI 그림 맞히기가 처음 쓸 때 받아 두는 큰 파일. SHELL에 넣지 않고(모두가 받지 않게), 버전이 바뀌어도 지우지 않는다.
+   모델이나 실행기를 바꾸면 apps/aidraw/index.html의 CACHE와 함께 번호를 올린다 */
+var AI_CACHE = 'kidlab-ai-v1';
 var SHELL = [
   "./",
   "./index.html",
@@ -62,6 +65,8 @@ var SHELL = [
   "./apps/money/index.html",
   "./apps/media/index.html",
   "./apps/aiteach/index.html",
+  "./apps/aidraw/index.html",
+  "./apps/aidraw/worker.js",
   "./apps/typing/index.html",
   "./apps/world/flags.js",
   "./apps/classic/index.html",
@@ -96,7 +101,7 @@ self.addEventListener('install', function (e) {
 self.addEventListener('activate', function (e) {
   /* 같은 도메인의 다른 앱 캐시는 건드리지 않고, 키즈랩의 옛 캐시만 지운다 */
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.map(function (k) { return k.indexOf('kidlab-') !== 0 || k === CACHE || k === FONT_CACHE ? null : caches.delete(k); }));
+    return Promise.all(keys.map(function (k) { return k.indexOf('kidlab-') !== 0 || k === CACHE || k === FONT_CACHE || k === AI_CACHE ? null : caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -105,6 +110,17 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
   if (url.origin !== location.origin) return;
+
+  /* AI 파일: 큰 것(wasm·onnx)은 앱이 직접 받아 AI_CACHE에 넣으므로 끼어들지 않고, 작은 실행 파일은 여기서 넣어 둔다 */
+  if (/\/apps\/aidraw\/(ort|model)\//.test(url.pathname)) {
+    if (!/\.m?js$/.test(url.pathname)) return;
+    e.respondWith(caches.open(AI_CACHE).then(function (c) {
+      return c.match(req).then(function (hit) {
+        return hit || fetch(req).then(function (res) { if (res && res.status === 200) c.put(req, res.clone()); return res; });
+      });
+    }));
+    return;
+  }
 
   /* 글꼴 파일: 저장해 둔 것이 있으면 네트워크를 보지 않고 바로 쓴다 */
   if (/\/fonts\/.+\.woff2$/.test(url.pathname)) {
