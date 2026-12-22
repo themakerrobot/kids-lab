@@ -7,18 +7,18 @@
 <style>
   /* 미로는 남는 공간을 전부 쓰고, 방향키는 화면 아래에 고정된다 */
   .mzwrap { flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
-  .mzwrap canvas { background: #fff; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.08); touch-action: none; display: block; }
+  .mzwrap canvas { background: #fff; border-radius: 16px; box-shadow: 0 8px 30px var(--kl-edge); touch-action: none; display: block; }
   .dpad { display: grid; grid-template-columns: repeat(3, var(--pad, 84px)); grid-template-rows: repeat(3, var(--pad, 84px)); gap: 8px; flex: 0 0 auto; }
-  .dpad button { font-size: calc(var(--pad, 84px) * 0.45); border-radius: 20px; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.1); padding: 0; }
-  .dpad button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.1); }
-  .dpad .c { background: #ffca3a; }
+  .dpad button { font-size: calc(var(--pad, 84px) * 0.45); border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--kl-edge); padding: 0; }
+  .dpad button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--kl-edge); }
+  .dpad .c { background: var(--db-accent-bg); }
   .dpad span { display: block; }
   /* 화면이 작으면 십자 방향키 대신 한 줄짜리 방향키를 쓴다. 미로에 자리를 더 준다 */
   .padrow { display: flex; gap: 8px; width: 100%; max-width: 520px; margin: 0 auto; flex: 0 0 auto; }
   .padrow button { flex: 1 1 0; height: var(--rowh, 62px); border-radius: 18px; background: #fff;
-    box-shadow: 0 5px 0 rgba(0,0,0,.1); font-size: calc(var(--rowh, 62px) * 0.5); padding: 0; }
-  .padrow button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.1); }
-  .padrow button.c { background: #ffca3a; flex: 0 0 auto; width: var(--rowh, 62px); }
+    box-shadow: 0 5px 0 var(--kl-edge); font-size: calc(var(--rowh, 62px) * 0.5); padding: 0; }
+  .padrow button:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--kl-edge); }
+  .padrow button.c { background: var(--db-accent-bg); flex: 0 0 auto; width: var(--rowh, 62px); }
   /* 가로로 누운 화면에서는 방향키를 미로 오른쪽에 세로로 세운다 */
   .padrow.vert { flex-direction: column; width: auto; max-width: none; height: 100%; }
   .padrow.vert button { width: var(--rowh, 62px); height: auto; flex: 1 1 0; }

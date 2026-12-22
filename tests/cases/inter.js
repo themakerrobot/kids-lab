@@ -98,14 +98,10 @@ const U = 'http://127.0.0.1:8765/apps/';
   await menu('esent', '문장 만들기');
   let built = 0;
   for (let r = 0; r < 6; r++) {
-    const order = await p.evaluate(() => { /* 정답 문장은 🔊 듣기 버튼 클로저에 있어서 타일 글자로 추측: 대문자로 시작, 마침표 끝 */ return [...document.querySelectorAll('.tiles .tile')].map(t => t.textContent); });
-    // 가능한 순서: It/I 로 시작하는 틀 → 원래 문장 모양을 규칙으로 복원
-    const words = order.slice(); const first = words.find(w => /^[A-Z]/.test(w));
-    let sent = [];
-    if (first === 'It') { sent = ['It', 'is']; const rest = words.filter(w => !['It', 'is', '.'].includes(w)); if (rest.includes('a')) sent.push('a'); if (rest.includes('an')) sent.push('an'); sent = sent.concat(rest.filter(w => w !== 'a' && w !== 'an')); }
-    else { const verb = words.find(w => ['am', 'like', 'can', 'have'].includes(w)); sent = ['I', verb]; const rest = words.filter(w => !['I', verb, '.'].includes(w)); const nums = ['two', 'three', 'four', 'five']; rest.sort((a, bb) => (nums.includes(bb) ? 1 : 0) - (nums.includes(a) ? 1 : 0)); if (rest.includes('ride')) { sent = sent.concat(['ride', 'a', 'bike']); } else sent = sent.concat(rest); }
-    sent.push('.');
-    for (const w of sent) { await p.locator('.tiles .tile:not(.used)', { hasText: new RegExp('^' + w.replace('.', '\\.') + '$') }).first().click(); await p.waitForTimeout(30); }
+    /* 정답은 '문장 듣기'가 읽는 문장이다. 문장 틀이 늘어도 그대로 통한다 */
+    await p.evaluate(() => { window.__en = ''; KidLab.speakEn = t => { window.__en = t; }; }); await p.locator('.kl-btn', { hasText: '문장 듣기' }).click();
+    const sent = (await p.evaluate(() => window.__en)).replace(/\.$/, ' .').split(' ');
+    for (const w of sent) { await p.locator('.tiles .tile:not(.used)', { hasText: new RegExp('^' + w.replace(/[.?]/g, '\\$&') + '$') }).first().click(); await p.waitForTimeout(30); }
     await p.waitForTimeout(1700); built++;
   }
   out.push('문장 만들기 → ' + await p.locator('.kl-result-score').textContent().catch(() => '결과없음'));

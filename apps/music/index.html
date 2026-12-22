@@ -13,7 +13,8 @@
     font-size: clamp(13px, 3.4vw, 20px); font-weight: 900;
     display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
     padding-bottom: 8px; gap: 2px; transition: .08s; }
-  .key:active, .key.on { background: #ffca3a; transform: translateY(4px); }
+  .key:nth-child(1) { background: #ff9a9a; } .key:nth-child(2) { background: #ffbd7a; } .key:nth-child(3) { background: #ffe27a; } .key:nth-child(4) { background: #b4e38a; } .key:nth-child(5) { background: #8fc9f5; } .key:nth-child(6) { background: #c3a8f0; } .key:nth-child(7) { background: #d9b08c; } .key:nth-child(8) { background: #fffefb; }
+  .key:active, .key.on { background: var(--db-accent-bg); transform: translateY(4px); }
   .key .n { font-size: clamp(20px, 5vw, 32px); }
   .key .num { font-size: 13px; color: #6b6b6b; }
   .drums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; max-width: 600px; margin: 0 auto; }
@@ -22,12 +23,12 @@
   .song-list button { display: block; width: 100%; text-align: left; margin-bottom: 8px; }
   .notes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 22px; font-weight: 800; }
   .notes span { background: #fff; padding: 5px 10px; border-radius: 12px; }
-  .notes span.cur { background: #ffca3a; }
+  .notes span.cur { background: var(--db-accent-bg); }
   .scroller { flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
   .foot { flex: 0 0 auto; }
   .beat { display: flex; gap: 10px; justify-content: center; margin: 12px 0; }
-  .beat i { width: 60px; height: 60px; border-radius: 14px; background: #eee; display: flex; align-items: center; justify-content: center; font-size: 30px; font-style: normal; }
-  .beat i.on { background: #ffca3a; transform: scale(1.1); }
+  .beat i { width: 60px; height: 60px; border-radius: 14px; background: var(--kl-soft); display: flex; align-items: center; justify-content: center; font-size: 30px; font-style: normal; }
+  .beat i.on { background: var(--db-accent-bg); transform: scale(1.1); }
   @media (max-width: 760px) {
     .notes { font-size: 18px; gap: 4px; }
     .notes span { padding: 4px 7px; }

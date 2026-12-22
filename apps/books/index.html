@@ -5,37 +5,30 @@
 <title>읽기 책</title>
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
-  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
-  .cover { position: relative; border-radius: 18px 22px 22px 18px; padding: 16px 10px 12px; text-align: center; min-height: 170px;
-    box-shadow: inset 8px 0 0 rgba(0,0,0,.12), 0 6px 0 rgba(0,0,0,.1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .cover .e { font-size: 58px; line-height: 1.1; }
-  .cover .t { font-size: 19px; font-weight: 900; color: #333; word-break: keep-all; }
-  .cover .n { font-size: 14px; font-weight: 800; color: #555; }
-  .cover.locked { filter: grayscale(1); opacity: .45; }
+  .cover .n { font-size: 14px; font-weight: 800; color: #4a4d59; }
   .cover .badge { position: absolute; top: 6px; right: 8px; font-size: 20px; }
-  .tier { font-size: 20px; font-weight: 900; margin: 18px 4px 8px; color: #6a4c93; }
   .auto { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 4px; font-weight: 800; }
   .auto button { border-radius: 24px; padding: 8px 18px; background: var(--kl-soft); font-size: 17px; font-weight: 800; min-height: 44px; }
   .auto button.on { background: #8ac926; color: #163d00; }
   /* 읽는 화면: 넘김 단추는 아래에 고정 */
   .reader { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: 8px; }
   .reader .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: 0 0 auto; }
-  .reader .pg { font-weight: 900; color: #6a4c93; font-size: 18px; }
-  .reader .page { flex: 1 1 0; min-height: 0; background: #fff; border-radius: 26px; box-shadow: 0 6px 0 rgba(0,0,0,.08);
+  .reader .pg { font-weight: 900; color: var(--g-dark); font-size: 18px; }
+  .reader .page { flex: 1 1 0; min-height: 0; background: #fff; border-radius: 26px; box-shadow: 0 6px 0 var(--kl-edge);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 14px; overflow: auto; }
-  .reader .scene { font-size: 96px; line-height: 1.1; text-align: center; }
+  .reader .scene { font-size: 110px; line-height: 1.1; text-align: center; }
   .reader .nav { display: flex; gap: 10px; flex: 0 0 auto; }
-  .reader .nav button { flex: 1; min-height: 64px; border-radius: 20px; font-size: 22px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.1); }
+  .reader .nav button { flex: 1; min-height: 64px; border-radius: 20px; font-size: 22px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 var(--kl-edge); }
   .reader .nav .read { background: #e3f0ff; }
-  .reader .nav .go { background: #ffca3a; }
+  .reader .nav .go { background: var(--db-accent-bg); }
   .reader .nav button:disabled { opacity: .35; }
   .done-box { text-align: center; }
   @media (max-width: 760px) {
-    .shelf { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
-    .cover { min-height: 138px; padding: 12px 8px 10px; }
+    .shelf { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
     .cover .e { font-size: 44px; }
-    .cover .t { font-size: 16px; }
-    .reader .scene { font-size: 72px; }
+    .reader .scene { font-size: 88px; }
     .reader .nav button { min-height: 56px; font-size: 18px; }
   }
   @media (max-height: 500px) { .reader .scene { font-size: 52px; } .reader .page { gap: 8px; } .reader .nav button { min-height: 48px; } }
@@ -201,19 +194,20 @@
     main.innerHTML = '';
     var st = stateOf();
     var total = BOOKS.filter(function (b) { return st.read[b.id]; }).length;
-    main.appendChild(el('div', { class: 'kl-prompt', text: '📚 내 책장 · 다 읽은 책 ' + total + ' / ' + BOOKS.length, style: 'font-size:24px;margin-bottom:6px' }));
+    main.appendChild(K.cover({ title: '내 책장', sub: '다 읽은 책 ' + total + ' / ' + BOOKS.length }));
     var autoBtn = el('button', { class: st.auto ? 'on' : '', text: st.auto ? '켜짐' : '꺼짐' });
     autoBtn.addEventListener('click', function () { var v = !stateOf().auto; K.setProgress({ auto: v }); autoBtn.className = v ? 'on' : ''; autoBtn.textContent = v ? '켜짐' : '꺼짐'; K.sfx.click(); });
     main.appendChild(el('div', { class: 'auto' }, [el('span', { text: '🔊 쪽마다 읽어 주기' }), autoBtn]));
     [1, 2, 3, 4, 5].forEach(function (t) {
-      main.appendChild(el('div', { class: 'tier', text: TIER_NAME[t] }));
-      var g = el('div', { class: 'shelf' });
+      var shut = !BOOKS.some(function (b, i) { return b.tier === t && unlocked(i, st.read); });
+      main.appendChild(el('div', { class: 'shelf-name' }, [el('span', { text: TIER_NAME[t] }), shut ? el('small', { text: '🔒 앞 책장의 책을 읽으면 열려요' }) : null]));
+      var g = el('div', { class: 'shelf bookshelf' });
       BOOKS.forEach(function (b, i) {
         if (b.tier !== t) return;
         var open = unlocked(i, st.read), r = st.read[b.id];
         var c = el('button', { class: 'cover' + (open ? '' : ' locked'), style: 'background:' + b.color }, [
           el('div', { class: 'e', text: open ? b.e : '🔒' }), el('div', { class: 't', text: b.title }),
-          el('div', { class: 'n', text: r ? '⭐ ' + r.n + '번 읽었어요' : (open ? '새 책!' : '앞의 책을 읽으면 열려요') }),
+          open ? el('div', { class: 'n', text: r ? '⭐ ' + r.n + '번 읽었어요' : '새 책!' }) : null,
           r ? el('span', { class: 'badge', text: '✅' }) : null
         ]);
         c.addEventListener('click', function () {
@@ -239,7 +233,7 @@
     var wrap = el('div', { class: 'reader' });
     var head = el('div', { class: 'head' }, [K.backButton(home), el('span', { class: 'pg', text: b.e + ' ' + b.title + ' · ' + (p + 1) + ' / ' + b.pages.length })]);
     var pg = b.pages[p];
-    var page = el('div', { class: 'page' }, [el('div', { class: 'scene', text: pg[0] }), el('div', { html: wordsHTML(pg[1]) })]);
+    var page = el('div', { class: 'page book-page' }, [el('div', { class: 'scene book-pic', text: pg[0], style: 'background:' + b.color }), el('div', { html: wordsHTML(pg[1]) })]);
     var last = p === b.pages.length - 1;
     var nav = el('div', { class: 'nav' }, [
       el('button', { text: '◀ 앞', disabled: p === 0 ? 'disabled' : null, onclick: function () { K.sfx.click(); read(b, p - 1); } }),

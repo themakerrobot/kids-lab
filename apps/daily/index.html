@@ -6,20 +6,20 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .seq-target { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
-  .seq-target .slot { width: 120px; height: 120px; border-radius: 20px; border: 4px dashed #bbb; background: #fafafa; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 50px; position: relative; }
+  .seq-target .slot { width: 120px; height: 120px; border-radius: 20px; border: 4px dashed #bbb; background: var(--kl-soft); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 50px; position: relative; }
   .seq-target .slot .n { position: absolute; top: 4px; left: 10px; font-size: 16px; color: #6b6b6b; font-weight: 800; }
   .seq-target .slot.filled { border-style: solid; border-color: #8ac926; background: #f0fbe5; }
   .seq-pool { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .seq-pool button { width: 130px; height: 130px; border-radius: 22px; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-size: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .seq-pool button { width: 130px; height: 130px; border-radius: 22px; background: var(--kl-face); box-shadow: 0 5px 0 var(--kl-face-edge); font-size: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .seq-pool button small { font-size: 15px; font-weight: 800; color: #555; }
   .seq-pool button.used { opacity: .2; pointer-events: none; }
   .seq-pool button.wrong { animation: shake .4s; background: #ffc9c9; }
   .room { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
-  .bin { background: #fff; border-radius: 20px; padding: 12px; min-height: 130px; text-align: center; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-weight: 800; }
+  .bin { background: var(--kl-face); border-radius: 20px; padding: 12px; min-height: 130px; text-align: center; box-shadow: 0 5px 0 var(--kl-face-edge); font-weight: 800; }
   .bin .items { font-size: 34px; min-height: 44px; }
   .bin.target { outline: 5px solid #ffca3a; }
   .checklist { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-  .chk { background: #fff; border-radius: 20px; padding: 16px; display: flex; align-items: center; gap: 12px; font-weight: 800; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-size: 20px; }
+  .chk { background: #fff; border-radius: 20px; padding: 16px; display: flex; align-items: center; gap: 12px; font-weight: 800; box-shadow: 0 5px 0 var(--kl-edge); font-size: 20px; }
   .chk .e { font-size: 40px; }
   .chk.done { background: #e3f7cf; }
   @media (max-width: 760px) {

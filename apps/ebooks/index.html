@@ -5,9 +5,8 @@
 <title>영어 그림책</title>
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
-  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
-  .cover { border-radius: 20px; padding: 14px 10px; box-shadow: 0 5px 0 rgba(0,0,0,.1); text-align: center; position: relative; }
-  .cover .e { font-size: 54px; } .cover .t { font-size: 21px; font-weight: 900; font-family: var(--db-font); } .cover .k { font-size: 15px; font-weight: 800; color: #555; }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .cover .e { font-size: 54px; line-height: 1.1; } .cover .k { font-size: 15px; font-weight: 800; color: #4a4d59; }
   .cover .ok { position: absolute; top: 8px; right: 10px; }
   .reader { display: flex; flex-direction: column; gap: 10px; flex: 1 1 0; min-height: 0; max-width: 760px; margin: 0 auto; width: 100%; }
   .rhead { display: flex; align-items: center; gap: 8px; }
@@ -19,13 +18,14 @@
   .page .en .w:active, .page .en .w.on { background: #ffe38a; }
   .page .ko { font-size: 20px; font-weight: 800; color: #6b6b6b; margin-top: 8px; min-height: 28px; }
   .nav { display: flex; gap: 10px; }
-  .nav button { flex: 1; min-height: 58px; border-radius: 18px; font-size: 19px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.1); }
-  .nav .go { background: #ffca3a; }
-  .pg { font-size: 15px; font-weight: 900; color: #6a4c93; }
+  .nav button { flex: 1; min-height: 58px; border-radius: 18px; font-size: 19px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 var(--kl-edge); }
+  .nav .go { background: var(--db-accent-bg); }
+  .pg { font-size: 15px; font-weight: 900; color: var(--g-dark); }
   .qen { font-size: 22px; font-weight: 900; font-family: var(--db-font); }
   .qko { font-size: 17px; font-weight: 800; color: #6b6b6b; }
   .ans { font-size: 44px; } .ans .chip { display: inline-block; width: 54px; height: 54px; border-radius: 50%; vertical-align: middle; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
-  @media (max-width: 760px) { .shelf { grid-template-columns: repeat(2, 1fr); gap: 8px; } .page .pic { font-size: 72px; } .page .en { font-size: 26px; } .page .ko { font-size: 17px; } .nav button { font-size: 16px; min-height: 52px; } .ans { font-size: 36px; } }
+  @media (max-width: 760px) { .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cover .e { font-size: 42px; } .cover .k { font-size: 13px; } .page .pic { font-size: 80px; } .page .en { font-size: 26px; } .page .ko { font-size: 17px; } .nav button { font-size: 16px; min-height: 52px; } .ans { font-size: 36px; } }
+  @media (max-height: 500px) { .page .pic { font-size: 46px; } .page .en { font-size: 22px; margin-top: 4px; } .page .ko { margin-top: 0; min-height: 0; } .page { padding: 8px; } }
 </style>
 </head>
 <body data-app="ebooks">
@@ -79,8 +79,8 @@
     document.body.classList.remove('fixed');
     main.innerHTML = '';
     var r = read();
-    main.appendChild(el('div', { class: 'kl-prompt', text: '📗 영어 그림책 · 다 읽은 책 ' + BOOKS.filter(function (b) { return r[b.id]; }).length + ' / ' + BOOKS.length, style: 'font-size:22px;margin-bottom:10px' }));
-    var box = el('div', { class: 'shelf' });
+    main.appendChild(K.cover({ sub: '다 읽은 책 ' + BOOKS.filter(function (b) { return r[b.id]; }).length + ' / ' + BOOKS.length }));
+    var box = el('div', { class: 'shelf bookshelf' });
     BOOKS.forEach(function (b) {
       var c = el('button', { class: 'cover', style: 'background:' + b.color, html: '<div class="e">' + b.e + '</div><div class="t">' + b.title + '</div><div class="k">' + b.ko + ' · ' + b.pages.length + '쪽</div>' + (r[b.id] ? '<span class="ok">✅</span>' : '') });
       c.addEventListener('click', function () { K.sfx.click(); open(b, 0); });
@@ -97,8 +97,8 @@
     main.innerHTML = '';
     var wrap = el('div', { class: 'reader' });
     wrap.appendChild(el('div', { class: 'rhead' }, [K.backButton(home), el('div', { class: 't', text: b.e + ' ' + b.title }), el('span', { class: 'pg', text: (i + 1) + ' / ' + b.pages.length })]));
-    var page = el('div', { class: 'page' });
-    page.appendChild(el('div', { class: 'pic', text: pg[0] }));
+    var page = el('div', { class: 'page book-page' });
+    page.appendChild(el('div', { class: 'pic book-pic', text: pg[0], style: 'background:' + b.color }));
     var en = el('div', { class: 'en' });
     pg[1].split(' ').forEach(function (w, k) {
       if (k) en.appendChild(document.createTextNode(' '));

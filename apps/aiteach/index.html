@@ -6,27 +6,27 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .lab { max-width: 680px; margin: 0 auto; text-align: center; }
-  .step { font-size: 17px; font-weight: 900; color: #6a4c93; margin-bottom: 6px; }
-  .card { display: inline-block; background: #fff; border-radius: 24px; padding: 12px 26px; box-shadow: 0 5px 0 rgba(0,0,0,.08); margin: 4px 0 10px; }
+  .step { font-size: 17px; font-weight: 900; color: var(--g-dark); margin-bottom: 6px; }
+  .card { display: inline-block; background: #fff; border-radius: 24px; padding: 12px 26px; box-shadow: 0 5px 0 var(--kl-edge); margin: 4px 0 10px; }
   .card .e { font-size: 84px; line-height: 1.1; }
   .card .n { font-size: 22px; font-weight: 900; }
   .baskets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .basket { border-radius: 20px; padding: 14px 8px; font-size: 20px; font-weight: 900; box-shadow: 0 5px 0 rgba(0,0,0,.1); min-height: 72px; }
+  .basket { border-radius: 20px; padding: 14px 8px; font-size: 20px; font-weight: 900; box-shadow: 0 5px 0 var(--kl-edge); min-height: 72px; }
   .basket.a { background: #d0f4de; } .basket.b { background: #ffe4d6; }
   .mem { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
   .mem div { background: rgba(255,255,255,.7); border-radius: 16px; padding: 8px; min-height: 52px; font-size: 28px; line-height: 1.3; word-break: break-all; }
   .mem small { display: block; font-size: 13px; font-weight: 900; color: #555; }
   .robot { display: flex; align-items: flex-start; gap: 10px; justify-content: center; margin: 6px 0 10px; }
   .robot .r { font-size: 58px; line-height: 1; }
-  .bubble { background: #fff; border-radius: 18px; padding: 10px 14px; font-size: 19px; font-weight: 900; text-align: left; box-shadow: 0 3px 10px rgba(0,0,0,.1); max-width: 460px; line-height: 1.45; word-break: keep-all; }
+  .bubble { background: #fff; border-radius: 18px; padding: 10px 14px; font-size: 19px; font-weight: 900; text-align: left; box-shadow: 0 3px 10px var(--kl-edge); max-width: 460px; line-height: 1.45; word-break: keep-all; }
   .bubble b { color: #c0395f; }
   .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .judge button { border-radius: 20px; padding: 14px; font-size: 21px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.1); min-height: 64px; }
+  .judge button { border-radius: 20px; padding: 14px; font-size: 21px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 var(--kl-edge); min-height: 64px; }
   .truth { font-size: 18px; font-weight: 900; margin-top: 10px; min-height: 26px; word-break: keep-all; }
   .note { background: #e9f3ff; color: #1d4f7a; border-radius: 16px; padding: 12px 14px; font-size: 18px; font-weight: 800; text-align: left; line-height: 1.5; margin-top: 12px; word-break: keep-all; }
   .big-btn { margin-top: 12px; }
   .intro { max-width: 640px; margin: 0 auto; display: grid; gap: 10px; }
-  .intro div { background: #fff; border-radius: 18px; padding: 14px 16px; font-size: 19px; font-weight: 900; box-shadow: 0 4px 0 rgba(0,0,0,.07); text-align: left; line-height: 1.5; word-break: keep-all; }
+  .intro div { background: #fff; border-radius: 18px; padding: 14px 16px; font-size: 19px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); text-align: left; line-height: 1.5; word-break: keep-all; }
   @media (max-width: 760px) {
     .card .e { font-size: 64px; } .card .n { font-size: 19px; } .basket { font-size: 17px; } .bubble { font-size: 16px; }
     .robot .r { font-size: 46px; } .judge button { font-size: 18px; } .mem div { font-size: 22px; } .note, .intro div { font-size: 16px; }

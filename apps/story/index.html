@@ -6,31 +6,31 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
-  .pick-grid button { background: #fff; border-radius: 20px; padding: 14px 6px; font-size: 54px; box-shadow: 0 5px 0 rgba(0,0,0,.08); }
+  .pick-grid button { background: #fff; border-radius: 20px; padding: 14px 6px; font-size: 54px; box-shadow: 0 5px 0 var(--kl-edge); }
   .pick-grid button small { display: block; font-size: 17px; font-weight: 800; color: #444; word-break: keep-all; }
   @media (hover: hover) { .pick-grid button:hover { transform: scale(1.05); } }
   .ep-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-  .ep-grid button { background: #fff; border-radius: 22px; padding: 16px 10px; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-weight: 900; font-size: 19px; }
+  .ep-grid button { background: #fff; border-radius: 22px; padding: 16px 10px; box-shadow: 0 5px 0 var(--kl-edge); font-weight: 900; font-size: 19px; }
   .ep-grid button .ic { display: block; font-size: 54px; margin-bottom: 6px; }
   .ep-grid button small { display: block; font-size: 14px; color: #777; font-weight: 700; margin-top: 4px; word-break: keep-all; }
   .lv-list { display: grid; gap: 12px; max-width: 620px; margin: 0 auto; }
-  .lv-list button { background: #fff; border-radius: 22px; padding: 16px 18px; box-shadow: 0 5px 0 rgba(0,0,0,.08); text-align: left; font-weight: 900; font-size: 21px; display: flex; gap: 14px; align-items: center; }
+  .lv-list button { background: #fff; border-radius: 22px; padding: 16px 18px; box-shadow: 0 5px 0 var(--kl-edge); text-align: left; font-weight: 900; font-size: 21px; display: flex; gap: 14px; align-items: center; }
   .lv-list button .ic { font-size: 44px; }
   .lv-list button small { display: block; font-size: 15px; color: #666; font-weight: 700; margin-top: 2px; }
   .write { max-width: 620px; margin: 0 auto; display: grid; gap: 10px; }
   .write label { font-weight: 900; font-size: 19px; }
   .write input { width: 100%; font-size: 22px; padding: 12px 14px; border-radius: 14px; border: 3px solid #e2c99a; font-family: inherit; user-select: text; -webkit-user-select: text; }
   .write .ex { font-size: 15px; color: #777; margin-top: -4px; }
-  .book { background: #fffdf5; border: 6px solid #e2c99a; border-radius: 20px; padding: 26px; font-size: 26px; line-height: 1.7; box-shadow: 0 10px 30px rgba(0,0,0,.1); }
+  .book { background: linear-gradient(90deg, rgba(42,30,10,.1), rgba(42,30,10,0) 26px), #fffefb; border: 9px solid var(--g-deep); border-left-width: 18px; border-radius: 8px 24px 24px 8px; padding: 26px; font-size: 26px; line-height: 1.7; box-shadow: 0 10px 30px var(--kl-edge); }
   .book .scene { font-size: 64px; text-align: center; margin-bottom: 10px; word-break: break-all; }
-  .book .ttl { text-align: center; font-weight: 900; color: #8a5a00; margin-bottom: 8px; }
+  .book .ttl { text-align: center; font-family: var(--kl-title); font-size: 1.3em; color: var(--g-dark); margin-bottom: 8px; }
   .book p { margin: 0 0 12px; word-break: keep-all; }
   .book p.cur { background: #fff3c4; border-radius: 10px; }
   .steps { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; }
   .steps i { width: 36px; height: 10px; border-radius: 5px; background: #ddd; }
-  .steps i.on { background: #ffca3a; }
+  .steps i.on { background: var(--db-accent-bg); }
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-  .shelf button { background: #fff; border-radius: 18px; padding: 14px; text-align: left; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-weight: 800; }
+  .shelf button { background: #fff; border-radius: 18px; padding: 14px; text-align: left; box-shadow: 0 5px 0 var(--kl-edge); font-weight: 800; }
   .shelf .sc { font-size: 34px; word-break: break-all; }
   @media (max-width: 760px) {
     .book { padding: 16px; font-size: 20px; } .book .scene { font-size: 44px; }
@@ -387,7 +387,7 @@
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var d = K.data(); var list = (d.stories || []).map(normalize);
     main.appendChild(el('div', { class: 'kl-prompt', text: '📚 내 책장' }));
-    if (!list.length) { main.appendChild(el('div', { class: 'kl-hint', text: '아직 책이 없어요. 이야기를 만들고 책장에 넣어요!' })); return; }
+    if (!list.length) { main.appendChild(K.empty('📚', '아직 책이 없어요. 이야기를 만들고 책장에 넣어요!')); return; }
     var g = el('div', { class: 'shelf' });
     list.slice().reverse().forEach(function (s) {
       var ep = EP[s.ep] || EP.adv;

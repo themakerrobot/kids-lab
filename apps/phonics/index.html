@@ -9,15 +9,15 @@
   .word { font-size: 46px; font-weight: 900; letter-spacing: 6px; color: #1d4f7a; font-family: "Comic Sans MS", "Trebuchet MS", Arial, sans-serif; }
   .word .gap { display: inline-block; min-width: 0.9em; border-bottom: 5px dashed #b08fd8; color: #b08fd8; }
   .letters { display: flex; gap: 8px; justify-content: center; }
-  .letters span { background: #fff; border-radius: 14px; box-shadow: 0 4px 0 rgba(0,0,0,.08); padding: 6px 14px; font-size: 44px; font-weight: 900; color: #1d4f7a; font-family: "Comic Sans MS", "Trebuchet MS", Arial, sans-serif; }
+  .letters span { background: #fff; border-radius: 14px; box-shadow: 0 4px 0 var(--kl-edge); padding: 6px 14px; font-size: 44px; font-weight: 900; color: #1d4f7a; font-family: "Comic Sans MS", "Trebuchet MS", Arial, sans-serif; }
   .opt { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .opt i { font-style: normal; font-size: 46px; line-height: 1.1; }
   .opt b { font-size: 22px; font-family: "Comic Sans MS", "Trebuchet MS", Arial, sans-serif; }
   .vow { font-size: 44px; font-weight: 900; font-family: "Comic Sans MS", "Trebuchet MS", Arial, sans-serif; }
   .fam { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .fam button { background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 4px 0 rgba(0,0,0,.07); }
+  .fam button { background: #fff; border-radius: 18px; padding: 10px; box-shadow: 0 4px 0 var(--kl-edge); }
   .fam .e { font-size: 34px; } .fam .w { font-size: 18px; font-weight: 900; font-family: "Comic Sans MS", "Trebuchet MS", Arial, sans-serif; }
-  .fam .h { font-size: 20px; font-weight: 900; color: #6a4c93; }
+  .fam .h { font-size: 20px; font-weight: 900; color: var(--g-dark); }
   body[data-app="phonics"] .kl-choice { min-height: 0; padding: 10px; }
   @media (max-width: 760px) { .pic { font-size: 64px; } .word { font-size: 34px; } .letters span { font-size: 32px; padding: 4px 10px; } .opt i { font-size: 36px; } .opt b { font-size: 18px; } .vow { font-size: 34px; } .fam { grid-template-columns: repeat(2, 1fr); } }
 </style>

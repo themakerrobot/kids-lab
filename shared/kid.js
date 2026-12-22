@@ -88,6 +88,7 @@
   }
 
   /* ---------- 별 / 이벤트 / 진도 ---------- */
+  var COVER = { icon: '', title: '' };
   var APP_ID = (document.body && document.body.getAttribute('data-app')) || (location.pathname.match(/apps\/([^\/]+)/) || [])[1] || 'os';
 
   function addStar(n, appId) {
@@ -579,6 +580,8 @@
     try { embedded = window.parent && window.parent !== window; } catch (e) { }
     /* 키즈랩 창 안에서는 창 제목줄이 이미 이름을 보여 주므로 머리말을 숨긴다 (태블릿에서 두 줄을 차지했다) */
     var compact = embedded;
+    if (embedded) document.documentElement.classList.add('in-win');
+    COVER.icon = opts.icon || ''; COVER.title = opts.title || document.title;
     var h = el('div', { class: 'kl-header' + (compact ? ' compact' : '') }, [
       el('div', { class: 'kl-title', html: '<span class="kl-icon">' + (opts.icon || '') + '</span> ' + esc(opts.title || document.title) }),
       el('div', { class: 'kl-right' }, [
@@ -716,7 +719,7 @@
     root.innerHTML = '';
     var dots = el('div', { class: 'kl-dots' });
     for (var i = 0; i < total; i++) dots.appendChild(el('i'));
-    var stage = el('div', { class: 'kl-stage' });
+    var stage = el('div', { class: 'kl-stage quiz' });
     var lvTag = el('div', { class: 'kl-level', text: cfg.mode ? ('단계 ' + level) : '' });
     root.appendChild(el('div', { class: 'kl-quiztop' }, [dots, lvTag]));
     root.appendChild(stage);
@@ -725,13 +728,15 @@
       var q = questions[idx]; tries = 0; locked = false;
       stage.innerHTML = '';
       dots.children[idx].className = 'now';
-      if (q.review) stage.appendChild(el('div', { class: 'kl-again', text: '🔁 지난번에 어려웠던 문제예요' }));
+      /* 놀이판 위에 흰 문제 카드(ask)와 보기 말들 */
+      var ask = el('div', { class: 'kl-ask' }); stage.appendChild(ask);
+      if (q.review) ask.appendChild(el('div', { class: 'kl-again', text: '🔁 지난번에 어려웠던 문제예요' }));
       var promptEl = el('div', { class: 'kl-prompt' + (q.big ? ' big' : ''), html: q.prompt });
       if (q.say) { promptEl.classList.add('speakable'); promptEl.addEventListener('click', function () { speak(q.say, { lang: q.sayLang || 'ko-KR' }); }); }
-      stage.appendChild(promptEl);
-      if (q.sub) stage.appendChild(el('div', { class: 'kl-sub', html: q.sub }));
+      ask.appendChild(promptEl);
+      if (q.sub) ask.appendChild(el('div', { class: 'kl-sub', html: q.sub }));
       var fb = el('div', { class: 'kl-feedback' });
-      stage.appendChild(fb);
+      ask.appendChild(fb);
       var grid = el('div', { class: 'kl-choices cols' + (q.cols || Math.min(q.choices.length, 4)) });
       q.choices.forEach(function (c) {
         var b = el('button', { class: 'kl-choice' + (c.cls ? ' ' + c.cls : ''), html: c.html });
@@ -811,23 +816,48 @@
     next();
   }
 
+  /* ---------- 과목마다 자기 색 ----------
+     앱 안쪽은 과목 색의 방이다. 색은 app.css의 body[data-g=…]에 있고, 묶음은 shared/apps.js의 KIDLAB_GROUPS와 같다(테스트 I25가 견준다). */
+  var ROOM = {
+    kor: 'hangul batchim wordmake sounds sentence books listen passage sequence vocab korean hanja classic',
+    math: 'math shapes clock calc blocks space wordmath memory think maze arcade',
+    eng: 'english phonics esent ebooks',
+    life: 'science earth world money daily feelings safety shop diary timer',
+    make: 'draw music story coding aidraw aiteach media typing'
+  };
+  for (var room in ROOM) if ((' ' + ROOM[room] + ' ').indexOf(' ' + APP_ID + ' ') >= 0) document.body.setAttribute('data-g', room);
+
+  /* 앱 표지: 진한 색 책 표지에 흰 액자와 흰 제목. cover()는 이 앱의 이름, cover({ icon, title, sub })는 정한 글 */
+  function cover(o) {
+    o = o || {};
+    return el('div', { class: 'kl-cover' }, [
+      el('div', { class: 'pic', html: o.icon || COVER.icon }),
+      el('div', { class: 'tx' }, [el('div', { class: 't', text: o.title || COVER.title }), el('div', { class: 's', text: o.sub || '무엇을 할까요?' })])
+    ]);
+  }
+  /* 아직 아무것도 없을 때: 빈 화면 대신 무엇을 하면 되는지 */
+  function empty(icon, text) { return el('div', { class: 'kl-empty' }, [el('div', { class: 'e', text: icon }), el('div', { text: text })]); }
+
   /* ---------- 메뉴 도우미 ---------- */
   function menu(root, items, opts) {
     root = typeof root === 'string' ? document.querySelector(root) : root;
-    root.innerHTML = '';
+    /* 하위 메뉴가 먼저 놓은 뒤로 단추와 제목은 남긴다. 다른 것이 있으면 지난 화면이므로 모두 지운다 */
+    if ([].some.call(root.children, function (c) { return !/kl-back|kl-prompt/.test(c.className); })) root.innerHTML = '';
     var grid = el('div', { class: 'kl-menu tiles' + (items.length < 4 ? ' few' : ''), style: '--n:' + items.length });
     items.forEach(function (it) {
       var lv = it.mode ? getLevel(it.mode) : 0;
-      var b = el('button', { class: 'kl-menu-item', style: it.color ? 'background:' + it.color : '' }, [
+      var b = el('button', { class: 'kl-menu-item', style: it.color ? '--c:' + it.color : '' }, [
         el('div', { class: 'kl-menu-icon disc', text: it.icon }),
         /* 끝에 붙은 괄호는 작은 둘째 줄로 (낱말 카드 / 그림↔낱말) */
         el('div', { class: 'kl-menu-label', html: esc(it.label).replace(/ \(([^()]*[^()\d][^()]*)\)$/, ' <small>$1</small>') }),
         lv ? el('div', { class: 'kl-menu-level', text: '단계 ' + lv }) : null
       ]);
-      b.addEventListener('click', function () { sfx.click(); speak(it.label); it.run(); });
+      b.addEventListener('click', function () { sfx.click(); speak(it.label); it.run(); scrollTo(0, 0); });   /* 아래쪽 칸을 눌러도 새 화면은 처음부터 보이게 */
       grid.appendChild(b);
     });
     root.appendChild(grid);
+    /* 뒤로 갈 곳이 없는 첫 메뉴에만 표지를 단다 (뒤로 단추를 나중에 다는 앱도 있어 한 박자 뒤에 본다) */
+    Promise.resolve().then(function () { var page = root.closest('main') || root; if (grid.parentNode === root && !page.querySelector('.kl-back, .kl-cover')) root.insertBefore(cover(), root.firstChild); });
     return grid;
   }
   function backButton(fn) { var b = el('button', { class: 'kl-back', text: '◀ 뒤로', onclick: function () { sfx.click(); fn(); } }); return b; }
@@ -843,7 +873,7 @@
     addActivity: addActivity, stampState: stampState, addUsage: addUsage, usageToday: usageToday,
     STICKERS: STICKERS, STICKER_COST: STICKER_COST,
     sfx: sfx, speak: speak, speakEn: speakEn, stopSpeak: stopSpeak, awakePing: awakePing, storageStatus: storageStatus, requestPersist: requestPersist, applyUiScale: applyUiScale, uiScale: uiScale, isTouchDevice: function () { return TOUCH_DEV; },
-    toast: toast, nope: nope, yep: yep, confetti: confetti, header: header, runQuiz: runQuiz, buildRound: buildRound, qkey: qkey, menu: menu, backButton: backButton,
+    toast: toast, nope: nope, yep: yep, confetti: confetti, header: header, runQuiz: runQuiz, buildRound: buildRound, qkey: qkey, menu: menu, cover: cover, empty: empty, backButton: backButton,
     numToKo: numToKo, comma: comma, josa: josa,
     el: el, esc: esc, randInt: randInt, pick: pick, shuffle: shuffle, sample: sample, notify: notify, APP_ID: APP_ID
   };

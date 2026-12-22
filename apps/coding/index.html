@@ -13,7 +13,7 @@
   .panel { display: flex; flex-direction: column; gap: 10px; min-width: 300px; max-width: 420px; }
   .blocks { display: flex; gap: 8px; flex-wrap: wrap; }
   .blk { font-size: 30px; border-radius: 16px; padding: 10px 16px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.12); color: #fff; }
-  .blk.up { background: #1982c4; } .blk.down { background: #6a4c93; } .blk.left { background: #ff924c; } .blk.right { background: #8ac926; } .blk.act { background: #ff595e; } .blk.rep { background: #ffca3a; color: #5a3d00; }
+  .blk.up { background: #1982c4; } .blk.down { background: var(--g-deep); } .blk.left { background: #ff924c; } .blk.right { background: #8ac926; } .blk.act { background: #ff595e; } .blk.rep { background: var(--db-accent-bg); color: #5a3d00; }
   .program { min-height: 74px; background: #fff; border-radius: 16px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   .program .blk { font-size: 24px; padding: 6px 12px; }
   .program .blk.run { outline: 4px solid #333; transform: scale(1.1); }
@@ -48,7 +48,8 @@
   function home() {
     main.innerHTML = '';
     var p = K.progress(); var doneLv = p.done || [];
-    main.appendChild(el('div', { class: 'kl-card kl-center', html: '<div style="font-size:80px">🤖</div><div class="kl-prompt" style="margin:0">파이보 로봇에게 명령을 내려요!</div><div class="kl-hint">블록을 순서대로 놓고 ▶ 실행을 누르면 로봇이 움직여요</div>' }));
+    main.appendChild(K.cover({ sub: '파이보 로봇에게 명령을 내려요!' }));
+    main.appendChild(el('div', { class: 'kl-hint', text: '블록을 순서대로 놓고 ▶ 실행을 누르면 로봇이 움직여요' }));
     var list = el('div', { class: 'lv-list', style: 'justify-content:center;margin-bottom:16px' });
     LEVELS.forEach(function (l, i) { var b = el('button', { text: String(i + 1), class: doneLv.indexOf(i) >= 0 ? 'done' : '' }); b.addEventListener('click', function () { K.sfx.click(); play(i); }); list.appendChild(b); });
     main.appendChild(list);

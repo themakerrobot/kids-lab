@@ -11,7 +11,7 @@
   .target.word { font-size: 64px; letter-spacing: 4px; min-height: 80px; }
   .typed { font-size: 44px; font-weight: 900; min-height: 56px; color: #1982c4; letter-spacing: 3px; border-bottom: 4px solid #cfe2f3; display: inline-block; min-width: 200px; padding: 0 10px; }
   .typed.bad { color: #d62839; }
-  .finger { font-size: 18px; font-weight: 900; color: #6a4c93; margin: 6px 0 10px; min-height: 26px; }
+  .finger { font-size: 18px; font-weight: 900; color: var(--g-dark); margin: 6px 0 10px; min-height: 26px; }
   .kb { display: inline-flex; flex-direction: column; gap: 6px; padding: 10px; background: #e8e2d6; border-radius: 18px; user-select: none; -webkit-user-select: none; max-width: 100%; }
   .kb .r { display: flex; gap: 6px; }
   .kb .r1 { padding-left: 0; } .kb .r2 { padding-left: 22px; } .kb .r3 { padding-left: 48px; }
@@ -21,7 +21,7 @@
   .kb button.home::after { content: ''; position: absolute; bottom: 2px; width: 14px; height: 3px; border-radius: 2px; background: #999; }
   .kb button.f0, .kb button.f7 { border-bottom: 4px solid #ff8fa3; } .kb button.f1, .kb button.f6 { border-bottom: 4px solid #ffca3a; }
   .kb button.f2, .kb button.f5 { border-bottom: 4px solid #8ac926; } .kb button.f3, .kb button.f4 { border-bottom: 4px solid #6ec1ff; }
-  .kb button.hit { background: #ffca3a; transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.15); animation: glow 1s infinite; }
+  .kb button.hit { background: var(--db-accent-bg); transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.15); animation: glow 1s infinite; }
   .kb button.miss { background: #ffc2c7; }
   .kb .bs { width: 96px; font-size: 16px; font-weight: 900; }
   @keyframes glow { 50% { background: #ffe38a; } }

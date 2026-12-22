@@ -609,7 +609,7 @@
     if (limitReached()) { showLimit(); return; }
     if (wins[id]) { focusWin(id); wins[id].el.classList.remove('min'); return; }
     var w = el('div', { class: 'win max focus' });
-    var bar = el('div', { class: 'bar', style: 'background:' + a.color }, [
+    var bar = el('div', { class: 'bar', style: 'background:' + GROUPS.filter(function (g) { return g.cats.indexOf(a.cat) >= 0; })[0].bg }, [
       el('span', { html: icon(a) + ' ' + esc(a.name) }),
       el('div', { class: 'ctl' }, [
         el('button', { text: '—', title: '최소화', onclick: function (e) { e.stopPropagation(); minWin(id); } }),

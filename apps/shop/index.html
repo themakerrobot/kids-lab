@@ -10,12 +10,12 @@
   .b1000 { display: inline-flex; align-items: center; justify-content: center; width: 120px; height: 56px; background: #9bc1e6; border-radius: 8px; font-weight: 900; color: #123; margin: 4px; border: 2px solid #5a86b3; }
   .wallet { background: #fff3c4; border-radius: 20px; padding: 14px; text-align: center; min-height: 90px; }
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
-  .item { background: #fff; border-radius: 20px; padding: 12px; text-align: center; box-shadow: 0 5px 0 rgba(0,0,0,.08); font-weight: 800; }
+  .item { background: #fff; border-radius: 20px; padding: 12px; text-align: center; box-shadow: 0 5px 0 var(--kl-edge); font-weight: 800; }
   .item .e { font-size: 50px; }
   .item.sel { outline: 5px solid #ffca3a; }
   .paybox { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
-  .paybox button { background: #fff; border-radius: 20px; padding: 8px 12px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
-  .paid { min-height: 80px; background: #f7f7f7; border-radius: 16px; padding: 8px; text-align: center; }
+  .paybox button { background: var(--kl-face); border-radius: 20px; padding: 8px 12px; box-shadow: 0 4px 0 var(--kl-face-edge); }
+  .paid { min-height: 80px; background: var(--kl-soft); border-radius: 16px; padding: 8px; text-align: center; }
   @media (max-width: 760px) {
     .coin { margin: 2px; }
     .c10 { width: 36px; height: 36px; font-size: 14px; }

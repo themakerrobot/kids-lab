@@ -14,12 +14,12 @@
   .build { max-width: 700px; margin: 0 auto; text-align: center; }
   .slots { min-height: 70px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; background: #fffdf7; border-radius: 18px; padding: 10px; box-shadow: inset 0 0 0 2px #efe6d3; margin: 10px 0; }
   .tiles { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; min-height: 64px; }
-  .tile { background: #fff; border-radius: 14px; padding: 10px 16px; font-size: 26px; font-weight: 900; box-shadow: 0 4px 0 rgba(0,0,0,.1); font-family: var(--db-font); min-width: 48px; }
+  .tile { background: #fff; border-radius: 14px; padding: 10px 16px; font-size: 26px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); font-family: var(--db-font); min-width: 48px; }
   .slots .tile { background: #cfe8ff; }
   .tile.used { visibility: hidden; }
   .shake { animation: shake .4s; }
   @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-  .bcount { font-size: 17px; font-weight: 900; color: #6a4c93; }
+  .bcount { font-size: 17px; font-weight: 900; color: var(--g-dark); }
   body[data-app="esent"] .kl-choice { min-height: 0; padding: 12px 14px; }
   @media (max-width: 760px) { .scene { font-size: 56px; } .scene .chip { width: 66px; height: 66px; } .sent { font-size: 20px; } .opt-scene { font-size: 34px; } .tile { font-size: 20px; padding: 8px 12px; } }
 </style>

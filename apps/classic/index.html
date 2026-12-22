@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .hz { font-family: "Noto Serif KR", "Nanum Myeongjo", "Batang", "바탕", "AppleMyungjo", "Noto Sans KR", "Malgun Gothic", serif; }
-  .card { background: #fffdf7; border-radius: 24px; box-shadow: 0 6px 0 rgba(0,0,0,.08); padding: 20px 18px; text-align: center; max-width: 720px; margin: 0 auto; }
+  .card { background: #fffdf7; border-radius: 24px; box-shadow: 0 6px 0 var(--kl-edge); padding: 20px 18px; text-align: center; max-width: 720px; margin: 0 auto; }
   .card .src { display: inline-block; background: #f3e3c3; color: #6b4a12; border-radius: 14px; padding: 3px 12px; font-weight: 900; font-size: 15px; }
   .card .han { font-size: 40px; font-weight: 700; margin: 12px 0 2px; letter-spacing: 4px; line-height: 1.4; word-break: keep-all; }
   .card .read { font-size: 18px; color: #6b6b6b; font-weight: 800; }
@@ -15,7 +15,7 @@
   .card .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
   .grp { font-size: 19px; font-weight: 900; color: #6b4a12; margin: 16px 4px 8px; }
   .slist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-  .sitem { background: #fff; border-radius: 18px; padding: 12px 14px; text-align: left; box-shadow: 0 4px 0 rgba(0,0,0,.07); position: relative; }
+  .sitem { background: #fff; border-radius: 18px; padding: 12px 14px; text-align: left; box-shadow: 0 4px 0 var(--kl-edge); position: relative; }
   .sitem .h { font-size: 20px; font-weight: 700; }
   .sitem .m { font-size: 15px; font-weight: 800; color: #555; margin-top: 4px; line-height: 1.4; word-break: keep-all; }
   .sitem .ok { position: absolute; top: 8px; right: 10px; }
@@ -116,7 +116,7 @@
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var c = copied(), ids = Object.keys(c).sort(function (a, b) { return c[b] < c[a] ? -1 : 1; });
     main.appendChild(el('div', { class: 'kl-prompt', text: '✍️ 필사 노트 · ' + ids.length + ' / ' + S.length + '문장', style: 'font-size:24px' }));
-    if (!ids.length) main.appendChild(el('div', { class: 'kl-hint', text: '아직 따라 쓴 문장이 없어요. 오늘의 한 문장부터 써 볼까요?' }));
+    if (!ids.length) main.appendChild(K.empty('✍️', '아직 따라 쓴 문장이 없어요. 오늘의 한 문장부터 써 볼까요?'));
     ids.forEach(function (id) {
       var i = S.findIndex(function (s) { return s.id === id; }); if (i < 0) return;
       var r = el('button', { class: 'note-row', style: 'display:block;width:100%;text-align:left', html: K.esc(S[i].mean) + '<small>' + c[id] + ' · ' + K.esc(S[i].src) + '</small>' });

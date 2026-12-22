@@ -6,11 +6,11 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .row-pick { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-  .row-pick button { font-size: 44px; background: #fff; border-radius: 18px; padding: 8px 14px; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+  .row-pick button { font-size: 44px; background: var(--kl-face); border-radius: 18px; padding: 8px 14px; box-shadow: 0 4px 0 var(--kl-face-edge); }
   .row-pick button small { display: block; font-size: 14px; font-weight: 800; color: #555; }
-  .row-pick button.sel { background: #ffca3a; outline: 4px solid #ffb703; }
+  .row-pick button.sel { background: var(--db-accent-bg); outline: 4px solid #ffb703; }
   .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .cal div { aspect-ratio: 1; background: #fff; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; box-shadow: 0 3px 0 rgba(0,0,0,.06); }
+  .cal div { aspect-ratio: 1; background: #fff; border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; box-shadow: 0 3px 0 var(--kl-edge); }
   .cal div .e { font-size: 26px; }
   .cal div.head { background: none; box-shadow: none; aspect-ratio: auto; color: #777; }
   .cal div.today { outline: 4px solid #ffca3a; }
@@ -19,7 +19,7 @@
   @media (hover: hover) { .cal div.has:hover { background: #fff3c4; } }
   textarea { width: 100%; font-family: inherit; font-size: 22px; border: 3px solid #ddd; border-radius: 16px; padding: 12px; min-height: 90px; resize: vertical; }
   .stickers { display: flex; gap: 8px; flex-wrap: wrap; }
-  .stickers button { font-size: 32px; background: #f7f7f7; border-radius: 12px; padding: 4px 8px; }
+  .stickers button { font-size: 32px; background: var(--kl-soft); border-radius: 12px; padding: 4px 8px; }
   .stickers button.sel { background: #c9f0a8; }
 </style>
 </head>

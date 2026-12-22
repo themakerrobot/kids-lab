@@ -49,13 +49,13 @@ window.KIDLAB_APPS = [
 ];
 
 /* 첫 화면의 큰 묶음. 탭은 큰 묶음만 보여 주고, 갈래(cat)는 그 안의 소제목이 된다.
-   short는 폰의 좁은 탭에 쓰는 짧은 이름, bg는 묶음 바탕색, ink는 제목 글자색 */
+   short는 폰의 좁은 탭에 쓰는 짧은 이름, bg는 묶음 바탕색(app.css의 --g-tint와 같게), ink는 제목 글자색 */
 window.KIDLAB_GROUPS = [
-  { key: 'kor',  name: '국어',          short: '국어',   icon: '📖', bg: '#ffeceb', ink: '#b3261e', cats: ['한글', '읽기', '우리말', '한자·고전'] },
-  { key: 'math', name: '수학·생각',     short: '수학',   icon: '🔢', bg: '#e4effc', ink: '#1a5a9e', cats: ['수학', '두뇌·놀이'] },
-  { key: 'eng',  name: '영어',          short: '영어',   icon: '🔤', bg: '#dcf4ef', ink: '#0b6b5e', cats: ['영어'] },
-  { key: 'life', name: '세상·생활',     short: '생활',   icon: '🌏', bg: '#e9f4d9', ink: '#3b6b14', cats: ['과학·사회', '생활'] },
-  { key: 'make', name: '만들기·디지털', short: '만들기', icon: '🎨', bg: '#f0e8fc', ink: '#6236a8', cats: ['창작', '디지털'] }
+  { key: 'kor',  name: '국어',          short: '국어',   icon: '📖', bg: '#fde4e4', ink: '#b3261e', cats: ['한글', '읽기', '우리말', '한자·고전'] },
+  { key: 'math', name: '수학·생각',     short: '수학',   icon: '🔢', bg: '#dbe9fb', ink: '#1a5a9e', cats: ['수학', '두뇌·놀이'] },
+  { key: 'eng',  name: '영어',          short: '영어',   icon: '🔤', bg: '#d5f0ea', ink: '#0b6b5e', cats: ['영어'] },
+  { key: 'life', name: '세상·생활',     short: '생활',   icon: '🌏', bg: '#e4f1d1', ink: '#3b6b14', cats: ['과학·사회', '생활'] },
+  { key: 'make', name: '만들기·디지털', short: '만들기', icon: '🎨', bg: '#eae1fb', ink: '#6236a8', cats: ['창작', '디지털'] }
 ];
 window.KIDLAB_CAT_ICON = { '한글': '✏️', '읽기': '📚', '우리말': '💬', '한자·고전': '📜', '영어': '🔤', '수학': '🔢', '과학·사회': '🔬', '생활': '🏠', '디지털': '💻', '두뇌·놀이': '🧩', '창작': '🎨' };
 /* 처음 시작하기 좋은 나이 (단계가 오르면 더 큰 아이도 쓴다) */

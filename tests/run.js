@@ -173,7 +173,7 @@ async function runtime(b) {
       for (const a of APPS) {
         p.errs = [];
         await p.goto(BASE + 'apps/' + a.id + '/index.html'); await p.waitForTimeout(250);
-        const r = await p.evaluate(() => ({ head: !!document.querySelector('.kl-header'), items: document.querySelectorAll('.kl-menu-item, .cover, .kl-card').length }));
+        const r = await p.evaluate(() => ({ head: !!document.querySelector('.kl-header'), items: document.querySelectorAll('.kl-menu-item, .cover, .kl-card, .kl-cover').length }));
         const ov = await hOver(p);
         if (p.errs.length || !r.head || (id === 'R01' && !r.items) || ov > 1) bad.push(a.id + (p.errs.length ? ' 오류:' + p.errs[0] : '') + (!r.head ? ' 머리말없음' : '') + (!r.items ? ' 메뉴없음' : '') + (ov > 1 ? ' 넘침' + ov : ''));
       }

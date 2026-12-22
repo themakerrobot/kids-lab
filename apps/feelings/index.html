@@ -8,7 +8,7 @@
   .breath { width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(#b8e0d2, #8fd3f4); margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: #fff; transition: transform 4s ease-in-out; }
   .breath.in { transform: scale(1.5); }
   .mood-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; }
-  .mood-grid button { background: #fff; border-radius: 22px; padding: 14px 6px; font-size: 56px; box-shadow: 0 5px 0 rgba(0,0,0,.08); }
+  .mood-grid button { background: #fff; border-radius: 22px; padding: 14px 6px; font-size: 56px; box-shadow: 0 5px 0 var(--kl-edge); }
   .mood-grid button small { display: block; font-size: 18px; font-weight: 800; color: #444; }
   @media (hover: hover) { .mood-grid button:hover { transform: scale(1.06); } }
 </style>

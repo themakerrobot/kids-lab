@@ -6,16 +6,16 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 12px; }
-  .letter { background: #fff; border-radius: 20px; padding: 14px 4px; text-align: center; box-shadow: 0 5px 0 rgba(0,0,0,.08); }
+  .letter { background: #fff; border-radius: 20px; padding: 14px 4px; text-align: center; box-shadow: 0 5px 0 var(--kl-edge); }
   @media (hover: hover) { .letter:hover { background: #ffe9ee; transform: scale(1.05); } }
   .letter .ch { font-size: 56px; font-weight: 900; color: #d6336c; line-height: 1.1; }
   .letter .ex { font-size: 18px; color: #666; }
   .letter .em { font-size: 34px; }
   .combo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; font-size: 64px; font-weight: 900; margin: 10px 0 20px; }
-  .combo .slot { width: min(110px, 24vw); height: min(110px, 24vw); border-radius: 22px; background: #f4f1ea; display: flex; align-items: center; justify-content: center; border: 4px dashed #ccc; }
+  .combo .slot { width: min(110px, 24vw); height: min(110px, 24vw); border-radius: 22px; background: var(--kl-soft); display: flex; align-items: center; justify-content: center; border: 4px dashed #ccc; }
   .combo .slot.filled { border-style: solid; border-color: #d6336c; background: #ffe9ee; }
   .combo .slot.result { background: #fff3c4; border-color: #ffca3a; }
-  .trace { display: block; margin: 0 auto; background: #fff; border-radius: 20px; touch-action: none; box-shadow: 0 5px 0 rgba(0,0,0,.08); }
+  .trace { display: block; margin: 0 auto; background: #fff; border-radius: 20px; touch-action: none; box-shadow: 0 5px 0 var(--kl-edge); }
 </style>
 </head>
 <body data-app="hangul">

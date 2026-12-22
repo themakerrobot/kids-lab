@@ -5,21 +5,21 @@
 <title>기억 카드</title>
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
-  .board { display: grid; gap: 12px; max-width: 760px; margin: 0 auto; }
+  .board { display: grid; gap: 12px; justify-content: center; margin: 0 auto; }
   .card { aspect-ratio: 1; perspective: 600px; cursor: pointer; }
   .card .in { position: relative; width: 100%; height: 100%; transition: transform .4s; transform-style: preserve-3d; }
   .card.flip .in { transform: rotateY(180deg); }
-  .card .f, .card .b { position: absolute; inset: 0; border-radius: 18px; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; box-shadow: 0 5px 0 rgba(0,0,0,.1); }
+  .card .f, .card .b { position: absolute; inset: 0; border-radius: 18px; display: flex; align-items: center; justify-content: center; backface-visibility: hidden; box-shadow: 0 5px 0 var(--kl-edge); }
   .card .f { background: #ffc93c radial-gradient(circle, #ffd970 22%, transparent 24%) 0 0 / 26px 26px; box-shadow: 0 5px 0 #d99f12, inset 0 0 0 6px #fff3c4; font-size: 52px; font-weight: 900; color: #8a5f00; }
   .card .b { background: #fff; transform: rotateY(180deg); font-size: 54px; }
   .card .b.word { flex-direction: column; background: #fff8dc; font-weight: 900; line-height: 1.15; text-align: center; padding: 4px; word-break: keep-all; overflow-wrap: anywhere; }
-  .card .b.word small { display: block; font-size: .62em; font-weight: 800; color: #6a4c93; }
+  .card .b.word small { display: block; font-size: .62em; font-weight: 800; color: var(--g-dark); }
   .card.done .b, .card.done .b.word { background: #e3f7cf; }
   .mem-tip { text-align: center; color: #666; font-size: 17px; margin: -4px 0 10px; }
   .card.done { opacity: .6; }
   .stats { display: flex; justify-content: space-between; max-width: 760px; margin: 0 auto 12px; font-weight: 800; font-size: 20px; }
   .simon { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 420px; margin: 0 auto; }
-  .simon button { aspect-ratio: 1; border-radius: 26px; font-size: 70px; opacity: .55; transition: .1s; }
+  .simon button { aspect-ratio: 1; border-radius: 26px; font-size: 70px; opacity: .72; transition: .1s; }
   .simon button.lit { opacity: 1; transform: scale(1.06); box-shadow: 0 0 30px #fff; }
   .seq-show { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font-size: 50px; min-height: 70px; }
 </style>
@@ -119,7 +119,12 @@
     /* 글자 카드는 카드 너비에 맞춰 글자 크기를 정한다 */
     function fitText() {
       if (!document.body.contains(board)) { window.removeEventListener('resize', fitText); return; }
-      var cw = board.clientWidth / cols - 12;
+      /* 칸 수를 바꿔 가며 화면 안에 다 들어오는 가장 큰 카드를 고른다 */
+      var G = 12, n = cards.length, W = Math.min(main.clientWidth - 24, 900), H = Math.max(200, innerHeight - board.getBoundingClientRect().top - scrollY - 22), best = 0;
+      for (var c = 3; c <= 7; c++) { var rows = Math.ceil(n / c), size = Math.min((W - G * (c - 1)) / c, (H - G * (rows - 1)) / rows, 210); if (n % c === 0 && size > best + 1 || !best) { best = size; cols = c; } }
+      if (W < H * .8 && n === 6 && Math.min((W - G) / 2, (H - 2 * G) / 3, 210) > best) { best = Math.min((W - G) / 2, (H - 2 * G) / 3, 210); cols = 2; }
+      best = Math.max(56, Math.floor(best)); board.style.gridTemplateColumns = 'repeat(' + cols + ',' + best + 'px)';
+      var cw = best;
       faces.forEach(function (f) { f[0].style.fontSize = Math.round(f[1] ? Math.max(12, Math.min(34, (cw - 8) / f[1])) : Math.max(20, Math.min(54, cw * 0.6))) + 'px'; });
     }
     fitText(); window.addEventListener('resize', fitText);

@@ -18,5 +18,13 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_mod
     if (w <= 460) { await p.goto(U + 'apps/hangul/index.html'); if (!await p.evaluate(() => { const g = document.querySelector('.kl-menu'), e = [...g.children]; return e.length % 2 === 0 || e.pop().offsetWidth > g.clientWidth * .8; })) bad.push(t + '메뉴 마지막 칸'); }
     await c.close();
   }));
+  /* 앱 46개: 과목 색이 apps.js의 묶음과 같은지, 첫 메뉴에 표지가 있고 하위 메뉴에는 뒤로 단추가 꼭 하나인지 */
+  const p0 = await b.newPage(); await p0.goto(U); const room = await p0.evaluate(() => KIDLAB_APPS.map(a => { const g = KIDLAB_GROUPS.find(g => g.cats.includes(a.cat)); return [a.id, g.key, g.bg]; })); await p0.close();
+  await Promise.all([0, 1, 2, 3].map(async () => { const p = await b.newPage({ viewport: { width: 412, height: 839 } });
+    for (let r; r = room.shift();) { const go = async () => { await p.goto(U + 'apps/' + r[0] + '/index.html'); await p.waitForTimeout(80); }; await go();
+      if (await p.evaluate(() => document.body.dataset.g + getComputedStyle(document.body).getPropertyValue('--g-tint').trim()) !== r[1] + r[2]) bad.push(r[0] + ' 과목 색');
+      const n = await p.locator('.kl-menu.tiles .kl-menu-item').count(); if (n && await p.locator('.kl-cover').count() !== 1) bad.push(r[0] + ' 표지');
+      for (let i = 0; i < n; i++) { if (i) await go(); await p.locator('.kl-menu-item').nth(i).click(); await p.waitForTimeout(80); const k = await p.locator('.kl-back:visible').count(), y = await p.evaluate(() => scrollY); if (k !== 1) bad.push(r[0] + ' ' + (i + 1) + '번째 화면 뒤로 단추 ' + k + '개'); if (y) bad.push(r[0] + ' ' + (i + 1) + '번째 화면이 중간부터 보임'); }
+    } await p.close(); }));
   await b.close(); console.log('생김새 문제 ' + (bad.length ? bad.length + '\n' + bad.join('\n') : '없음'));
 })().catch(e => { console.error('FATAL', e.message); process.exit(1); });

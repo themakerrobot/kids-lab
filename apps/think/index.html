@@ -26,7 +26,7 @@
   .sd button.ok { color: #2f7d32; }
   .sd-pad { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .sd-pad.small button { width: 44px; height: 46px; font-size: 22px; }
-  .sd-pad button { width: 54px; height: 54px; min-width: 0; padding: 0; font-size: 26px; font-weight: 900; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  .sd-pad button { width: 54px; height: 54px; min-width: 0; padding: 0; font-size: 26px; font-weight: 900; border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--kl-edge); }
   @media (max-width: 760px) { .seq { font-size: 26px; } .ops { font-size: 24px; } .say-box { font-size: 18px; } .say-box .who { min-width: 76px; } }
 </style>
 </head>
@@ -570,7 +570,6 @@
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var d = sdDone();
     K.menu(main, SDK.map(function (c) { return { icon: c.n === 4 ? '🟨' : c.n === 6 ? '🟧' : '🟥', label: c.label + (d[c.id] ? ' (' + d[c.id] + '번 풂)' : ''), color: c.n === 4 ? '#fff3c4' : c.n === 6 ? '#ffe4d6' : '#ffd6d6', run: function () { sudoku(c); } }; }));
-    main.insertBefore(K.backButton(home), main.firstChild);
     main.appendChild(el('div', { class: 'kl-hint', text: '가로줄, 세로줄, 굵은 선 안에 같은 숫자가 두 번 들어가지 않게 채워요' }));
   }
   function sudoku(cfg) {

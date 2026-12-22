@@ -15,14 +15,14 @@
   .objs { font-size: 54px; line-height: 1.2; letter-spacing: 6px; }
   .objs.small { font-size: 40px; }
   .eq { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
-  .eq .grp { background: #f7f7f7; border-radius: 20px; padding: 12px 16px; font-size: 46px; max-width: 320px; line-height: 1.2; }
-  .eq .op { font-size: 60px; font-weight: 900; color: #6a4c93; }
+  .eq .grp { background: var(--kl-soft); border-radius: 20px; padding: 12px 16px; font-size: 46px; max-width: 320px; line-height: 1.2; }
+  .eq .op { font-size: 60px; font-weight: 900; color: var(--g-dark); }
   .num-line { display: flex; gap: 6px; justify-content: center; margin: 10px 0; flex-wrap: wrap; }
-  .num-line span { width: 54px; height: 54px; border-radius: 50%; background: #f4f1ea; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 24px; }
-  .num-line span.hl { background: #ffca3a; }
+  .num-line span { width: 54px; height: 54px; border-radius: 50%; background: var(--kl-soft); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 24px; }
+  .num-line span.hl { background: var(--db-accent-bg); }
   .num-line span.q { background: #ffe9ee; color: #d6336c; }
   .count-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 520px; margin: 0 auto 20px; }
-  .count-board button { min-width: 0; font-size: min(48px, 11vw); background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 4px 0 rgba(0,0,0,.08); }
+  .count-board button { min-width: 0; font-size: min(48px, 11vw); background: var(--kl-face); border-radius: 18px; padding: 8px; box-shadow: 0 4px 0 var(--kl-face-edge); }
   .count-board button.hit { background: #c9f0a8; transform: scale(.9); }
   .ten-frame { display: grid; grid-template-columns: repeat(5, min(60px, 16vw)); gap: min(6px, 1.4vw); justify-content: center; margin: 10px auto; }
   .ten-frame i { width: 100%; aspect-ratio: 1 / 1; height: auto; border: 3px solid #999; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-style: normal; background: #fff; }
