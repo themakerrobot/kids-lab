@@ -18,6 +18,10 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_mod
     if (w <= 460) { await p.goto(U + 'apps/hangul/index.html'); if (!await p.evaluate(() => { const g = document.querySelector('.kl-menu'), e = [...g.children]; return e.length % 2 === 0 || e.pop().offsetWidth > g.clientWidth * .8; })) bad.push(t + '메뉴 마지막 칸'); }
     await c.close();
   }));
+  /* PC에서 꽉 찬 창: 위아래 막대와 틈이 없고, 작업줄이 창보다 위에 있어 그림자가 지지 않음 */
+  { const p = await b.newPage({ viewport: { width: 1366, height: 768 } }); await p.goto(U); await p.fill('input[type=text]', '하늘'); await p.click('.kl-btn.primary'); await p.locator('.app-icon').first().click(); await p.waitForTimeout(300);
+    const g = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), z = s => +getComputedStyle(document.querySelector(s)).zIndex; return [r('.win').top - r('#topbar').bottom, r('#taskbar').top - r('.win').bottom, r('.win').left, innerWidth - r('.win').right, z('#taskbar') - z('.win')]; });
+    if (g.slice(0, 4).some(x => Math.abs(x) > 1) || g[4] <= 0) bad.push('PC 꽉 찬 창 ' + g); await p.close(); }
   /* 앱 46개: 과목 색이 apps.js의 묶음과 같은지, 첫 메뉴에 표지가 있고 하위 메뉴에는 뒤로 단추가 꼭 하나인지 */
   const p0 = await b.newPage(); await p0.goto(U); const room = await p0.evaluate(() => KIDLAB_APPS.map(a => { const g = KIDLAB_GROUPS.find(g => g.cats.includes(a.cat)); return [a.id, g.key, g.bg]; })); await p0.close();
   await Promise.all([0, 1, 2, 3].map(async () => { const p = await b.newPage({ viewport: { width: 412, height: 839 } });

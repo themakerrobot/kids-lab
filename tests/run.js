@@ -469,7 +469,7 @@ const LEGACY = [
   ['I01', 'inter.js', [], o => { const m = (o.match(/칠교 .*/) || [''])[0]; const n = (m.match(/\d+:\d조각 완성/g) || []).length; return n === 22 && !/미완성|no slot|grab-fail/.test(m) && /오류 없음/.test(o); }, o => { const m = (o.match(/칠교 .*/) || [''])[0]; return '완성 ' + (m.match(/\d+:\d조각 완성/g) || []).length + '/22 ' + (m.match(/\d+:[^|]*(미완성|no slot|grab-fail)[^|]*/g) || []).join(' '); }],
   ['I02', 'tantouch.js', [], o => (o.match(/완성했어요! scroll=0/g) || []).length === 2, o => o.trim()],
   ['I03', 'inter.js', [], o => /조합 (\S+=ok ){11}\S+=ok/.test(o) && /한글 낱말 8개 → 분당/.test(o) && /자리 연습 → 분당/.test(o) && /영어 낱말 → 분당/.test(o), o => (o.match(/조합.*\n.*\n.*\n.*/) || [''])[0]],
-  ['I04', 'inter.js', [], o => /AI 날 수 있을까 시험 6문제/.test(o) && /AI 과일일까 시험 6문제/.test(o) && /편향 실험 {2}\| ❌ 틀 \| ❌ 틀 \| {2}\| ⭕ 맞 \| ⭕ 맞/.test(o), o => (o.match(/AI.*\n.*\n편향.*/) || [''])[0]],
+  ['I04', 'inter.js', [], o => /AI 배우기 틀린 이름표 막음 > 바르게 > 거꾸로 > 끝/.test(o) && /AI 날 수 있을까 시험 6문제/.test(o) && /AI 과일일까 시험 6문제/.test(o) && /편향 실험 {2}\| ❌ 틀 \| ❌ 틀 \| {2}\| ⭕ 맞 \| ⭕ 맞/.test(o), o => (o.match(/AI.*\n.*\n편향.*/) || [''])[0]],
   ['I05', 'inter.js', [], o => /저금통 \d+일 → 🎉 \d+일 만에 .* 샀어요!/.test(o), o => (o.match(/저금통.*/) || [''])[0]],
   ['I07', 'inter.js', [], o => /문장 만들기 → 한 번에 맞힌 문장 6 \/ 6/.test(o), o => (o.match(/문장 만들기.*/) || [''])[0]],
   ['I10', 'passage.js', [OUT], o => !/오류 (?!없음)/.test(o.replace(/오류 없음/g, '')), o => o.split('\n').slice(0, 4).join(' ')],

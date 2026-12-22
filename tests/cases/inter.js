@@ -65,16 +65,22 @@ const U = 'http://127.0.0.1:8765/apps/';
   // 3. AI 가르치기: 바르게 가르치고 시험 끝까지
   for (const task of ['날 수 있을까', '과일일까']) {
     await menu('aiteach', task);
-    const truth = await p.evaluate(() => 0);
+    await p.locator('.acts .go').click();
     for (let i = 0; i < 6; i++) { await p.locator('.basket').first().click(); await p.waitForTimeout(60); }
+    if (await p.locator('.bubble').count()) await p.locator('.acts .go').click();
     let steps = 0;
     for (let i = 0; i < 8; i++) {
-      if (!(await p.locator('.judge button').count())) break;
-      await p.locator('.judge button').first().click(); await p.waitForTimeout(80);
+      if (!(await p.locator('.judge').count())) break;
+      await p.locator('.judge').first().click(); await p.waitForTimeout(80);
       await p.locator('.big-btn').click(); await p.waitForTimeout(80); steps++;
     }
-    out.push('AI ' + task + ' 시험 ' + steps + '문제 → ' + (await p.locator('.bubble').first().textContent()).slice(0, 30));
+    out.push('AI ' + task + ' 시험 ' + steps + '문제 → ' + (await p.locator('.how-say').textContent()).slice(0, 30));
   }
+  /* AI는 어떻게 배울까?: 다섯 장면을 끝까지. 로보의 대답이 가르친 대로 바뀌는지 */
+  await menu('aiteach', 'AI는 어떻게'); const how = [], act = async t => { await p.locator('.acts button', { hasText: t }).click(); await p.waitForTimeout(60); }, bub = () => p.locator('.bubble').innerText();
+  await act('날 수 있어?'); await act('가르쳐 줄게'); await act('못 날아요'); how.push((await p.locator('.card .n').innerText()) === '참새' ? '틀린 이름표 막음' : '틀린 이름표 통과'); await act('날 수 있어요'); await act('못 날아요'); await act('처음 보는'); await act('참새'); how.push(/날 수 있어요/.test(await bub()) ? '바르게' : 'X');
+  await act('거꾸로'); await act('바꿔'); await act('독수리'); how.push(/못 날아요/.test(await bub()) ? '거꾸로' : 'X'); await act('바르게'); await act('틀렸어'); how.push(await p.evaluate(() => KidLab.data().days[KidLab.todayKey()].events.aiteach.learn) >= 1 ? '끝' : 'X');
+  out.push('AI 배우기 ' + how.join(' > '));
   await menu('aiteach', '로보의 실수');
   const bias = [];
   for (let i = 0; i < 6; i++) { const t = await p.locator('.note').allTextContents(); bias.push(t.map(x => x.slice(0, 3)).join('')); const nb = p.locator('.big-btn'); if (await nb.count()) { await nb.click(); await p.waitForTimeout(80); } }

@@ -5,32 +5,37 @@
 <title>AI 가르치기</title>
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
-  .lab { max-width: 680px; margin: 0 auto; text-align: center; }
-  .step { font-size: 17px; font-weight: 900; color: var(--g-dark); margin-bottom: 6px; }
-  .card { display: inline-block; background: #fff; border-radius: 24px; padding: 12px 26px; box-shadow: 0 5px 0 var(--kl-edge); margin: 4px 0 10px; }
-  .card .e { font-size: 84px; line-height: 1.1; }
-  .card .n { font-size: 22px; font-weight: 900; }
-  .baskets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .basket { border-radius: 20px; padding: 14px 8px; font-size: 20px; font-weight: 900; box-shadow: 0 5px 0 var(--kl-edge); min-height: 72px; }
-  .basket.a { background: #d0f4de; } .basket.b { background: #ffe4d6; }
-  .mem { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .mem div { background: rgba(255,255,255,.7); border-radius: 16px; padding: 8px; min-height: 52px; font-size: 28px; line-height: 1.3; word-break: break-all; }
-  .mem small { display: block; font-size: 13px; font-weight: 900; color: #555; }
-  .robot { display: flex; align-items: flex-start; gap: 10px; justify-content: center; margin: 6px 0 10px; }
-  .robot .r { font-size: 58px; line-height: 1; }
-  .bubble { background: #fff; border-radius: 18px; padding: 10px 14px; font-size: 19px; font-weight: 900; text-align: left; box-shadow: 0 3px 10px var(--kl-edge); max-width: 460px; line-height: 1.45; word-break: keep-all; }
-  .bubble b { color: #c0395f; }
-  .judge { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .judge button { border-radius: 20px; padding: 14px; font-size: 21px; font-weight: 900; background: #fff; box-shadow: 0 5px 0 var(--kl-edge); min-height: 64px; }
-  .truth { font-size: 18px; font-weight: 900; margin-top: 10px; min-height: 26px; word-break: keep-all; }
-  .note { background: #e9f3ff; color: #1d4f7a; border-radius: 16px; padding: 12px 14px; font-size: 18px; font-weight: 800; text-align: left; line-height: 1.5; margin-top: 12px; word-break: keep-all; }
-  .big-btn { margin-top: 12px; }
-  .intro { max-width: 640px; margin: 0 auto; display: grid; gap: 10px; }
-  .intro div { background: #fff; border-radius: 18px; padding: 14px 16px; font-size: 19px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); text-align: left; line-height: 1.5; word-break: keep-all; }
+  /* 모든 화면이 같은 판: 위에 할 일 한 줄, 가운데 그림과 로보, 아래에 누를 단추 */
+  .how-say { font-family: var(--kl-title); font-size: 34px; line-height: 1.3; text-align: center; word-break: keep-all; }
+  .how-row { display: flex; gap: 14px; justify-content: center; align-items: stretch; margin: 16px 0; }
+  .card { position: relative; background: #fff; border-radius: 22px; padding: 12px 20px; min-width: 150px; text-align: center; box-shadow: inset 0 0 0 3px var(--g-tint); }
+  .card .e { font-size: 88px; line-height: 1.15; } .card .n { font-family: var(--kl-title); font-size: 26px; line-height: 1.2; }
+  .how-row .card:only-child .e { font-size: 116px; }
+  .card.like { box-shadow: 0 0 0 6px #f2b33d; }
+  .tagl { display: inline-block; margin-top: 6px; border-radius: 12px; padding: 2px 10px; font-size: 16px; font-weight: 800; background: #d0f4de; } .tagl.b { background: #ffe0d0; }
+  .stamp { position: absolute; right: -16px; top: -16px; font-size: 58px; line-height: 1; animation: pop .4s; }
+  .robot { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 4px 0 10px; }
+  .robot .r { font-size: 64px; line-height: 1; flex: none; }
+  .bubble { background: var(--g-tint); border-radius: 20px; padding: 12px 18px; font-size: 20px; font-weight: 700; text-align: left; max-width: 480px; line-height: 1.45; word-break: keep-all; }
+  .bubble b { color: var(--g-dark); } .bubble .big { display: block; font-family: var(--kl-title); font-size: 28px; line-height: 1.25; }
+  .note { background: var(--g-tint); border-radius: 16px; padding: 12px 16px; font-size: 18px; font-weight: 700; text-align: left; line-height: 1.5; margin: 8px auto; max-width: 640px; word-break: keep-all; }
+  .acts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; }
+  .acts button { background: var(--kl-face); border-radius: 20px; min-height: 92px; padding: 10px; font-family: var(--kl-title); font-size: 26px; line-height: 1.2; word-break: keep-all; box-shadow: 0 6px 0 rgba(0,0,0,.24); }
+  .acts button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.24); } .acts button.go { background: var(--db-accent-bg); }
+  .acts .basket.a { background: #d0f4de; } .acts .basket.b { background: #ffe0d0; }
+  .acts .in { display: block; min-height: 40px; margin-top: 6px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.65); font-size: 26px; line-height: 34px; }
+  .bask { flex: 1; max-width: 260px; border-radius: 20px; padding: 10px; text-align: center; background: #d0f4de; font-family: var(--kl-title); font-size: 20px; } .bask.b { background: #ffe0d0; } .bask .in { display: block; font-size: 40px; line-height: 1.3; }
+  .marks { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin: 14px 0; } .marks span { font-size: 40px; line-height: 1.1; text-align: center; } .marks small { display: block; font-size: 24px; }
   @media (max-width: 760px) {
-    .card .e { font-size: 64px; } .card .n { font-size: 19px; } .basket { font-size: 17px; } .bubble { font-size: 16px; }
-    .robot .r { font-size: 46px; } .judge button { font-size: 18px; } .mem div { font-size: 22px; } .note, .intro div { font-size: 16px; }
+    .how-say { font-size: 25px; } .how-row { gap: 10px; margin: 12px 0; } .card { min-width: 0; flex: 1; max-width: 176px; padding: 8px 6px; } .card .e { font-size: 60px; } .card .n { font-size: 21px; } .tagl { font-size: 14px; padding: 2px 7px; }
+    .how-row .card:only-child { max-width: 220px; } .how-row .card:only-child .e { font-size: 92px; }
+    .robot { gap: 8px; } .robot .r { font-size: 48px; } .bubble { font-size: 17px; padding: 10px 13px; } .bubble .big { font-size: 23px; } .note { font-size: 16px; }
+    .acts { gap: 10px; } .acts button { font-size: 21px; min-height: 84px; } .bask { font-size: 16px; } .bask .in { font-size: 30px; } .marks { gap: 8px; } .marks span { font-size: 32px; }
   }
+  @media (min-width: 761px) and (max-height: 800px) { .how-say { font-size: 28px; } .how-row { margin: 8px 0; } .card { padding: 6px 16px; } .card .e, .how-row .card:only-child .e { font-size: 72px; } .card .n { font-size: 22px; } .robot { margin: 2px 0 6px; } .robot .r { font-size: 50px; } .bubble { font-size: 17px; padding: 8px 14px; } .bubble .big { font-size: 23px; } .note { font-size: 16px; padding: 8px 14px; margin: 4px auto; } .marks { margin: 6px 0; } .acts button { min-height: 76px; } }
+  @media (max-width: 760px) and (max-height: 640px) { .how-row .card:only-child .e { font-size: 46px; } .robot { margin: 2px 0 4px; } .note { margin: 3px auto; } .marks { margin: 4px 0; gap: 4px; } .marks span { font-size: 25px; } .marks small { font-size: 17px; } .how-say { font-size: 21px; } .how-row { margin: 6px 0; } .card .e { font-size: 42px; } .card .n { font-size: 17px; } .robot .r { font-size: 38px; } .bubble { font-size: 15px; padding: 7px 10px; } .bubble .big { font-size: 19px; } .acts button { min-height: 62px; font-size: 19px; padding: 6px; } .acts .in { font-size: 19px; line-height: 24px; min-height: 28px; margin-top: 3px; } .stamp { font-size: 40px; right: -8px; top: -8px; } .note { font-size: 14px; padding: 7px 10px; } }
+  /* 누운 폰: 그림과 로보를 옆으로 나란히 */
+  @media (max-height: 500px) { .kl-ask { flex-flow: row wrap; align-content: center; align-items: center; gap: 2px 14px; } .how-say, .note { flex: 1 0 100%; } .how-row .card:only-child .e { font-size: 34px; } .marks { margin: 0; } .how-say { font-size: 18px; } .how-row { margin: 3px 0; } .card { max-width: 150px; padding: 3px 8px; } .card .e { font-size: 28px; } .card .n { font-size: 14px; } .tagl { margin-top: 0; font-size: 12px; } .robot { margin: 2px 0; } .robot .r { font-size: 28px; } .bubble { font-size: 14px; padding: 5px 10px; } .bubble .big { font-size: 17px; } .acts button { min-height: 50px; font-size: 17px; padding: 4px; } .acts .in { font-size: 16px; line-height: 20px; min-height: 22px; margin-top: 2px; } .stamp { font-size: 30px; } .note { font-size: 13px; padding: 5px 10px; margin: 3px auto; } .bask .in { font-size: 22px; } }
 </style>
 </head>
 <body data-app="aiteach">
@@ -47,7 +52,7 @@
      특징 값은 사람이 보기에도 분명한 것만 쓴다. y는 실제 정답(0 또는 1). */
   var TASKS = {
     fly: {
-      title: '날 수 있을까?', icon: '🕊️', labels: ['🕊️ 날 수 있어요', '🚶 못 날아요'],
+      title: '날 수 있을까?', icon: '🕊️', ends: [' 날 수 있어요', ' 못 날아요'], labels: ['🕊️ 날 수 있어요', '🚶 못 날아요'],
       feat: ['날개', '깃털', '다리 수', '물에서 삶', '털'], w: [2, 1, 1, 1, 1],
       items: [
         ['🐦', '참새', [1, 1, .25, 0, 0], 0], ['🦅', '독수리', [1, 1, .25, 0, 0], 0], ['🦆', '오리', [1, 1, .25, 1, 0], 0], ['🦉', '부엉이', [1, 1, .25, 0, 0], 0],
@@ -56,10 +61,10 @@
         ['🐟', '물고기', [0, 0, 0, 1, 0], 1], ['🐍', '뱀', [0, 0, 0, 0, 0], 1], ['🐜', '개미', [0, 0, .75, 0, 0], 1], ['🐰', '토끼', [0, 0, .5, 0, 1], 1],
         ['🐸', '개구리', [0, 0, .5, 1, 0], 1]
       ],
-      tricky: ['🐧', '펭귄', [1, 1, .25, 1, 0], 1, '펭귄은 날개와 깃털이 있지만 날지 못해요. 오리와 너무 닮아서 로보가 헷갈렸어요. 이렇게 AI도 틀릴 수 있어요. 펭귄을 가르쳐 주면 다음엔 맞힐 수 있어요.']
+      tricky: ['🐧', '펭귄', [1, 1, .25, 1, 0], 1, '펭귄은 날개가 있지만 날지 못해요. 새와 닮아서 로보가 헷갈렸어요. AI도 이렇게 틀릴 수 있어요.']
     },
     fruit: {
-      title: '과일일까 채소일까?', icon: '🍎', labels: ['🍎 과일', '🥕 채소'],
+      title: '과일일까 채소일까?', icon: '🍎', ends: [' 과일이에요', ' 채소예요'], labels: ['🍎 과일', '🥕 채소'],
       feat: ['단맛', '나무·덩굴 열매', '땅속에서 자람', '초록색', '잎을 먹음'], w: [1, 1, 1, 1, 1],
       items: [
         ['🍎', '사과', [1, 1, 0, 0, 0], 0], ['🍌', '바나나', [1, 1, 0, 0, 0], 0], ['🍇', '포도', [1, 1, 0, 0, 0], 0], ['🍊', '귤', [1, 1, 0, 0, 0], 0],
@@ -92,19 +97,53 @@
     main.appendChild(el('div', { class: 'kl-hint', text: '내가 가르친 대로 배우는 로봇 친구 로보예요' }));
   }
 
-  function intro() {
+  /* 화면 하나에 할 일 하나. o: { at, total 진행 / title 할 일 / body 그림들 / acts 아래 단추 [글 또는 요소, 할 일, 강조, 클래스] / say 읽어 줄 말 } */
+  function board(o) {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
-    var box = el('div', { class: 'intro' });
-    [['🤖', 'AI는 사람이 보여 준 예를 보고 배워요.'], ['🧺', '"이건 날 수 있어", "이건 못 날아" 하고 이름표를 붙여 보여 주면 돼요.'],
-     ['🔎', '처음 보는 것이 오면, 배운 것 중에 가장 닮은 것을 찾아서 따라 대답해요.'], ['❗', '그래서 잘못 가르치면 틀리게 배워요. 한쪽만 보여 줘도 틀려요.'],
-     ['🙋', 'AI가 한 말은 사람이 한 번 더 확인해요.']].forEach(function (t) {
-      var d = el('div', { html: '<span style="font-size:30px;margin-right:8px">' + t[0] + '</span>' + K.esc(t[1]) });
-      d.addEventListener('click', function () { K.speak(t[1]); });
-      box.appendChild(d);
-    });
-    main.appendChild(box);
-    K.speak('AI는 사람이 보여 준 예를 보고 배워요.');
-    K.event('learn');
+    var dots = el('div', { class: 'kl-dots' }); for (var i = 0; i < o.total; i++) dots.appendChild(el('i', { class: i < o.at ? 'ok' : i === o.at ? 'now' : '' }));
+    main.appendChild(el('div', {}, [el('div', { class: 'kl-quiztop' }, [dots]), el('div', { class: 'kl-stage quiz' }, [
+      el('div', { class: 'kl-ask' }, [el('div', { class: 'how-say', text: o.title })].concat(o.body)),
+      el('div', { class: 'acts' }, o.acts.map(function (a) { return el('button', { class: (a[2] ? 'go ' : '') + (a[3] || ''), html: a[0], onclick: function () { K.sfx.click(); a[1](); } }); }))
+    ])]));
+    scrollTo(0, 0); K.speak(o.say || o.title);
+  }
+  function robo(html) { return el('div', { class: 'robot' }, [el('div', { class: 'r', text: '🤖' }), el('div', { class: 'bubble', html: html })]); }
+  function card(x, tag, k, like, stamp) { return el('div', { class: 'card' + (like ? ' like' : '') }, [el('div', { class: 'e', text: x.e }), el('div', { class: 'n', text: x.n }), tag ? el('span', { class: 'tagl ' + (k ? 'b' : 'a'), text: tag }) : null, stamp ? el('div', { class: 'stamp', text: stamp }) : null]); }
+
+  /* 읽기만 하는 설명 대신, 다섯 장면을 직접 해 본다. 로보의 대답은 아래 놀이와 같은 guess()로 낸다 */
+  function intro() {
+    var T = TASKS.fly, L = T.labels, by = {}; T.items.concat([T.tricky]).forEach(function (r) { by[r[1]] = item(r); });
+    var bird = by['참새'], dog = by['강아지'], eagle = by['독수리'], peng = by['펭귄'], mem = [], TOTAL = 5;
+    function learn(x, k) { mem.push({ e: x.e, n: x.n, f: x.f, label: k }); }
+    function plain(k) { return L[k].replace(/^\S+\s/, ''); }
+    function pic(x, k, like) { return card(x, k == null ? null : L[k], k, like); }
+    function scene(n, title, bubble, cards, acts, say) { board({ at: n - 1, total: TOTAL, title: title, body: [el('div', { class: 'how-row' }, cards), robo(bubble)], acts: acts, say: say }); }
+    function answer(x) { var g = guess(mem, x, T.w); g.text = g.like.e + ' <b>' + g.like.n + '</b>' + jo(g.like.n, '이/가') + ' 가장 닮았어요.<br>그러니까 <b>' + L[g.label] + '</b>'; g.say = g.like.n + jo(g.like.n, '이/가') + ' 가장 닮았어요. 그러니까 ' + plain(g.label); return g; }
+    function memCards(g) { return mem.map(function (m) { return pic(m, m.label, g && g.like.n === m.n); }); }
+
+    /* 1. 배운 것이 없으면 아무것도 모른다 */
+    function s1() { scene(1, '로보에게 물어봐요', '안녕! 나는 로보예요.', [pic(bird)], [['❓ 이거 날 수 있어?', s1b, 1]], '로보에게 물어봐요. 참새는 날 수 있을까?'); }
+    function s1b() { scene(1, 'AI는 배운 게 없으면 몰라요', '음… 몰라요. 아무도 안 가르쳐 줬어요. <b>가르쳐 주세요!</b>', [pic(bird)], [['🧺 가르쳐 줄게 ▶', function () { s2(bird); }, 1]], '몰라요. 아무도 안 가르쳐 줬어요. 가르쳐 주세요!'); }
+    /* 2. 이름표를 붙여 가르친다 */
+    function s2(x) {
+      var put = function (k) { return function () { if (k !== x.y) { K.nope('다시 골라요', x.n + jo(x.n, '은/는') + ' 어느 쪽일까요?'); return; } K.sfx.correct(); learn(x, k); if (x === bird) s2(dog); else s2b(); }; };
+      scene(2, '이름표를 붙여 가르쳐요', '<b>' + x.n + '</b>' + jo(x.n, '은/는') + ' 어느 쪽이에요?', [pic(x)], [[L[0], put(0)], [L[1], put(1)]], x.n + jo(x.n, '은/는') + ' 어느 쪽인지 이름표를 붙여 주세요');
+    }
+    function s2b() { scene(2, 'AI는 보여 준 예로 배워요', '두 개를 배웠어요! 이제 <b>처음 보는 것</b>도 맞혀 볼게요.', memCards(), [['🦅 처음 보는 것 보여 주기 ▶', s3, 1]], '두 개를 배웠어요! 이제 처음 보는 것도 맞혀 볼게요'); }
+    /* 3. 가장 닮은 것을 찾아 대답한다: 아이가 먼저 짐작한다 */
+    function s3() { scene(3, '로보는 뭐라고 할까요?', '독수리는 처음 봐요. 배운 것 중에 <b>가장 닮은 것</b>을 찾아볼게요.', [pic(eagle)], [['🐦 참새를 닮았어', function () { s3b('참새'); }], ['🐶 강아지를 닮았어', function () { s3b('강아지'); }]], '독수리는 처음 봐요. 배운 것 중에 누구를 닮았을까요?'); }
+    function s3b(pick) { var g = answer(eagle), hit = pick === g.like.n; if (hit) { K.sfx.correct(); K.addStar(1); } scene(3, (hit ? '딱 맞혔어요! ' : '') + '가장 닮은 것을 따라 대답해요', g.text, memCards(g), [['🙃 거꾸로 가르치면? ▶', s4, 1]], g.say); }
+    /* 4. 거꾸로 가르치면 거꾸로 배운다 */
+    function s4() { mem = []; scene(4, '이번엔 거꾸로 가르쳐 봐요', '이름표를 <b>바꿔 붙이면</b> 나는 어떻게 될까요?', [pic(bird, 0), pic(dog, 1)], [['🔀 이름표 바꿔 붙이기', function () { K.sfx.pop(); learn(bird, 1); learn(dog, 0); s4b(); }, 1]], '이번엔 거꾸로 가르쳐 봐요. 이름표를 바꿔 붙이면 어떻게 될까요?'); }
+    function s4b() { scene(4, '이름표가 바뀌었어요', '참새는 못 날고, 강아지는 난다고요? 알겠어요!', memCards(), [['🦅 독수리는? 물어보기', s4c, 1]], '참새는 못 날고, 강아지는 난다고요? 알겠어요!'); }
+    function s4c() { var g = answer(eagle); scene(4, '잘못 가르치면 틀리게 배워요', g.text, [pic(eagle)].concat(memCards(g)), [['🔧 바르게 다시 가르치기 ▶', function () { mem = []; learn(bird, 0); learn(dog, 1); s5(); }, 1]], g.say + '. 잘못 가르치면 틀리게 배워요'); }
+    /* 5. AI의 말은 사람이 확인한다 */
+    function s5() { var g = answer(peng); scene(5, '로보 말이 맞을까요?', g.text, [pic(peng)], [['⭕ 맞았어', function () { K.nope('다시 생각해 봐요', '펭귄은 하늘을 날 수 있을까요?'); }], ['❌ 틀렸어', function () { K.sfx.correct(); K.addStar(1); end(); }]], '펭귄은 ' + g.say + '. 로보 말이 맞을까요?'); }
+    function end() {
+      K.event('learn'); K.sfx.win(); K.confetti();
+      scene(6, 'AI가 한 말은 사람이 확인해요', '고마워요! 펭귄은 날개가 있어도 못 나는군요. <b>더 많이 가르쳐 주세요!</b>', [pic(peng, 1)], [['🏠 처음으로', home], ['🧺 로보 가르치러 가기 ▶', function () { lab('fly'); }, 1]], '잘 찾았어요! 펭귄은 날개가 있어도 못 날아요. AI가 한 말은 사람이 확인해요');
+    }
+    s1();
   }
 
   /* ---------- 가르치기 → 시험 ---------- */
@@ -114,77 +153,56 @@
     var train = K.shuffle(A.slice(0, 3).concat(B.slice(0, 3)));
     var test = K.shuffle(A.slice(3, 6).concat(B.slice(3, 5)));
     if (T.tricky) test.push(item(T.tricky)); else test.push(A[6] || B[5]);
-    var mem = [], wrongTeach = 0, ti = 0, robotRight = 0, kidRight = 0, trickyHit = null;
+    var mem = [], wrongTeach = 0, ti = 0, marks = [], kidRight = 0, trickyHit = null, TOTAL = train.length + test.length;
+    function tell(x, k) { return x.n + jo(x.n, '은/는') + T.ends[k]; }
 
-    function frame(stepText) {
-      main.innerHTML = ''; main.appendChild(K.backButton(home));
-      var box = el('div', { class: 'lab' });
-      box.appendChild(el('div', { class: 'kl-prompt', text: T.icon + ' ' + T.title, style: 'font-size:22px;margin-bottom:4px' }));
-      box.appendChild(el('div', { class: 'step', text: stepText }));
-      main.appendChild(box);
-      return box;
+    function start() {
+      board({ at: 0, total: TOTAL, title: '로보의 선생님이 되어 주세요', body: [robo('<span class="big">나는 아직 아무것도 몰라요!</span>' + T.icon + ' ' + T.title + ' 가르쳐 주세요, 선생님')],
+        acts: [['🧺 가르치기 시작 ▶', teach, 1]], say: '로보는 아직 아무것도 몰라요. 로보의 선생님이 되어 주세요' });
     }
-    function memView() {
-      return el('div', { class: 'mem' }, [0, 1].map(function (k) {
-        return el('div', { html: '<small>' + K.esc(T.labels[k]) + '</small>' + mem.filter(function (m) { return m.label === k; }).map(function (m) { return m.e; }).join(' ') });
-      }));
-    }
+    /* 1. 바구니에 넣어 가르친다. 넣은 것이 바구니에 쌓여 보인다 */
     function teach() {
-      if (ti >= train.length) { ti = 0; return testStep(); }
-      var x = train[ti], box = frame('1단계 · 가르치기 ' + (ti + 1) + ' / ' + train.length);
-      box.appendChild(el('div', { class: 'robot' }, [el('div', { class: 'r', text: '🤖' }), el('div', { class: 'bubble', text: '이건 어느 쪽이에요? 알려 주세요!' })]));
-      box.appendChild(el('div', { class: 'card', html: '<div class="e">' + x.e + '</div><div class="n">' + x.n + '</div>' }));
-      box.appendChild(el('div', { class: 'baskets' }, [0, 1].map(function (k) {
-        return el('button', { class: 'basket ' + (k ? 'b' : 'a'), text: T.labels[k], onclick: function () {
-          mem.push({ e: x.e, n: x.n, f: x.f, label: k });
-          if (k !== x.y) wrongTeach++;
-          K.sfx.pop(); ti++; teach();
-        } });
-      })));
-      box.appendChild(memView());
-      K.speak(x.n + '. 어느 쪽인지 로보에게 알려 주세요.');
+      if (ti >= train.length) { ti = 0; return ready(); }
+      var x = train[ti];
+      board({ at: ti, total: TOTAL, title: x.n + jo(x.n, '을/를') + ' 어느 바구니에 넣을까요?', body: [el('div', { class: 'how-row' }, [card(x)])],
+        acts: [0, 1].map(function (k) {
+          return [K.esc(T.labels[k]) + '<span class="in">' + mem.filter(function (m) { return m.label === k; }).map(function (m) { return m.e; }).join('') + '</span>', function () {
+            mem.push({ e: x.e, n: x.n, f: x.f, label: k }); if (k !== x.y) wrongTeach++; K.sfx.pop(); ti++; teach();
+          }, 0, 'basket ' + (k ? 'b' : 'a')];
+        }) });
     }
+    function ready() {
+      board({ at: train.length, total: TOTAL, title: '이제 로보가 혼자 맞혀 볼게요', body: [robo('<span class="big">다 배웠어요!</span>내 말이 맞으면 ⭕, 틀리면 ❌를 눌러 주세요, 선생님')],
+        acts: [['✏️ 로보 채점하기 ▶', testStep, 1]], say: '이제 로보가 혼자 맞혀 볼게요. 로보 말이 맞으면 동그라미, 틀리면 엑스를 눌러 주세요' });
+    }
+    /* 2. 로보의 말을 채점한다. 답을 먼저 크게, 까닭은 그 아래 작게 */
     function testStep() {
       if (ti >= test.length) return finish();
-      var x = test[ti], g = guess(mem, x, T.w), box = frame('2단계 · 로보 시험 ' + (ti + 1) + ' / ' + test.length);
-      var say = '음… 배운 것 중에 ' + g.like.n + jo(g.like.n, '이/가') + ' 가장 닮았어요. 그러니까 ' + T.labels[g.label].replace(/^\S+\s/, '') + '!';
-      box.appendChild(el('div', { class: 'card', html: '<div class="e">' + x.e + '</div><div class="n">' + x.n + '</div>' }));
-      box.appendChild(el('div', { class: 'robot' }, [el('div', { class: 'r', text: '🤖' }), el('div', { class: 'bubble', html: '음… 배운 것 중에 ' + g.like.e + ' <b>' + g.like.n + '</b>' + jo(g.like.n, '이/가') + ' 가장 닮았어요.<br>그러니까 <b>' + K.esc(T.labels[g.label]) + '</b>' })]));
-      var truth = el('div', { class: 'truth' });
-      var judge = el('div', { class: 'judge' });
-      var ok = g.label === x.y;
-      [['⭕ 로보가 맞았어', true], ['❌ 로보가 틀렸어', false]].forEach(function (o) {
-        judge.appendChild(el('button', { text: o[0], onclick: function () {
-          if (judge.dataset.done) return; judge.dataset.done = '1';
-          if (ok) robotRight++;
-          if (o[1] === ok) { kidRight++; K.sfx.correct(); K.addStar(1); K.event('correct'); }
-          else K.nope('다시 생각해 봐요', '');
-          truth.innerHTML = (o[1] === ok ? '👍 잘 봤어요! ' : '🤔 ') + x.e + ' ' + x.n + jo(x.n, '은/는') + ' <b>' + K.esc(T.labels[x.y]) + '</b>' + (ok ? ' — 로보가 맞았어요.' : ' — 로보가 틀렸어요.');
-          if (x.why && !ok) { trickyHit = x.why; truth.appendChild(el('div', { class: 'note', text: '💡 ' + x.why })); }
-          K.speak(x.n + jo(x.n, '은/는') + ' ' + T.labels[x.y].replace(/^\S+\s/, '') + (x.why && !ok ? '. ' + x.why : ''));
-          box.appendChild(el('button', { class: 'kl-btn primary big-btn', text: ti + 1 < test.length ? '다음 ▶' : '결과 보기 ▶', onclick: function () { K.sfx.click(); ti++; testStep(); } }));
-        } }));
-      });
-      box.appendChild(judge); box.appendChild(truth);
-      K.speak(x.n + '. ' + say + ' 로보가 맞았을까요?');
+      var x = test[ti], g = guess(mem, x, T.w), ok = g.label === x.y, at = train.length + ti;
+      var words = '<span class="big">' + K.esc(tell(x, g.label)) + '!</span>' + g.like.e + ' ' + g.like.n + jo(g.like.n, '을/를') + ' 닮았거든요';
+      function judge(yes) {
+        var right = yes === ok; marks.push([x, ok]);
+        if (right) { kidRight++; K.sfx.correct(); K.addStar(1); K.event('correct'); } else K.nope('다시 봐요', '');
+        var hit = x.why && !ok; if (hit) trickyHit = x.why;
+        board({ at: at, total: TOTAL, title: (right ? '👍 ' : '') + tell(x, x.y) + '. 로보가 ' + (ok ? '맞았어요!' : '틀렸어요!'), body: [el('div', { class: 'how-row' }, [card(x, T.labels[x.y], x.y, false, ok ? '⭕' : '❌')]), hit ? el('div', { class: 'note', text: '💡 ' + x.why }) : robo(words)],
+          acts: [[ti + 1 < test.length ? '다음 ▶' : '결과 보기 ▶', function () { ti++; testStep(); }, 1, 'big-btn']], say: tell(x, x.y) + '. 로보가 ' + (ok ? '맞았어요' : '틀렸어요') + (hit ? '. ' + x.why : '') });
+      }
+      board({ at: at, total: TOTAL, title: '로보 말이 맞나요?', body: [el('div', { class: 'how-row' }, [card(x)]), robo(words)],
+        acts: [['⭕ 맞아요', function () { judge(true); }, 0, 'judge'], ['❌ 틀려요', function () { judge(false); }, 0, 'judge']], say: '로보가 말했어요. ' + tell(x, g.label) + '. 맞나요?' });
     }
     function finish() {
-      var box = frame('결과');
-      box.appendChild(el('div', { class: 'robot' }, [el('div', { class: 'r', text: '🤖' }), el('div', { class: 'bubble', html: '나는 <b>' + test.length + '개 중 ' + robotRight + '개</b>를 맞혔어요!<br>' + (kidRight === test.length ? '내가 맞았는지 틀렸는지도 모두 잘 봐 줬어요 👏' : '내 대답을 ' + kidRight + '번 바르게 확인해 줬어요.') })]));
-      var lines = [];
-      if (wrongTeach) lines.push('가르칠 때 이름표를 ' + wrongTeach + '번 반대로 붙였어요. AI는 가르친 대로 배워서, 잘못 가르치면 틀리게 배워요.');
-      else lines.push('이름표를 모두 바르게 붙여 가르쳤어요.');
-      if (trickyHit) lines.push('펭귄처럼 겉모습이 닮아도 다른 것이 있어요. 더 많은 예를 가르쳐 주면 AI가 더 똑똑해져요.');
-      lines.push('AI의 대답은 사람이 한 번 더 확인해요.');
-      box.appendChild(el('div', { class: 'note', html: lines.map(function (l) { return '• ' + K.esc(l); }).join('<br>') }));
-      box.appendChild(el('div', { class: 'kl-row', style: 'margin-top:12px' }, [
-        el('button', { class: 'kl-btn primary', text: '🔁 다시 가르치기', onclick: function () { K.sfx.click(); lab(id); } }),
-        el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: function () { K.sfx.click(); home(); } })
-      ]));
+      var n = marks.filter(function (m) { return m[1]; }).length, lines = [];
+      if (wrongTeach) lines.push('바구니에 ' + wrongTeach + '번 다르게 넣었어요. AI는 가르친 대로 배워서, 잘못 가르치면 틀리게 배워요.');
+      if (trickyHit) lines.push('더 많이 가르쳐 주면 AI가 더 똑똑해져요.');
+      lines.push('AI의 말은 사람이 한 번 더 확인해요.');
       K.event('win'); K.addStar(2); if (kidRight >= test.length - 1) { K.sfx.win(); K.confetti(); }
-      K.speak('로보는 ' + test.length + '개 중 ' + robotRight + '개를 맞혔어요. ' + lines[0]);
+      board({ at: TOTAL, total: TOTAL, title: '로보가 ' + test.length + '개 중 ' + n + '개를 맞혔어요!', body: [
+        el('div', { class: 'marks', html: marks.map(function (m) { return '<span>' + m[0].e + '<small>' + (m[1] ? '⭕' : '❌') + '</small></span>'; }).join('') }),
+        robo('<span class="big">고마워요, 선생님!</span>' + (kidRight === test.length ? '채점도 모두 맞았어요 👏' : '채점을 ' + kidRight + '번 바르게 해 줬어요')),
+        el('div', { class: 'note', html: lines.map(function (l) { return '💡 ' + K.esc(l); }).join('<br>') })],
+        acts: [['🏠 처음으로', home], ['🔁 다시 가르치기', function () { lab(id); }, 1]], say: '로보가 ' + test.length + '개 중 ' + n + '개를 맞혔어요. ' + lines[0] });
     }
-    teach();
+    start();
   }
 
   /* ---------- 한쪽만 가르치면? (빨간 사과만 본 로보) ---------- */
@@ -199,45 +217,30 @@
     var L = ['🍎 사과예요', '🙅 사과가 아니에요'];
     var G = { e: '🍏', n: '초록 사과', f: [0, 1, 0, 0, 1, 1], label: 0 }, R = { e: '🔴', n: '빨간 공', f: [1, 0, 0, 0, 1, 0], label: 1 };
     var steps = [
-      { t: '로보에게 사과는 빨간 사과만 보여 줬어요.', mem: M.slice(), test: null },
-      { t: '초록 사과를 보여 주면?', mem: M.slice(), test: G },
-      { t: '빨간 공을 보여 주면?', mem: M.slice(), test: R },
-      { t: '이번엔 초록 사과와 빨간 공도 가르쳐 줬어요.', mem: M.concat([G, R]), test: null, add: true },
-      { t: '이제 초록 사과를 보여 주면?', mem: M.concat([G, R]), test: { e: '🍏', n: '다른 초록 사과', f: [0, 1, 0, 0, 1, 1], label: 0 } },
+      { t: '로보에게 사과는 빨간 사과만 보여 줬어요.', mem: M.slice(), test: null, next: '🍏 초록 사과 보여 주기 ▶' },
+      { t: '초록 사과를 보여 주면?', mem: M.slice(), test: G, next: '🔴 빨간 공 보여 주기 ▶' },
+      { t: '빨간 공을 보여 주면?', mem: M.slice(), test: R, next: '🧺 더 가르쳐 주기 ▶' },
+      { t: '이번엔 초록 사과와 빨간 공도 가르쳐 줬어요.', mem: M.concat([G, R]), test: null, next: '🍏 다시 물어보기 ▶' },
+      { t: '이제 초록 사과를 보여 주면?', mem: M.concat([G, R]), test: { e: '🍏', n: '다른 초록 사과', f: [0, 1, 0, 0, 1, 1], label: 0 }, next: '🔴 빨간 공도 물어보기 ▶' },
       { t: '빨간 공은?', mem: M.concat([G, R]), test: { e: '🔴', n: '다른 빨간 공', f: [1, 0, 0, 0, 1, 0], label: 1 } }
     ];
     var si = 0;
     function show() {
       var s = steps[si];
-      main.innerHTML = ''; main.appendChild(K.backButton(home));
-      var box = el('div', { class: 'lab' });
-      box.appendChild(el('div', { class: 'kl-prompt', text: '🔴 로보의 실수', style: 'font-size:22px;margin-bottom:4px' }));
-      box.appendChild(el('div', { class: 'step', text: (si + 1) + ' / ' + steps.length + ' · ' + s.t }));
-      box.appendChild(el('div', { class: 'mem' }, [0, 1].map(function (k) {
-        return el('div', { html: '<small>' + L[k] + '</small>' + s.mem.filter(function (m) { return m.label === k; }).map(function (m) { return m.e; }).join(' ') });
-      })));
-      var say = s.t;
+      var body = [el('div', { class: 'how-row' }, [0, 1].map(function (k) {
+        return el('div', { class: 'bask' + (k ? ' b' : ''), html: L[k] + '<span class="in">' + s.mem.filter(function (m) { return m.label === k; }).map(function (m) { return m.e; }).join('') + '</span>' });
+      }))], say = s.t, last = si === steps.length - 1;
       if (s.test) {
         var g = guess(s.mem, s.test, W), ok = g.label === s.test.label;
-        box.appendChild(el('div', { class: 'card', html: '<div class="e">' + s.test.e + '</div><div class="n">' + s.test.n + '</div>' }));
-        box.appendChild(el('div', { class: 'robot' }, [el('div', { class: 'r', text: '🤖' }), el('div', { class: 'bubble', html: g.like.e + ' <b>' + g.like.n + '</b>' + jo(g.like.n, '이/가') + ' 가장 닮았어요. 그러니까 <b>' + L[g.label] + '</b>' })]));
-        var why = ok ? '맞았어요! 여러 가지를 골고루 배웠더니 제대로 알아봤어요.'
-          : (s.test === G ? '틀렸어요! 로보는 초록색이 브로콜리와 같다는 것만 보고 판단했어요. 초록 사과를 한 번도 본 적이 없거든요.' : '틀렸어요! 로보는 빨간색만 보고 사과라고 생각했어요. 빨간 것은 모두 사과인 줄 알아요.');
-        box.appendChild(el('div', { class: 'note', text: (ok ? '⭕ ' : '❌ ') + why }));
+        body = [el('div', { class: 'how-row' }, [card(s.test, null, 0, false, ok ? '⭕' : '❌')]), robo('<span class="big">' + L[g.label] + '!</span>' + g.like.e + ' ' + g.like.n + jo(g.like.n, '을/를') + ' 닮았거든요')];
+        var why = ok ? (last ? '맞았어요! AI에게는 여러 가지를 골고루 보여 줘야 해요.' : '맞았어요! 골고루 배웠더니 제대로 알아봤어요.')
+          : (s.test === G ? '틀렸어요! 초록 사과를 한 번도 못 봐서 그래요.' : '틀렸어요! 빨간 것은 모두 사과인 줄 알아요.');
+        body.push(el('div', { class: 'note', text: (ok ? '⭕ ' : '❌ ') + why }));
         say += ' 로보는 ' + L[g.label].replace(/^\S+\s/, '') + '라고 했어요. ' + why;
       }
-      if (si === steps.length - 1) {
-        box.appendChild(el('div', { class: 'note', text: '💡 AI에게는 여러 가지를 골고루 보여 줘야 해요. 한쪽만 보여 주면 한쪽으로 치우친 생각을 배워요.' }));
-        box.appendChild(el('div', { class: 'kl-row', style: 'margin-top:12px' }, [
-          el('button', { class: 'kl-btn primary', text: '🔁 처음부터', onclick: function () { K.sfx.click(); bias(); } }),
-          el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: function () { K.sfx.click(); home(); } })
-        ]));
-        K.event('win'); K.addStar(1);
-      } else {
-        box.appendChild(el('button', { class: 'kl-btn primary big-btn', text: '다음 ▶', onclick: function () { K.sfx.click(); si++; show(); } }));
-      }
-      main.appendChild(box);
-      K.speak(say);
+      if (last) { K.event('win'); K.addStar(1); }
+      board({ at: si, total: steps.length, title: s.t, body: body, say: say, acts: last ? [['🏠 처음으로', home], ['🔁 처음부터', bias, 1]]
+        : [[s.next, function () { si++; show(); }, 1, 'big-btn']] });
     }
     show();
   }

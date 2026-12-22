@@ -105,7 +105,7 @@
   .app-icon .nm { font-family: var(--kl-title); font-size: 21px; color: var(--db-text); line-height: 1.12; word-break: keep-all; }
   .app-icon .badge { position: absolute; top: -8px; right: -10px; background: var(--db-text); color: #fff; font-family: var(--kl-title); border-radius: 20px; font-size: 15px; line-height: 1.3; padding: 2px 9px; }
   .app-icon .today { position: absolute; top: -7px; left: -8px; width: 28px; height: 28px; border-radius: 50%; background: #3f7a12; color: #fff; font-size: 16px; display: flex; align-items: center; justify-content: center; }
-  #taskbar { flex: none; min-height: 56px; background: var(--db-accent-bg); display: flex; align-items: center; padding: 4px 10px; gap: 8px; z-index: 60; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  #taskbar { flex: none; min-height: 56px; background: var(--db-accent-bg); display: flex; align-items: center; padding: 4px 10px; gap: 8px; position: relative; z-index: 450; padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
   #homeBtn { width: 48px; height: 46px; border-radius: 14px; background: #fffdf8; font-size: 28px; box-shadow: 0 4px 0 #c98a14; }
   #tasks { display: flex; gap: 8px; flex: 1; overflow-x: auto; }
   .task { background: rgba(255,255,255,.45); color: var(--db-text); font-family: var(--kl-title); font-size: 19px; border-radius: 14px; padding: 8px 14px; display: flex; align-items: center; gap: 8px; border-bottom: 4px solid transparent; white-space: nowrap; }
@@ -114,7 +114,8 @@
   @media (hover: hover) { .task .x:hover { opacity: 1; } }
   /* 창 */
   .win { position: fixed; background: var(--db-card); border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,.25); display: flex; flex-direction: column; overflow: hidden; min-width: 420px; min-height: 320px; z-index: 100; border: 3px solid #fff; }
-  .win.max { left: 8px !important; top: calc(var(--topbar-h, 64px) + 8px) !important; width: calc(100% - 16px) !important; height: calc(100% - var(--topbar-h, 64px) - var(--taskbar-h, 70px) - 16px) !important; border-radius: 14px; }
+  /* 꽉 찬 창: 위 막대와 작업줄 사이를 틈 없이 채운다. 틈이 있으면 뒤 첫 화면의 글자가 잘린 채 비친다 */
+  .win.max { left: 0 !important; top: var(--win-top, var(--topbar-h, 64px)) !important; width: 100% !important; height: var(--win-h, calc(100% - var(--topbar-h, 64px) - var(--taskbar-h, 70px))) !important; border-radius: 0; border-width: 0; box-shadow: none; }
   .win.min { display: none; }
   .win.focus { z-index: 200; border-color: var(--db-accent); }
   .win .bar { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 16px; font-family: var(--kl-title); font-size: 23px; cursor: move; color: var(--db-text); }
@@ -290,7 +291,7 @@
   /* viewport-fit=cover: 노치·시스템 단추 자리를 피한다 (없는 기기에서는 원래 여백 그대로).
      맨 끝에 두어 폭별 규칙의 padding 에 덮이지 않게 한다 */
   #topbar { padding-top: max(4px, env(safe-area-inset-top, 0px)); padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px)); }
-  #taskbar { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px)); }
+  #taskbar { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }   /* 단추 아래 턱(4px)이 화면 끝에 닿지 않게 */
 </style>
 </head>
 <body>
@@ -630,7 +631,8 @@
     K.speak(a.name + '. ' + (a.how || ''));
     if (a.how) K.toast(icon(a) + ' ' + esc(a.how), 3600);
   }
-  function focusWin(id, noFrameFocus) { for (var k in wins) wins[k].el.classList.remove('focus'); if (wins[id]) { wins[id].el.classList.add('focus'); wins[id].el.style.zIndex = ++zTop; if (!noFrameFocus && !TOUCH) { try { wins[id].frame.focus(); } catch (e) { } } } renderTasks(); }
+  function focusWin(id, noFrameFocus) { for (var k in wins) wins[k].el.classList.remove('focus'); if (wins[id]) { wins[id].el.classList.add('focus'); if (zTop > 400) { zTop = 100; Object.keys(wins).sort(function (a, b) { return wins[a].el.style.zIndex - wins[b].el.style.zIndex; }).forEach(function (k) { wins[k].el.style.zIndex = ++zTop; }); }   /* 작업줄(450)보다 늘 아래에 */
+    wins[id].el.style.zIndex = ++zTop; if (!noFrameFocus && !TOUCH) { try { wins[id].frame.focus(); } catch (e) { } } } renderTasks(); }
   function closeWin(id) { if (!wins[id]) return; wins[id].el.remove(); delete wins[id]; renderTasks(); renderTop(); K.sfx.click(); if (window.__kidlabTryReload) setTimeout(window.__kidlabTryReload, 300); }
   function minWin(id) { wins[id].el.classList.add('min'); wins[id].el.classList.remove('focus'); renderTasks(); }
   function toggleMax(id) { wins[id].el.classList.toggle('max'); }

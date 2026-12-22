@@ -22,6 +22,7 @@
   .opt { font-size: 19px; font-weight: 800; text-align: left; line-height: 1.4; word-break: keep-all; }
   .rules { display: grid; gap: 10px; max-width: 640px; margin: 0 auto; }
   .rule { background: #fff; border-radius: 18px; padding: 14px 16px; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); text-align: left; display: flex; gap: 12px; align-items: center; word-break: keep-all; }
+  .rule b { margin-left: auto; flex: none; font-family: var(--kl-title); font-weight: 400; background: #3f7a12; color: #fff; border-radius: 99px; padding: 3px 13px; transform: rotate(-6deg); } .rule.on { background: #e3f7cf; }
   .rule i { font-style: normal; font-size: 34px; }
   .why { margin-top: 8px; font-size: 17px; font-weight: 800; color: #1d4f7a; background: #e9f3ff; border-radius: 12px; padding: 8px 12px; display: inline-block; word-break: keep-all; }
   body[data-app="media"] .kl-choice { min-height: 0; padding: 14px 16px; }
@@ -170,10 +171,17 @@
   function rules() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     main.appendChild(el('div', { class: 'kl-prompt', text: '💡 똑똑한 인터넷 약속', style: 'font-size:24px;margin-bottom:10px' }));
+    var say = el('div', { class: 'kl-hint', text: '하나씩 눌러 약속해요 · ' + RULES.length + '개 남았어요' }); main.appendChild(say);
     var box = el('div', { class: 'rules' });
     RULES.forEach(function (r) {
       var b = el('button', { class: 'rule', html: '<i>' + r[0] + '</i><span>' + K.esc(r[1]) + '</span>' });
-      b.addEventListener('click', function () { K.sfx.pop(); K.speak(r[1]); K.event('learn'); });
+      b.addEventListener('click', function () {
+        K.speak(r[1]); if (b.classList.contains('on')) return;
+        b.classList.add('on'); b.appendChild(el('b', { text: '약속!' })); K.sfx.pop(); K.event('learn');
+        var left = RULES.length - box.querySelectorAll('.on').length;
+        say.textContent = left ? '하나씩 눌러 약속해요 · ' + left + '개 남았어요' : '🎉 모두 약속했어요!';
+        if (!left) { K.addStar(1); K.sfx.win(); K.confetti(); }
+      });
       box.appendChild(b);
     });
     main.appendChild(box);
