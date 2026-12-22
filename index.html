@@ -388,7 +388,7 @@
     document.documentElement.style.setProperty('--taskbar-h', bb.offsetHeight + 'px');
     /* 앱 창은 위 막대 아래부터 작업줄 위까지, 실제 자리를 재서 맞춘다 */
     var top = tb.getBoundingClientRect().bottom, bot = bb.hidden ? vh : bb.getBoundingClientRect().top;
-    if (bot > top) { document.documentElement.style.setProperty('--win-top', Math.round(top) + 'px'); document.documentElement.style.setProperty('--win-h', Math.round(bot - top) + 'px'); }
+    if (bot > top) { document.documentElement.style.setProperty('--win-top', Math.floor(top) + 'px'); document.documentElement.style.setProperty('--win-h', (Math.ceil(bot) - Math.floor(top) + (bb.hidden ? 0 : 1)) + 'px'); }   /* 소수점 때문에 틈이 생겨 바탕화면이 비치지 않게 작업줄 밑으로 1px 겹친다 */
   }
   syncBars();
   window.addEventListener('resize', syncBars);

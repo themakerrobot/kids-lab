@@ -77,10 +77,15 @@ window.RobotStage = function (map) {
           for (var i = 0; i < 2; i++) { var t = now / 900 + x * 2 + y + i * 2.4, cx = wx(x) + Math.sin(t) * 0.16 + (i ? 0.12 : -0.14), cz = wz(y) + (i ? 0.26 : -0.06), q = [-0.17, -0.06, 0.06, 0.17].map(function (d, k) { return P([cx + d, 0, cz + (k % 2 ? 0.035 : -0.035)]); }); g.beginPath(); g.moveTo(q[0][0], q[0][1]); g.bezierCurveTo(q[1][0], q[1][1], q[2][0], q[2][1], q[3][0], q[3][1]); g.stroke(); }
           return;
         }
-        quad([a, 0, n], [b, 0, n], [b, 0, s], [a, 0, s], c === 'F' ? '#8f7a5e' : odd ? '#8fd460' : '#9fe070');
+        quad([a, 0, n], [b, 0, n], [b, 0, s], [a, 0, s], c === 'F' ? '#8f7a5e' : odd ? '#6fbf3f' : '#c3ee8c');
         if (c === '.' && (x * 7 + y * 5) % 4 === 0) flower(wx(x) + ((x * 3 + y) % 3 - 1) * 0.27, wz(y) - 0.3, ['#ffffff', '#ffd54a', '#ff9ec4'][(x + y * 2) % 3]);
       });
     });
+    /* 칸을 셀 수 있게 경계선을 또렷하게 */
+    g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = Math.max(2, SC * 0.045); g.lineCap = 'butt';
+    function rule(a, b) { a = P(a); b = P(b); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    for (var i = 1; i < W; i++) rule([x0 + i, 0, z0], [x0 + i, 0, z1]);
+    for (i = 1; i < H; i++) rule([x0, 0, z0 + i], [x1, 0, z0 + i]);
   }
   function flower(x, z, col) { var p = P([x, 0.03, z]), r = 0.045 * p[3]; g.fillStyle = col; for (var i = 0; i < 5; i++) { g.beginPath(); g.arc(p[0] + Math.cos(i * 1.257) * r, p[1] + Math.sin(i * 1.257) * r * 0.8, r * 0.72, 0, 7); g.fill(); } g.fillStyle = '#f2a93b'; g.beginPath(); g.arc(p[0], p[1], r * 0.6, 0, 7); g.fill(); }
 
