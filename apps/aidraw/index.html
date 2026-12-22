@@ -26,6 +26,15 @@
   .ai-get .bar { height: 18px; border-radius: 9px; background: #eee; overflow: hidden; margin: 14px 0; }
   .ai-get .bar i { display: block; height: 100%; width: 0; background: #8e6bd8; }
   .ai-src { text-align: center; color: #666; font-size: 13px; margin-top: 18px; line-height: 1.5; }
+  .ai-cam { flex: 0 0 auto; width: 52px; min-height: 48px; border-radius: 16px; background: #fff; font-size: 26px; box-shadow: 0 4px 0 rgba(0,0,0,.1); }
+  .cam { position: fixed; inset: 0; z-index: 60; background: #2b2440; display: flex; flex-direction: column; gap: 10px; padding: 14px 12px; }
+  .cam-msg { flex: 0 0 auto; color: #fff; font-size: 21px; font-weight: 900; text-align: center; min-height: 28px; word-break: keep-all; }
+  .cam-box { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .cam-view { position: relative; border-radius: 20px; overflow: hidden; background: #000; flex: 0 0 auto; }
+  .cam-view video { width: 100%; height: 100%; object-fit: cover; display: block; } .cam-view.mirror video { transform: scaleX(-1); }
+  .cam-guide { position: absolute; inset: 10%; border: 4px dashed #fff; border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+  .cam-see { position: absolute; right: 6px; bottom: 6px; width: 19%; min-width: 74px; background: #fff; border-radius: 12px; padding: 4px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .cam-see canvas { width: 100%; display: block; } .cam-see small { font-size: 12px; font-weight: 800; color: #6236a8; }
   .ai-ctl .go { background: #8e6bd8; color: #fff; }
   .tc { max-width: 760px; margin: 0 auto; }
   .tc-say { text-align: center; font-size: 22px; font-weight: 900; color: #6236a8; margin: 6px 0 14px; word-break: keep-all; }
@@ -47,13 +56,14 @@
     .ai-pad { grid-column: 1; grid-row: 1 / -1; } .ai > :not(.ai-pad) { grid-column: 2; }
     .ai-bars { grid-template-columns: 1fr; align-content: center; min-height: 0; overflow: auto; } .tc-pics.mid { align-content: center; overflow: auto; }
   }
-  @media (max-height: 460px) { .ai-word { font-size: 18px; padding: 5px 8px; } .ai-say { font-size: 16px; min-height: 22px; } .ai-bars { gap: 4px; } .ai-bars div { padding: 3px 6px; min-height: 0; font-size: 14px; } .ai-ctl button { min-height: 44px; font-size: 15px; padding: 4px 10px; } }
+  @media (max-height: 460px) { .cam { padding: 6px 10px; gap: 5px; } .cam-msg { font-size: 15px; min-height: 20px; } .ai-cam { width: 44px; min-height: 44px; font-size: 22px; } .ai-word { font-size: 18px; padding: 5px 8px; } .ai-say { font-size: 16px; min-height: 22px; } .ai-bars { gap: 4px; } .ai-bars div { padding: 3px 6px; min-height: 0; font-size: 14px; } .ai-ctl button { min-height: 44px; font-size: 15px; padding: 4px 10px; } }
   @media (max-width: 420px) { .ai-word { font-size: 20px; } .ai-bars div { font-size: 14px; } .ai-ctl button { font-size: 16px; padding: 8px 12px; } }
 </style>
 </head>
 <body data-app="aidraw">
 <main id="main"></main>
 <script src="../../shared/kid.js"></script>
+<script src="camera.js"></script>
 <script>
 (function () {
   var K = KidLab, el = K.el;
@@ -144,7 +154,7 @@
       { icon: '🖍️', label: '마음대로 그리기', color: '#e4effc', run: function () { prepare(function () { play(false); }); } },
       { icon: '🎓', label: '내 그림 가르치기', color: '#fff3c4', run: function () { prepare(teachHome); } }
     ]);
-    main.appendChild(el('div', { class: 'kl-hint', text: '그림을 그리면 AI가 무엇인지 알아맞혀요. 그림은 이 기기 밖으로 나가지 않아요' }));
+    main.appendChild(el('div', { class: 'kl-hint', text: '그림을 그리면 AI가 무엇인지 알아맞혀요. 📷를 누르면 종이에 그린 그림도 볼 수 있어요. 그림과 카메라 화면은 이 기기 밖으로 나가지 않아요' }));
     main.appendChild(el('div', { class: 'ai-src', html: '그림 데이터: The Quick, Draw! Dataset (Google, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · 모델: easydetect (Apache-2.0)<br>이 앱은 Google과 관련이 없습니다' }));
   }
 
@@ -185,7 +195,9 @@
   function makePad(ask, onGuess, onBlank) {
     var pad = cv(512), g = pad.getContext('2d', { willReadFrequently: true }), box = el('div', { class: 'ai-pad' }, pad);
     var strokes = [], cur = null, pid = null, busy = false, asked = 0, dead = false;
-    var P = { box: box, pad: pad, version: 0, lock: false, down: function () { return pid !== null; }, empty: function () { return !strokes.length; } };
+    var base = null, baseBox = null;   /* 카메라로 찍어 온 밑그림과 그 자리 */
+    function has() { return strokes.length > 0 || !!base; }
+    var P = { box: box, pad: pad, version: 0, lock: false, down: function () { return pid !== null; }, empty: function () { return !has(); } };
     pad.setAttribute('aria-label', '그림판');
     P.undo = el('button', { text: '↩️ 되돌리기' }); P.clear = el('button', { text: '🧽 지우기' });
     /* 선 굵기는 모델이 잘 알아보는 굵기(512칸에 22) */
@@ -194,8 +206,8 @@
       if (st.length === 1) { g.arc(st[0][0], st[0][1], 11, 0, 7); g.fill(); return; }
       g.moveTo(st[from][0], st[from][1]); for (var i = from + 1; i < st.length; i++) g.lineTo(st[i][0], st[i][1]); g.stroke();
     }
-    function buttons() { P.undo.disabled = P.clear.disabled = !strokes.length; if (P.onInk) P.onInk(strokes.length > 0); }
-    function redraw() { g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); strokes.forEach(function (st) { dot(st, 0); }); buttons(); }
+    function buttons() { P.undo.disabled = P.clear.disabled = !has(); if (P.onInk) P.onInk(has()); }
+    function redraw() { g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512); if (base) g.drawImage(base, 0, 0); strokes.forEach(function (st) { dot(st, 0); }); buttons(); }
     function pos(e) { var r = pad.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 512, (e.clientY - r.top) / r.height * 512]; }
     pad.addEventListener('pointerdown', function (e) {
       if (pid !== null || P.lock || dead) return;
@@ -209,25 +221,27 @@
     });
     function up(e) { if (e.pointerId !== pid) return; pid = null; cur = null; look(); }
     pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
-    function edited() { cur = null; P.version++; redraw(); if (strokes.length) look(); else onBlank(); }
-    P.undo.addEventListener('click', function () { if (P.lock) return; strokes.pop(); K.sfx.pop(); edited(); });
-    P.clear.addEventListener('click', function () { if (P.lock) return; strokes = []; K.sfx.pop(); edited(); });
-    P.reset = function () { strokes = []; cur = null; pid = null; P.lock = false; P.version++; asked = P.version; redraw(); onBlank(); };
+    function edited() { cur = null; P.version++; redraw(); if (has()) look(); else onBlank(); }
+    P.undo.addEventListener('click', function () { if (P.lock) return; if (strokes.length) strokes.pop(); else base = baseBox = null; K.sfx.pop(); edited(); });
+    P.clear.addEventListener('click', function () { if (P.lock) return; strokes = []; base = baseBox = null; K.sfx.pop(); edited(); });
+    /* 종이 그림을 판에 옮긴다. 그 위에 이어서 그릴 수도 있다 */
+    P.put = function (c, b) { if (P.lock || dead) return; strokes = []; base = c; baseBox = b; edited(); };
+    P.reset = function () { strokes = []; base = baseBox = null; cur = null; pid = null; P.lock = false; P.version++; asked = P.version; redraw(); onBlank(); };
     function area() {
-      var a = [512, 512, 0, 0]; strokes.forEach(function (st) { st.forEach(function (q) { a[0] = Math.min(a[0], q[0] - 11); a[1] = Math.min(a[1], q[1] - 11); a[2] = Math.max(a[2], q[0] + 11); a[3] = Math.max(a[3], q[1] + 11); }); });
+      var a = baseBox ? baseBox.slice() : [512, 512, 0, 0]; strokes.forEach(function (st) { st.forEach(function (q) { a[0] = Math.min(a[0], q[0] - 11); a[1] = Math.min(a[1], q[1] - 11); a[2] = Math.max(a[2], q[0] + 11); a[3] = Math.max(a[3], q[1] + 11); }); });
       return [Math.max(0, a[0]), Math.max(0, a[1]), Math.min(512, a[2]), Math.min(512, a[3])];
     }
     /* 지금 그림을 AI에게 보여 준다. 빈 판이면 null */
-    P.guess = function () { return strokes.length ? guess(pad, area()) : Promise.resolve(null); };
+    P.guess = function () { return has() ? guess(pad, area()) : Promise.resolve(null); };
     P.thumb = function () {
       var c = cv(56), a = area(), w = a[2] - a[0], h = a[3] - a[1], k = 50 / Math.max(w, h, 1), x = c.getContext('2d');
       x.fillStyle = '#fff'; x.fillRect(0, 0, 56, 56); x.imageSmoothingQuality = 'high'; x.drawImage(pad, a[0], a[1], w, h, 28 - w * k / 2, 28 - h * k / 2, w * k, h * k);
       return c.toDataURL('image/png');
     };
     function look() {
-      if (!ask || dead || P.lock || busy || !strokes.length || asked === P.version) return;
+      if (!ask || dead || P.lock || busy || !has() || asked === P.version) return;
       busy = true; var v = asked = P.version;
-      P.guess().then(function (r) { busy = false; if (dead || P.lock || !r || !strokes.length) return; if (v >= first) onGuess(r, v); if (v !== P.version && pid === null) look(); });
+      P.guess().then(function (r) { busy = false; if (dead || P.lock || !r || !has()) return; if (v >= first) onGuess(r, v); if (v !== P.version && pid === null) look(); });
     }
     /* 판을 새로 연 뒤에 도착한 옛 그림의 답은 버린다 */
     var first = 0, reset0 = P.reset; P.reset = function () { reset0(); first = P.version; };
@@ -236,13 +250,66 @@
     window.addEventListener('resize', fit); P.fit = fit;
     /* 아래 칸이 커지고 줄면 그림판도 따라 맞춘다 */
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(box);
-    P.stop = function () { dead = true; if (ro) ro.disconnect(); clearInterval(tick); window.removeEventListener('resize', fit); };
+    P.stop = function () { dead = true; if (P.camOff) P.camOff(); if (ro) ro.disconnect(); clearInterval(tick); window.removeEventListener('resize', fit); };
     return P;
   }
   /* 그림판 화면의 틀: 위에 제목, AI의 말, 그림판, 답 칸, 단추 */
   function stage(P, back, word, say, mid, ctl) {
     document.body.classList.add('fixed'); main.innerHTML = '';
-    main.appendChild(el('div', { class: 'ai' }, [el('div', { class: 'ai-top' }, [K.backButton(function () { leave(P); back(); }), word]), say, P.box, mid, el('div', { class: 'ai-ctl' }, ctl)]));
+    main.appendChild(el('div', { class: 'ai' }, [el('div', { class: 'ai-top' }, [K.backButton(function () { leave(P); back(); }), word, camButton(P)]), say, P.box, mid, el('div', { class: 'ai-ctl' }, ctl)]));
+  }
+  /* ---------- 종이 그림 찍기 ----------
+     카메라는 찍는 동안만 켠다. 종이에서 선만 뽑아 그림판에 옮기고, 사진은 남기지 않는다 */
+  function camButton(P) {
+    var b = el('button', { class: 'ai-cam', text: '📷', title: '종이에 그린 그림 비추기', 'aria-label': '종이에 그린 그림 비추기' });
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) b.style.display = 'none';
+    b.addEventListener('click', function () { if (P.lock || P.down()) return; K.sfx.click(); K.stopSpeak(); camera(P); });
+    return b;
+  }
+  function camera(P) {
+    if (P.camOff) return;
+    var stream = null, dead = false, box = null, out = null, t0 = Date.now(), side = K.progress().cam === 'user' ? 'user' : 'environment', turn = 0;
+    var video = el('video', { autoplay: '', playsinline: '', muted: '' }); video.muted = true; video.playsInline = true;
+    var eye = cv(512), see = cv(120), msg = el('div', { class: 'cam-msg', 'aria-live': 'polite', text: '카메라를 켜고 있어요…' });
+    var shot = el('button', { class: 'go', text: '📸 찰칵' }), flip = el('button', { text: '🔄 앞뒤 바꾸기' }), close = el('button', { text: '✖ 그만' });
+    var view = el('div', { class: 'cam-view' }, [video, el('div', { class: 'cam-guide' }), el('div', { class: 'cam-see' }, [see, el('small', { text: 'AI 눈' })])]);
+    var wrap = el('div', { class: 'cam', role: 'dialog', 'aria-label': '종이 그림 비추기' }, [msg, el('div', { class: 'cam-box' }, view), el('div', { class: 'ai-ctl' }, [close, flip, shot])]);
+    shot.disabled = true; document.body.appendChild(wrap);
+    function fit() { var p = view.parentNode, n = Math.max(120, Math.floor(Math.min(p.clientWidth, p.clientHeight))); view.style.width = view.style.height = n + 'px'; }
+    fit(); window.addEventListener('resize', fit);
+    function cut() { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; video.srcObject = null; }
+    function off() { if (dead) return; dead = true; P.camOff = null; clearInterval(tick); cut(); window.removeEventListener('resize', fit); document.removeEventListener('visibilitychange', hidden); wrap.remove(); }
+    function hidden() { if (document.hidden) off(); }
+    document.addEventListener('visibilitychange', hidden); P.camOff = off;
+    function on() {
+      var my = ++turn; cut(); box = null; shot.disabled = true; view.classList.toggle('mirror', side === 'user');
+      navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: side }, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (s) {
+        /* 켜지는 사이에 닫았거나 바꿨으면 바로 끈다 */
+        if (dead || my !== turn) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
+        stream = s; video.srcObject = s; var pl = video.play(); if (pl && pl.catch) pl.catch(function () { });
+        msg.textContent = '종이를 점선 네모 안에 비춰요'; K.speak('종이에 그린 그림을 네모 안에 비춰요');
+      }).catch(function (e) {
+        if (dead || my !== turn) return;
+        var no = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'), none = e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError');
+        msg.textContent = no ? '🙈 카메라를 쓸 수 없게 되어 있어요. 어른께 카메라 허용을 부탁해요' : none ? '🙈 카메라를 찾지 못했어요' : '🙈 카메라를 켜지 못했어요. 다른 앱이 쓰고 있는지 봐요';
+        view.style.visibility = 'hidden'; flip.style.display = shot.style.display = 'none'; K.speak(no ? '어른께 카메라 허용을 부탁해요' : '카메라를 켜지 못했어요');
+      });
+    }
+    function look() {
+      /* 앱 창을 내려 두었거나 3분 동안 찍지 않으면 카메라를 끈다 */
+      if (!wrap.clientWidth || Date.now() - t0 > 180000) return off();
+      if (!stream || video.readyState < 2) return;
+      box = PaperCam.read(video, video.videoWidth, video.videoHeight, eye); see.getContext('2d').drawImage(eye, 0, 0, 120, 120);
+      shot.disabled = !box; msg.textContent = box ? '👍 잘 보여요! 찰칵을 눌러요' : '종이를 점선 네모 안에 비춰요'; K.awakePing();
+    }
+    var tick = setInterval(look, 350);
+    shot.addEventListener('click', function () {
+      if (!stream) return; look(); if (dead || !box) return;
+      var c = cv(512); c.getContext('2d').drawImage(eye, 0, 0); var b = box; K.sfx.star(); off(); P.put(c, b);
+    });
+    flip.addEventListener('click', function () { side = side === 'user' ? 'environment' : 'user'; K.setProgress({ cam: side }); K.sfx.click(); t0 = Date.now(); on(); });
+    close.addEventListener('click', function () { K.sfx.click(); K.stopSpeak(); off(); });
+    on();
   }
   function leave(P) { P.stop(); document.body.classList.remove('fixed'); K.stopSpeak(); }
 

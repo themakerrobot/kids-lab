@@ -1,0 +1,39 @@
+/* I24 종이 그림 비추기: 가짜 카메라에 종이 그림 영상을 넣어 켜기 → AI 눈 → 찰칵 → 맞힘, 이어 그리기·되돌리기, 가르치기, 빈 종이, 앞뒤 바꾸기, 거절, 떠나면 카메라 꺼짐, 런처 창 안에서도 됨
+   (가벼운 headless shell에는 카메라가 없어 정식 Chromium으로 돌린다) */
+const PW = process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright', { chromium, devices } = require(PW), fs = require('fs'), os = require('os'), path = require('path');
+const OUT = process.argv[2], TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'aicam-')), U = 'http://127.0.0.1:8765/';
+/* 종이 사진 한 장을 y4m(가짜 카메라용 영상)으로 만든다: 책상 위 종이, 그늘, 별 그림 */
+async function film(b, file, star) {
+  const p = await b.newPage(), y = await p.evaluate(star => { const W = 640, H = 480, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#84684a'; g.fillRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(.05); g.fillStyle = '#f2efe6'; g.fillRect(-300, -225, 600, 450);
+    if (star) { g.strokeStyle = '#444'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = -Math.PI / 2 + i * 4 * Math.PI / 5; g.lineTo(130 * Math.cos(a), 130 * Math.sin(a)); } g.stroke(); }
+    g.setTransform(1, 0, 0, 1, 0, 0); const s = g.createLinearGradient(0, 0, W, H); s.addColorStop(0, 'rgba(0,0,0,.4)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, o = []; for (let i = 0; i < d.length; i += 4) o.push(Math.round(16 + (.257 * d[i] + .504 * d[i + 1] + .098 * d[i + 2]))); return o; }, star);
+  await p.close(); const f = Buffer.concat([Buffer.from('FRAME\n'), Buffer.from(y), Buffer.alloc(640 * 480 / 2, 128)]); fs.writeFileSync(file, Buffer.concat([Buffer.from('YUV4MPEG2 W640 H480 F10:1 Ip A1:1 C420jpeg\n'), f, f, f, f]));
+}
+(async () => {
+  const bad = [], b0 = await chromium.launch(), paper = path.join(TMP, 'star.y4m'), blank = path.join(TMP, 'blank.y4m'); await film(b0, paper, true); await film(b0, blank, false); await b0.close();
+  const cam = f => chromium.launch({ channel: 'chromium', args: ['--use-fake-device-for-media-stream', '--use-file-for-fake-video-capture=' + f] });
+  const page = async (b, d, allow) => { const c = await b.newContext({ ...d, locale: 'ko-KR', permissions: allow ? ['camera'] : [] }), p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); await p.addInitScript(() => { window.__live = []; const m = navigator.mediaDevices, f = m.getUserMedia.bind(m); m.getUserMedia = o => f(o).then(s => { window.__live.push(s); return s; }); }); return p; };
+  const live = f => f.evaluate(() => __live.filter(s => s.getTracks().some(t => t.readyState === 'live')).length);
+  const enter = async (p, label) => { await p.goto(U + 'apps/aidraw/index.html'); await p.click('text=' + label); if (await p.waitForSelector('text=AI 데려오기', { timeout: 1500 }).catch(() => 0)) await p.click('text=AI 데려오기'); };
+  await Promise.all([
+    (async () => { const b = await cam(paper), p = await page(b, devices['Pixel 7'], true), t = '휴대폰 ';
+      await enter(p, '마음대로'); await p.waitForSelector('.ai-pad canvas', { timeout: 40000 }); if (await live(p)) bad.push(t + '누르기 전에 켜짐');
+      await p.click('.ai-cam'); await p.waitForSelector('.cam .go:not([disabled])', { timeout: 10000 }); if (OUT) await p.screenshot({ path: OUT + '/cam-phone.png' });
+      const fit = await p.evaluate(() => [...document.querySelectorAll('.cam button, .cam-view')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })); if (!fit) bad.push(t + '화면 밖');
+      await p.click('text=앞뒤 바꾸기'); await p.waitForTimeout(600); if (await live(p) !== 1 || !await p.locator('.cam-view.mirror').count()) bad.push(t + '앞뒤 바꾸기'); await p.waitForSelector('.cam .go:not([disabled])', { timeout: 10000 });
+      await p.click('.cam .go'); if (await live(p)) bad.push(t + '찍은 뒤 안 꺼짐'); await p.waitForFunction(() => /별/.test(document.querySelector('.ai-bars div').textContent), null, { timeout: 8000 }).catch(async () => bad.push(t + '별 못 맞힘 ' + await p.locator('.ai-bars').innerText())); if (OUT) await p.screenshot({ path: OUT + '/cam-after.png' });
+      const q = await p.locator('.ai-pad canvas').boundingBox(); await p.mouse.move(q.x + 20, q.y + 20); await p.mouse.down(); await p.mouse.move(q.x + 60, q.y + 30, { steps: 3 }); await p.mouse.up();
+      await p.click('text=되돌리기'); if (await p.locator('.ai-ctl button').first().isDisabled()) bad.push(t + '선만 지워야 하는데 다 지워짐'); await p.click('text=되돌리기'); if (!await p.locator('.ai-ctl button').first().isDisabled()) bad.push(t + '밑그림 안 지워짐');
+      await p.click('.ai-cam'); await p.waitForSelector('.cam .go:not([disabled])', { timeout: 10000 }); await p.evaluate(() => { document.documentElement.style.display = 'none'; }); await p.waitForTimeout(900); if (await live(p)) bad.push(t + '창을 내려도 켜져 있음'); await p.evaluate(() => { document.documentElement.style.display = ''; });
+      await enter(p, '내 그림 가르치기'); await p.click('text=새로 가르치기'); await p.locator('.tc-ideas button').first().click(); await p.click('.ai-cam'); await p.waitForSelector('.cam .go:not([disabled])', { timeout: 10000 }); await p.click('.cam .go'); await p.click('.ai-ctl .go'); await p.waitForFunction(() => document.querySelectorAll('.tc-pics.mid img').length === 1, null, { timeout: 6000 }).catch(() => bad.push(t + '찍은 그림 안 배움'));
+      await p.click('.ai-cam'); await p.waitForTimeout(700); await p.click('text=✖ 그만'); if (await live(p)) bad.push(t + '그만 눌러도 켜져 있음'); if (p.errs.length) bad.push(t + p.errs[0]); await b.close(); })(),
+    (async () => { const b = await cam(blank), p = await page(b, devices['iPad (gen 7) landscape'], true), t = '빈 종이 ';
+      await enter(p, '마음대로'); await p.waitForSelector('.ai-cam', { timeout: 40000 }); await p.click('.ai-cam'); await p.waitForTimeout(2000); if (await live(p) !== 1) bad.push(t + '안 켜짐'); if (!await p.locator('.cam .go').isDisabled()) bad.push(t + '찰칵이 켜짐'); if (OUT) await p.screenshot({ path: OUT + '/cam-ipad.png' }); if (p.errs.length) bad.push(t + p.errs[0]); await b.close(); })(),
+    (async () => { const b = await chromium.launch({ channel: 'chromium', args: ['--use-fake-device-for-media-stream', '--deny-permission-prompts'] }), p = await page(b, { viewport: { width: 640, height: 300 }, hasTouch: true, isMobile: true }, false), t = '거절 ';
+      await enter(p, '마음대로'); await p.waitForSelector('.ai-cam', { timeout: 40000 }); await p.click('.ai-cam'); await p.waitForFunction(() => /어른께|찾지 못|켜지 못/.test(document.querySelector('.cam-msg').textContent), null, { timeout: 8000 }).catch(() => bad.push(t + '안내 없음')); await p.click('text=✖ 그만'); if (await p.locator('.cam').count()) bad.push(t + '안 닫힘'); if (p.errs.length) bad.push(t + p.errs[0]); await b.close(); })(),
+    (async () => { const b = await cam(paper), p = await page(b, { viewport: { width: 1280, height: 800 } }, true), t = '런처 창 ';
+      await p.goto(U + 'index.html'); await p.waitForSelector('.panel'); await p.fill('input[type=text]', '하늘'); await p.click('.kl-btn.primary'); await p.locator('.app-icon', { hasText: 'AI 그림 맞히기' }).click(); const f = await (await p.waitForSelector('.win iframe')).contentFrame();
+      await f.click('text=마음대로'); await f.click('text=AI 데려오기'); await f.waitForSelector('.ai-cam', { timeout: 40000 }); await f.click('.ai-cam'); await f.waitForSelector('.cam .go:not([disabled])', { timeout: 10000 }).catch(() => bad.push(t + '안 켜짐')); await p.click('.win .close'); await p.waitForTimeout(500); if (await p.locator('.win').count()) bad.push(t + '안 닫힘'); if (p.errs.length) bad.push(t + p.errs[0]); await b.close(); })()
+  ]);
+  fs.rmSync(TMP, { recursive: true, force: true }); console.log('종이 그림 문제 ' + (bad.length ? bad.length + '\n' + bad.join('\n') : '없음'));
+})().catch(e => { console.error('FATAL', e.message); process.exit(1); });

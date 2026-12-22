@@ -593,7 +593,7 @@
         el('button', { class: 'close', text: '✕', title: '닫기', onclick: function (e) { e.stopPropagation(); closeWin(id); } })
       ])
     ]);
-    var frame = el('iframe', { src: 'apps/' + id + '/index.html', title: a.name, allow: 'autoplay' });
+    var frame = el('iframe', { src: 'apps/' + id + '/index.html', title: a.name, allow: 'autoplay; camera' });
     w.appendChild(bar); w.appendChild(frame);
     if (innerWidth > 760 && !TOUCH) { var off = Object.keys(wins).length * 30; w.style.left = (40 + off) + 'px'; w.style.top = (100 + off) + 'px'; w.style.width = '900px'; w.style.height = '620px'; }
     document.body.appendChild(w);
