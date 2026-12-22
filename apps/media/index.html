@@ -115,13 +115,13 @@
       { icon: '📰', label: '제목이 맞을까?', mode: 'head', color: '#e3f7cf', run: headQuiz },
       { icon: '🔒', label: '내 정보 지키기', mode: 'priv', color: '#ffe9ee', run: privQuiz },
       { icon: '🔗', label: '누를까 말까?', mode: 'link', color: '#ece6f5', run: linkQuiz },
-      { icon: '💡', label: '기억해요', color: '#d0f4de', run: rules }
+      { icon: '💡', say: '하나씩 눌러 약속해요', label: '기억해요', color: '#d0f4de', run: rules }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '인터넷과 영상 속 글을 똑똑하게 보는 연습이에요' }));
   }
   function quiz(mode, make, total) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total || 6, make: make, onFinish: home }); }
   /* 맞히면 까닭을 한 줄 보여 준다 */
-  function why(text) { return function () { var st = document.querySelector('.kl-stage'); if (st) st.appendChild(el('div', { style: 'text-align:center' }, [el('div', { class: 'why', text: '💡 ' + text })])); K.speak(text); }; }
+  function why(text) { return function () { var st = document.querySelector('.kl-ask'); if (st) st.appendChild(el('div', { style: 'text-align:center' }, [el('div', { class: 'why', text: '💡 ' + text })])); K.speak(text); }; }
   function pickOpts(good, bad, lv) { var b = lv <= 1 ? bad.slice(0, 1) : bad; return K.shuffle([good].concat(b)); }
 
   function adQuiz() {

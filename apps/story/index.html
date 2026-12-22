@@ -242,7 +242,7 @@
     K.menu(main, [
       { icon: '✨', label: '새 이야기 만들기', color: '#fde2c8', run: pickEp },
       { icon: '🎲', label: '뚝딱 랜덤 이야기', color: '#fff3c4', run: randomStory },
-      { icon: '📚', label: '내 책장 (' + (d.stories || []).length + ')', color: '#e3f7cf', run: shelf }
+      { icon: '📚', say: '내가 만든 책이 모여 있어요', label: '내 책장 (' + (d.stories || []).length + ')', color: '#e3f7cf', run: shelf }
     ]);
   }
   function pickEp() {
@@ -350,29 +350,32 @@
     var ps = lines.map(function (l) { var pe = el('p', { text: l }); book.appendChild(pe); return pe; });
     main.appendChild(book);
     /* 한 줄씩 짚으며 읽어 준다 */
-    var reading = false, seq = 0;
+    /* 읽는 중에는 같은 단추가 멈추기가 된다 */
+    var reading = false, seq = 0, rb = el('button', { class: 'speak-btn', onclick: read });
+    function mark(on) { reading = on; rb.textContent = on ? '⏸ 멈추기' : '🔊 읽어 주기'; }
+    mark(false);
     function read() {
-      if (reading) { reading = false; seq++; K.stopSpeak(); ps.forEach(function (x) { x.classList.remove('cur'); }); return; }
+      if (reading) { mark(false); seq++; K.stopSpeak(); ps.forEach(function (x) { x.classList.remove('cur'); }); return; }
       if (!window.speechSynthesis) return;
-      reading = true; var i = 0, my = ++seq;
+      mark(true); var i = 0, my = ++seq;
       function nextLine() {
         if (my !== seq) return;
         ps.forEach(function (x) { x.classList.remove('cur'); });
-        if (i >= lines.length) { reading = false; return; }
+        if (i >= lines.length) { mark(false); return; }
         ps[i].classList.add('cur');
         try {
           K.stopSpeak();
           var u = new SpeechSynthesisUtterance(lines[i].replace(/[^가-힣\w\s.,!?"—-]/g, ''));
           u.lang = 'ko-KR'; u.rate = 0.9;
           u.onend = function () { i++; setTimeout(nextLine, 200); };
-          u.onerror = function () { reading = false; };
+          u.onerror = function () { if (my === seq) mark(false); };
           speechSynthesis.speak(u);
-        } catch (e) { reading = false; }
+        } catch (e) { mark(false); }
       }
       nextLine();
     }
-    main.appendChild(el('div', { class: 'kl-row' }, [
-      el('button', { class: 'speak-btn', text: '🔊 읽어 주기', onclick: read }),
+    main.appendChild(el('div', { class: 'kl-row stick' }, [
+      rb,
       el('button', { class: 'kl-btn green', text: '💾 책장에 넣기', onclick: function (e) {
         var b = e.currentTarget; if (b.disabled) return; b.disabled = true;
         K.mutate(function (d) { d.stories = d.stories || []; d.stories.push({ t: Date.now(), ep: story.ep, lv: story.lv, picks: story.picks, name: story.name || '', said: story.said || '', ending: story.ending }); if (d.stories.length > 30) d.stories.shift(); });

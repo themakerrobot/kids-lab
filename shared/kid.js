@@ -838,6 +838,39 @@
   /* 아직 아무것도 없을 때: 빈 화면 대신 무엇을 하면 되는지 */
   function empty(icon, text) { return el('div', { class: 'kl-empty' }, [el('div', { class: 'e', text: icon }), el('div', { text: text })]); }
 
+  /* ---------- 화면에 다 보이게 ----------
+     앱 안에서 스크롤되는 것은 페이지가 아니라 main이다.
+     ① 새 화면은 처음부터 보인다. 뒤로 단추로 목록에 돌아오면 보던 자리로 간다.
+     ② 답 단추가 화면 밖으로 밀리면 조금씩 줄여 가며 맞춘다. 넓고 낮은 화면(태블릿·PC 창)에서는 문제와 보기를 옆으로 나란히 놓는다. */
+  var MAIN = document.querySelector('main'), spots = {}, lastSig = '', wentBack = false;
+  function toTop() { if (MAIN) MAIN.scrollTop = 0; scrollTo(0, 0); }
+  function sig() { return [].map.call(MAIN.children, function (c) { return c.className; }).join('|') + '#' + ((MAIN.querySelector('.kl-prompt, .shelf-name, .kl-cover .t') || {}).textContent || '').replace(/\d/g, ''); }
+  function fits() { return MAIN.scrollHeight <= MAIN.clientHeight + 4; }
+  function fitScreen() {
+    if (!MAIN) return;
+    var quiz = MAIN.querySelector('.kl-stage.quiz'), i;
+    if (quiz) {
+      if (quiz.querySelector('.kl-explain')) return;   /* 풀이가 붙으면 그쪽으로 옮겨 가 보여 주므로 그대로 둔다 */
+      var steps = MAIN.clientWidth >= 740 ? ['', 't1', 'side', 'side t1', 'side t1 t2', 'side t1 t2 t3', 'side t1 t2 t3 t4'] : ['', 't1', 't1 t2', 't1 t2 t3', 't1 t2 t3 t4'];
+      for (i = 0; i < steps.length; i++) { quiz.className = 'kl-stage quiz ' + steps[i]; if (fits()) return; }
+      return;
+    }
+    var box = MAIN.querySelector('.kl-stage, .bank, .drums'); if (!box) return;
+    for (i = 100; i >= 60; i -= 5) { box.style.zoom = i === 100 ? '' : i / 100; if (fits()) return; }
+  }
+  if (MAIN) {
+    var firstEl = MAIN.firstElementChild, waiting = 0;
+    MAIN.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.kl-back')) wentBack = true; }, true);
+    MAIN.addEventListener('scroll', function () { if (lastSig) spots[lastSig] = MAIN.scrollTop; }, { passive: true });
+    new MutationObserver(function () {
+      if (MAIN.firstElementChild !== firstEl) { firstEl = MAIN.firstElementChild; lastSig = sig(); MAIN.scrollTop = wentBack ? spots[lastSig] || 0 : 0; }
+      wentBack = false;
+      if (!waiting) waiting = requestAnimationFrame(function () { waiting = 0; fitScreen(); });
+    }).observe(MAIN, { childList: true, subtree: true });
+    window.addEventListener('resize', fitScreen);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreen);
+  }
+
   /* ---------- 메뉴 도우미 ---------- */
   function menu(root, items, opts) {
     root = typeof root === 'string' ? document.querySelector(root) : root;
@@ -852,7 +885,8 @@
         el('div', { class: 'kl-menu-label', html: esc(it.label).replace(/ \(([^()]*[^()\d][^()]*)\)$/, ' <small>$1</small>') }),
         lv ? el('div', { class: 'kl-menu-level', text: '단계 ' + lv }) : null
       ]);
-      b.addEventListener('click', function () { sfx.click(); speak(it.label); it.run(); scrollTo(0, 0); });   /* 아래쪽 칸을 눌러도 새 화면은 처음부터 보이게 */
+      /* say: 들어가서 무엇을 하면 되는지. 글을 모르는 아이는 이 말을 듣고 시작한다 */
+      b.addEventListener('click', function () { sfx.click(); speak(it.label + (it.say ? '. ' + it.say : '')); toTop(); it.run(); });
       grid.appendChild(b);
     });
     root.appendChild(grid);

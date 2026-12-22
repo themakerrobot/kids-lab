@@ -52,13 +52,13 @@
   function home() {
     main.innerHTML = '';
     K.menu(main, [
-      { icon: 'ㄱ', label: '자음 배우기', color: '#ffe9ee', run: learn.bind(null, 'cons') },
-      { icon: 'ㅏ', label: '모음 배우기', color: '#e9f3ff', run: learn.bind(null, 'vow') },
+      { icon: 'ㄱ', say: '글자를 눌러 소리를 들어요', label: '자음 배우기', color: '#ffe9ee', run: learn.bind(null, 'cons') },
+      { icon: 'ㅏ', say: '글자를 눌러 소리를 들어요', label: '모음 배우기', color: '#e9f3ff', run: learn.bind(null, 'vow') },
       { icon: '👂', label: '듣고 찾기', mode: 'listen', color: '#fff3c4', run: listenQuiz },
       { icon: '🧩', label: '글자 만들기', mode: 'combo', color: '#e3f7cf', run: comboGame },
       { icon: '🍎', label: '낱말과 그림', mode: 'word', color: '#ffe4a1', run: wordQuiz },
       { icon: '🔍', label: '첫소리 찾기', mode: 'first', color: '#ece6f5', run: firstSoundQuiz },
-      { icon: '✏️', label: '따라 쓰기', color: '#e2ece9', run: function () { KidTrace.start(main, ['cons', 'vow', 'syl'], home); } }
+      { icon: '✏️', say: '무엇을 써 볼까요?', label: '따라 쓰기', color: '#e2ece9', run: function () { KidTrace.start(main, ['cons', 'vow', 'syl'], home); } }
     ]);
   }
 

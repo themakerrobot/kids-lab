@@ -78,7 +78,7 @@
       { icon: '🖼️', label: '그림 보고 받침', mode: 'pic', color: '#e3f7cf', run: picQuiz },
       { icon: '🔁', label: '받침 바꾸기', mode: 'swap', color: '#e9f3ff', run: swapQuiz },
       { icon: '📖', label: '받침 낱말 읽기', mode: 'read', color: '#ece6f5', run: readQuiz },
-      { icon: '✏️', label: '받침 글자 쓰기', color: '#e2ece9', run: function () { KidTrace.start(main, ['bat'], home); } }
+      { icon: '✏️', say: '쓰고 싶은 글자를 골라요', label: '받침 글자 쓰기', color: '#e2ece9', run: function () { KidTrace.start(main, ['bat'], home); } }
     ]);
   }
   function quiz(mode, total, make, extra) {

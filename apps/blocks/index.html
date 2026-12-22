@@ -107,7 +107,7 @@
     }
     function go(d) {
       var m = Math.max(1, Math.min(MAX, n + d));
-      if (m === n) { if (d > 0) K.toast('백까지 쌓을 수 있어요'); return; }
+      if (m === n) { K.toast(d > 0 ? '백까지 쌓을 수 있어요' : '블록이 하나는 있어야 해요'); K.sfx.pop(); return; }
       var up = m > n; n = m;
       if (up) K.sfx.note(300 + Math.min(n, 40) * 30, 0.2); else K.sfx.pop();
       draw(up); tell(n);

@@ -42,8 +42,8 @@
       { icon: '🎭', label: '표정 읽기', mode: 'face', color: '#fff3c4', run: faceQuiz },
       { icon: '💭', label: '어떤 기분일까?', mode: 'why', color: '#e9f3ff', run: whyQuiz },
       { icon: '🤔', label: '어떻게 할까?', mode: 'sit', color: '#e3f7cf', run: sitQuiz },
-      { icon: '🌬️', label: '마음 진정하기', color: '#d0f4de', run: calm },
-      { icon: '🌟', label: '나의 좋은 점', color: '#ffe4a1', run: praise }
+      { icon: '🌬️', say: '시작을 누르고 천천히 숨을 쉬어 봐요', label: '마음 진정하기', color: '#d0f4de', run: calm },
+      { icon: '🌟', say: '한 칸을 누르고 소리 내어 따라 말해요', label: '나의 좋은 점', color: '#ffe4a1', run: praise }
     ]);
   }
   function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, onFinish: home }); }

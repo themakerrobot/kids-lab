@@ -49,6 +49,8 @@
     .tm-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; max-height: none; }
     .tm .kl-back { margin: 0; }
   }
+  /* 아주 낮은 화면: 시계를 조금 더 줄여 시작 단추까지 보이게 */
+  @media (max-height: 400px) and (max-aspect-ratio: 5/4) { .tm { gap: 5px; } .tm-dial { min-height: 90px; } .tm-tip { min-height: 0; font-size: 16px; } }
 </style>
 </head>
 <body data-app="timer">
@@ -85,8 +87,8 @@
     K.menu(main, PRESETS.map(function (p) {
       return { icon: p.icon, label: p.name, color: p.color + '33', run: function () { run(p); } };
     }).concat([
-      { icon: '⏰', label: '몇 분 뒤 알람', color: '#ffe5b4', run: function () { alarmSet('after'); } },
-      { icon: '🕖', label: '시각 정해서 알람', color: '#d7e3fc', run: function () { alarmSet('at'); } }
+      { icon: '⏰', say: '몇 분 뒤에 알려 줄지 골라요', label: '몇 분 뒤 알람', color: '#ffe5b4', run: function () { alarmSet('after'); } },
+      { icon: '🕖', say: '몇 시에 알려 줄지 골라요', label: '시각 정해서 알람', color: '#d7e3fc', run: function () { alarmSet('at'); } }
     ]));
     main.appendChild(el('div', { class: 'kl-hint', text: '시간을 고르면 큰 시계가 줄어들어요. 알람은 키즈랩이 켜져 있으면 다른 앱을 하고 있어도 울려요' }));
     alarmListView();
@@ -147,7 +149,7 @@
     function drawLabels() { lrow.innerHTML = ''; LABELS.forEach(function (l) { var b = btn(l[0] + ' ' + l[1], function () { label = l; drawLabels(); }); if (l === label) b.classList.add('on'); lrow.appendChild(b); }); }
     drawLabels();
     wrap.appendChild(el('div', { style: 'font-weight:800;margin-top:4px', text: '무엇을 알려 줄까요?' })); wrap.appendChild(lrow);
-    wrap.appendChild(el('button', { class: 'kl-btn green big', text: '✔ 알람 맞추기', onclick: function () {
+    wrap.appendChild(el('button', { class: 'kl-btn green big stick', style: '--stick:#8ac926;padding:14px 30px;bottom:0', text: '✔ 알람 맞추기', onclick: function () {
       var t = target(); K.alarms.add(t, label[1], label[0]); K.sfx.correct();
       var dd = new Date(t), h2 = dd.getHours(), m2 = dd.getMinutes(); K.speak((h2 < 12 ? '오전 ' : '오후 ') + ((h2 % 12) || 12) + '시 ' + (m2 ? m2 + '분' : '') + '에 ' + label[1] + K.josa(label[1], '을/를') + ' 알려 줄게요');
       K.toast('⏰ ' + hm(t) + '에 울려요 (' + leftText(t) + ')', 3500); home();

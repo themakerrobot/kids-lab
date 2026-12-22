@@ -85,7 +85,7 @@
       { icon: '🧸', label: '인형뽑기', color: '#ffe9ee', run: claw },
       { icon: '🎣', label: '글자 낚시', mode: 'fish', color: '#e3f0ff', run: fishing },
       { icon: '🔨', label: '두더지 잡기', mode: 'mole', color: '#e3f7cf', run: moles },
-      { icon: '🏆', label: '인형 진열장 (' + uniq(prizes).length + '/' + DOLLS.length + ')', color: '#fff3c4', run: shelf }
+      { icon: '🏆', say: '내가 뽑은 인형을 볼 수 있어요', label: '인형 진열장 (' + uniq(prizes).length + '/' + DOLLS.length + ')', color: '#fff3c4', run: shelf }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '낚시와 두더지로 별을 모으고, 별로 인형을 뽑아요! (인형뽑기는 하루 한 번 공짜)' }));
   }

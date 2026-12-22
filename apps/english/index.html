@@ -42,7 +42,7 @@
   function home() {
     main.innerHTML = '';
     K.menu(main, [
-      { icon: '🅰️', label: 'ABC 배우기', color: '#e9f3ff', run: learnABC },
+      { icon: '🅰️', say: '글자를 눌러 봐요', label: 'ABC 배우기', color: '#e9f3ff', run: learnABC },
       { icon: '👂', label: '알파벳 듣고 찾기', mode: 'abc', color: '#fff3c4', run: abcQuiz },
       { icon: '🍎', label: '그림 낱말', mode: 'word', color: '#ffe9ee', run: wordQuiz },
       { icon: '🔤', label: '첫 글자 찾기', mode: 'first', color: '#e3f7cf', run: firstLetter },
@@ -50,8 +50,8 @@
       { icon: '🔢', label: '숫자 영어', mode: 'num', color: '#ece6f5', run: numQuiz },
       { icon: '🔡', label: '대문자·소문자', mode: 'case', color: '#d0f4de', run: caseQuiz },
       { icon: '👋', label: '인사말', mode: 'greet', color: '#ffd9e8', run: greetQuiz },
-      { icon: '📚', label: '영단어 단계 (1~5)', color: '#cfe8ff', run: steps },
-      { icon: '✏️', label: '따라 쓰기', color: '#ffd6a5', run: function () { KidTrace.start(main, ['upper', 'lower'], home); } }
+      { icon: '📚', say: '단계를 골라요', label: '영단어 단계 (1~5)', color: '#cfe8ff', run: steps },
+      { icon: '✏️', say: '대문자와 소문자 가운데 골라요', label: '따라 쓰기', color: '#ffd6a5', run: function () { KidTrace.start(main, ['upper', 'lower'], home); } }
     ]);
   }
   function learnABC() {

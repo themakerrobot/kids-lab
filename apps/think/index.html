@@ -54,7 +54,7 @@
       { icon: '🎲', label: '주사위 맞은편', mode: 'dice', color: '#fde2c8', run: function () { quiz('dice', diceQ); } },
       { icon: '🔺', label: '도형 모두 세기', mode: 'figs', color: '#ece6f5', run: function () { quiz('figs', figQ); } },
       { icon: '🕵️', label: '누가 했을까?', mode: 'who', color: '#d0f4de', run: function () { quiz('who', whoQ); } },
-      { icon: '🧮', label: '숫자 퍼즐', color: '#ffd6a5', run: sudokuHome }
+      { icon: '🧮', say: '단계를 골라요', label: '숫자 퍼즐', color: '#ffd6a5', run: sudokuHome }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '답을 맞히는 것보다, 어떻게 알아냈는지 말해 보는 게 더 중요해요' }));
   }

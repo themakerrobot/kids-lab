@@ -85,8 +85,8 @@
     leaveFixed();
     main.innerHTML = '';
     K.menu(main, [
-      { icon: '🧮', label: '계산기', color: '#e9f3ff', run: function () { calc(false); } },
-      { icon: '🐣', label: '쉬운 계산기', color: '#e3f7cf', run: function () { calc(true); } },
+      { icon: '🧮', say: '숫자 단추를 눌러 계산해요', label: '계산기', color: '#e9f3ff', run: function () { calc(false); } },
+      { icon: '🐣', say: '숫자 단추를 눌러 계산해요', label: '쉬운 계산기', color: '#e3f7cf', run: function () { calc(true); } },
       { icon: '🗣️', label: '숫자 읽기', mode: 'read', color: '#fff3c4', run: readQuiz },
       { icon: '🏷️', label: '자릿값 놀이', mode: 'place', color: '#ffe9ee', run: placeQuiz },
       { icon: '📏', label: '얼마나 큰 수?', mode: 'big', color: '#ece6f5', run: bigQuiz }

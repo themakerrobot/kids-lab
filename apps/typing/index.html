@@ -127,7 +127,7 @@
     main.innerHTML = '';
     var b = best();
     K.menu(main, LESSONS.map(function (l) {
-      return { icon: l.icon, label: l.name + (b[l.id] ? ' · 분당 ' + b[l.id] + '타' : ''), color: l.lang === 'ko' ? '#e9f3ff' : '#fff3c4', run: function () { play(l); } };
+      return { icon: l.icon, label: l.name + (b[l.id] ? ' · 분당 ' + b[l.id] + '타' : ''), color: l.lang === 'ko' ? '#e9f3ff' : '#fff3c4', say: '노란색으로 빛나는 글자를 눌러요', run: function () { play(l); } };
     }));
     main.appendChild(el('div', { class: 'kl-hint', text: isPhone ? '컴퓨터 자판으로 하면 더 좋아요. 휴대폰에서는 화면 자판을 눌러요' : 'ㄹ(F)과 ㅓ(J) 자리에 있는 작은 돌기에 두 집게손가락을 올려요' }));
   }

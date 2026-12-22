@@ -53,9 +53,9 @@
     var st = el('div', { class: 'stickers' }); DID.forEach(function (s) { var b = el('button', { text: s, class: did.indexOf(s) >= 0 ? 'sel' : '' }); b.addEventListener('click', function () { var i = did.indexOf(s); if (i >= 0) did.splice(i, 1); else did.push(s); b.classList.toggle('sel'); K.sfx.pop(); }); st.appendChild(b); }); card.appendChild(st);
     card.appendChild(el('div', { text: '💬 ' + q, style: 'font-weight:800;margin:14px 0 6px' }));
     var ta = el('textarea', { placeholder: '부모님과 함께 써 봐요 (안 써도 괜찮아요)' }); ta.value = text; card.appendChild(ta);
-    card.appendChild(el('div', { class: 'kl-row' }, [
+    card.appendChild(el('div', { class: 'kl-row stick', style: '--stick:var(--db-card)' }, [
       el('button', { class: 'speak-btn', text: '🔊 질문 듣기', onclick: function () { K.speak(q); } }),
-      el('button', { class: 'kl-btn green big', text: '💾 저장하기', onclick: function () { if (!mood) { K.toast('오늘 기분을 골라요 😊'); K.speak('오늘 기분을 골라요'); return; } var isNew = !d.diary[dateKey]; K.mutate(function (dd) { dd.diary[dateKey] = { mood: mood, weather: weather, did: did, text: ta.value.trim(), t: Date.now() }; }); if (isNew) { K.addStar(2); K.event('save'); } else { K.event('edit'); } K.sfx.win(); K.confetti(); K.speak('일기를 저장했어요. 잘했어요'); setTimeout(function () { home(dateKey); }, 800); } })
+      el('button', { class: 'kl-btn green', text: '💾 저장하기', onclick: function () { if (!mood) { K.toast('오늘 기분을 골라요 😊'); K.speak('오늘 기분을 골라요'); return; } var isNew = !d.diary[dateKey]; K.mutate(function (dd) { dd.diary[dateKey] = { mood: mood, weather: weather, did: did, text: ta.value.trim(), t: Date.now() }; }); if (isNew) { K.addStar(2); K.event('save'); } else { K.event('edit'); } K.sfx.win(); K.confetti(); K.speak('일기를 저장했어요. 잘했어요'); setTimeout(function () { home(dateKey); }, 800); } })
     ]));
     main.appendChild(card);
     /* 달력 */

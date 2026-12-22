@@ -485,6 +485,7 @@ const LEGACY = [
   ['I23', 'aidraw.js', [OUT], o => /AI 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I24', 'aicam.js', [OUT], o => /종이 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I25', 'look.js', [], o => /생김새 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
+  ['I26', 'use.js', [], o => /사용성 화면 7\d\d · 누른 단추 1\d{3} · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 400)],
   ['I16', 'arcade.js', [OUT], o => !/오류 (?!없음)/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I17', 'calc.js', [OUT], o => /오류: 없음/.test(o), o => (o.match(/오류:.*/) || [''])[0]],
   ['R05', 'fixed.js', [], o => /화면 \d+ \(고정 화면 \d+\) · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],

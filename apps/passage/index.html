@@ -69,7 +69,7 @@
     var items = [];
     for (var g = 1; g <= 7; g++) (function (g) {
       var n = P.filter(function (p) { return p.g === g; }).length;
-      items.push({ icon: g <= 6 ? g + '️⃣' : '🎓', label: GNAME[g] + ' (' + doneIn(g) + '/' + n + ')', color: GCOLOR[g], run: function () { grade(g); } });
+      items.push({ icon: g <= 6 ? g + '️⃣' : '🎓', label: GNAME[g] + ' (' + doneIn(g) + '/' + n + ')', color: GCOLOR[g], say: '읽고 싶은 글을 골라요', run: function () { grade(g); } });
     })(g);
     K.menu(main, items);
     main.appendChild(el('div', { class: 'types', html: '문제 갈래: <span class="qtag 사실">사실</span>글에 나온 것 <span class="qtag 중심">중심</span>글 전체의 생각 <span class="qtag 낱말">낱말</span>뜻 <span class="qtag 추론">추론</span>짐작하기 <span class="qtag 짜임">짜임</span>글의 종류' }));

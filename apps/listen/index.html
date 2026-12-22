@@ -97,7 +97,7 @@
     var lv = K.getLevel('listen');
     K.menu(main, [
       { icon: '👂', label: '이야기 듣고 맞히기', mode: 'listen', color: '#e9f3ff', run: function () { start(pickStory(K.getLevel('listen'))); } },
-      { icon: '📜', label: '이야기 모음 (' + heard() + '/' + S.length + ')', color: '#fff3c4', run: list }
+      { icon: '📜', say: '듣고 싶은 이야기를 골라요', label: '이야기 모음 (' + heard() + '/' + S.length + ')', color: '#fff3c4', run: list }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '글을 몰라도 괜찮아요. 잘 듣고 그림으로 답해요' }));
   }

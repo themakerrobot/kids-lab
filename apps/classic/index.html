@@ -52,9 +52,9 @@
     var c = copied(), n = Object.keys(c).length;
     K.menu(main, [
       { icon: '🌅', label: '오늘의 한 문장', color: '#fde2c8', run: function () { card(todayIdx(), home, true); } },
-      { icon: '📚', label: '문장 모음 (' + S.length + ')', color: '#f3e3c3', run: list },
+      { icon: '📚', say: '읽고 싶은 문장을 골라요', label: '문장 모음 (' + S.length + ')', color: '#f3e3c3', run: list },
       { icon: '🧩', label: '뜻 맞히기', mode: 'mean', color: '#e3f7cf', run: meanQuiz },
-      { icon: '✍️', label: '필사 노트 (' + n + ')', color: '#e9f3ff', run: notes }
+      { icon: '✍️', say: '내가 따라 쓴 문장이 모여 있어요', label: '필사 노트 (' + n + ')', color: '#e9f3ff', run: notes }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '옛 책의 좋은 말을 하루 한 문장씩 읽고 따라 써요' }));
   }

@@ -32,6 +32,7 @@
   .sk-pal button.sel { outline: 3px solid #333; }
   .kl-btn.sel-tool { background: var(--db-accent-bg); }
   .sk-lv { font-size: 19px; font-weight: 900; color: #5a3d00; margin: 16px 2px 8px; }
+  @media (max-height: 640px) { .tools > div.label { display: none; } main > .kl-prompt { margin-bottom: 4px; font-size: 20px !important; } .st-acts { margin-top: 6px !important; } }
   /* 휴대폰: 기본 규칙보다 뒤에 있어야 덮어쓴다 (예전에는 앞에 있어 적용되지 않았다) */
   @media (max-width: 760px) {
     .studio canvas { width: min(100%, calc(56vh * var(--ar, 1.333))); height: auto; }   /* 비율 그대로 화면에 맞춘다 (늘이면 터치 위치가 어긋난다) */
@@ -41,6 +42,7 @@
     .tools > div.label { display: none; }          /* 색깔·굵기 같은 안내 글은 접는다 */
     .palette { grid-template-columns: repeat(12, 1fr); gap: 4px; }
     .palette button { width: 100%; min-width: 0; padding: 0; height: 30px; border-radius: 8px; border-width: 2px; }
+    .st-acts .kl-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .st-acts .kl-btn { font-size: 15px !important; padding: 10px 2px !important; }
     .sizes { gap: 5px; }
     .sizes button { height: 40px; font-size: 14px; }
     .stamps { grid-template-columns: repeat(12, 1fr); gap: 3px; }
@@ -66,11 +68,11 @@
     main.innerHTML = '';
     var d = K.data();
     K.menu(main, [
-      { icon: '🖌️', label: '자유롭게 그리기', color: '#ffd9e8', run: function () { studio(null); } },
-      { icon: '✏️', label: '따라 그리고 색칠하기', color: '#fff3c4', run: function () { KidSketch.start(main, home); } },
-      { icon: '🖍️', label: '그림 보고 그리기', color: '#ffe4d6', run: templates },
+      { icon: '🖌️', say: '색을 고르고 손가락으로 그려요', label: '자유롭게 그리기', color: '#ffd9e8', run: function () { studio(null); } },
+      { icon: '✏️', say: '그리고 싶은 그림을 골라요', label: '따라 그리고 색칠하기', color: '#fff3c4', run: function () { KidSketch.start(main, home); } },
+      { icon: '🖍️', say: '그리고 싶은 그림을 골라요', label: '그림 보고 그리기', color: '#ffe4d6', run: templates },
       { icon: '💡', label: '오늘의 그림 주제', color: '#e9f3ff', run: function () { var t = TOPICS[new Date().getDate() % TOPICS.length]; K.speak('오늘의 주제는 ' + t + K.josa(t, '이에요/예요')); studio(null, t); } },
-      { icon: '🖼️', label: '내 갤러리 (' + d.drawings.length + ')', color: '#e3f7cf', run: gallery }
+      { icon: '🖼️', say: '내가 그린 그림이 모여 있어요', label: '내 갤러리 (' + d.drawings.length + ')', color: '#e3f7cf', run: gallery }
     ]);
   }
   function templates() {
@@ -113,8 +115,14 @@
     tools.appendChild(el('div', { class: 'label', style: 'font-weight:800', text: '색깔' })); tools.appendChild(pal);
     tools.appendChild(el('div', { class: 'label', style: 'font-weight:800', text: '굵기' })); tools.appendChild(sizes);
     tools.appendChild(el('div', { class: 'label', style: 'font-weight:800', text: '도구' })); tools.appendChild(toolRow); tools.appendChild(stampBox);
-    main.appendChild(el('div', { class: 'studio' }, [cv, tools])); main.appendChild(el('div', { style: 'margin-top:12px' }, actions));
-    setTool('pen');
+    main.appendChild(el('div', { class: 'studio' }, [cv, tools])); main.appendChild(el('div', { class: 'st-acts' }, actions));
+    /* 그림판은 도구와 저장 단추까지 한 화면에 들어오는 만큼만 크게 */
+    function fit() {
+      if (!document.body.contains(cv)) { window.removeEventListener('resize', fit); return; }
+      cv.style.width = ''; cv.style.height = '';
+      for (var i = 0; i < 4; i++) { var over = main.scrollHeight - main.clientHeight; if (over <= 2) break; var h = Math.max(120, cv.getBoundingClientRect().height - over); cv.style.width = Math.round(h * W / H) + 'px'; cv.style.height = 'auto'; }
+    }
+    setTool('pen'); fit(); window.addEventListener('resize', fit);
   }
   function gallery() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));

@@ -81,7 +81,7 @@
       { icon: '👋', label: '나라별 인사말', mode: 'hello', color: '#fff3c4', run: helloQuiz },
       { icon: '🗻', label: '무엇으로 유명할까?', mode: 'fact', color: '#e3f7cf', run: factQuiz },
       { icon: '🌏', label: '어느 대륙에 있을까?', mode: 'cont', color: '#ffe9ee', run: contQuiz },
-      { icon: '🗺️', label: '나라 카드 (' + C.length + ')', color: '#ece6f5', run: cards }
+      { icon: '🗺️', say: '나라를 눌러 인사말을 들어요', label: '나라 카드 (' + C.length + ')', color: '#ece6f5', run: cards }
     ]);
   }
   function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, onFinish: home }); }
@@ -117,7 +117,7 @@
       if (a.lang === 'ko-KR') return;
       var b = el('button', { class: 'native', text: '🔈 ' + a.name + ' 말로 듣기' });
       b.addEventListener('click', function (e) { e.stopPropagation(); K.speak(a.hello, { lang: a.lang }); });
-      stage.insertBefore(el('div', { style: 'text-align:center' }, [b]), stage.querySelector('.kl-choices'));
+      stage.querySelector('.kl-ask').appendChild(el('div', { style: 'text-align:center;margin-bottom:8px' }, [b]));
     };
   }
   function factQuiz() {

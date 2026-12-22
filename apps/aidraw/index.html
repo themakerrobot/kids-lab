@@ -151,8 +151,8 @@
     var box = el('div'); main.appendChild(box);
     K.menu(box, [
       { icon: '🎯', label: '이걸 그려 봐!', mode: 'draw', color: '#f0e8fc', run: function () { prepare(function () { play(true); }); } },
-      { icon: '🖍️', label: '마음대로 그리기', color: '#e4effc', run: function () { prepare(function () { play(false); }); } },
-      { icon: '🎓', label: '내 그림 가르치기', color: '#fff3c4', run: function () { prepare(teachHome); } }
+      { icon: '🖍️', say: '아무거나 그리면 AI가 알아맞혀요', label: '마음대로 그리기', color: '#e4effc', run: function () { prepare(function () { play(false); }); } },
+      { icon: '🎓', say: 'AI에게 내 그림을 가르쳐요', label: '내 그림 가르치기', color: '#fff3c4', run: function () { prepare(teachHome); } }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '그림을 그리면 AI가 무엇인지 알아맞혀요. 📷를 누르면 종이에 그린 그림도 볼 수 있어요. 그림과 카메라 화면은 이 기기 밖으로 나가지 않아요' }));
     main.appendChild(el('div', { class: 'ai-src', html: '그림 데이터: The Quick, Draw! Dataset (Google, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>) · 모델: easydetect (Apache-2.0)<br>이 앱은 Google과 관련이 없습니다' }));

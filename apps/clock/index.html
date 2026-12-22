@@ -41,8 +41,8 @@
   function home() {
     main.innerHTML = '';
     K.menu(main, [
-      { icon: '🕐', label: '지금 몇 시?', color: '#ece6f5', run: live },
-      { icon: '🔄', label: '바늘 돌려보기', color: '#e9f3ff', run: playClock },
+      { icon: '🕐', say: '지금 몇 시인지 시계를 봐요', label: '지금 몇 시?', color: '#ece6f5', run: live },
+      { icon: '🔄', say: '단추를 눌러 바늘을 돌려요', label: '바늘 돌려보기', color: '#e9f3ff', run: playClock },
       { icon: '❓', label: '몇 시일까?', mode: 'read', color: '#fff3c4', run: readQuiz },
       { icon: '🔍', label: '시계 찾기', mode: 'find', color: '#e3f7cf', run: findQuiz },
       { icon: '🌅', label: '하루의 시간', mode: 'day', color: '#ffe4a1', run: dayQuiz },

@@ -63,12 +63,12 @@
     document.body.classList.remove('fixed');
     main.innerHTML = '';
     K.menu(main, [
-      { icon: '🃏', label: '한자 카드', color: '#fde2c8', run: cards },
+      { icon: '🃏', say: '한자를 눌러 뜻을 들어요', label: '한자 카드', color: '#fde2c8', run: cards },
       { icon: '🖼️', label: '뜻 맞히기', mode: 'mean', color: '#e3f7cf', run: meanQuiz },
       { icon: '👂', label: '듣고 한자 찾기', mode: 'sound', color: '#e9f3ff', run: soundQuiz },
       { icon: '📅', label: '요일 한자', mode: 'week', color: '#fff3c4', run: weekQuiz },
-      { icon: '✏️', label: '한자 따라 쓰기', color: '#ffe9ee', run: function () { KidTrace.start(main, ['hanja'], home); } },
-      { icon: '📜', label: '천자문 (' + cjDone() + '/' + CJ.length + '구절)', color: '#f3e3c3', run: cheonja },
+      { icon: '✏️', say: '쓰고 싶은 한자를 골라요', label: '한자 따라 쓰기', color: '#ffe9ee', run: function () { KidTrace.start(main, ['hanja'], home); } },
+      { icon: '📜', say: '마음에 드는 구절을 골라요', label: '천자문 (' + cjDone() + '/' + CJ.length + '구절)', color: '#f3e3c3', run: cheonja },
       { icon: '🧩', label: '천자문 훈음 맞히기', mode: 'cj', color: '#e2ece9', run: cjQuiz }
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '한자는 "뜻"과 "소리"를 같이 불러요. 山은 "메 산"!' }));

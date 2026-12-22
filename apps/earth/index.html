@@ -95,11 +95,11 @@
       { icon: '💧', label: '아껴 쓰기', mode: 'save', color: '#e9f3ff', run: saveQuiz },
       { icon: '🥕', label: '무엇을 먹을까?', mode: 'food', color: '#fff3c4', run: foodQuiz },
       { icon: '🔗', label: '먹이 사슬', mode: 'chain', color: '#ffe9ee', run: chainQuiz },
-      { icon: '🌏', label: '오늘의 지구 약속', color: '#d0f4de', run: promise }
+      { icon: '🌏', say: '오늘 지킨 약속을 눌러요', label: '오늘의 지구 약속', color: '#d0f4de', run: promise }
     ]);
   }
   function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, onFinish: home }); }
-  function why(text) { return function () { var st = document.querySelector('.kl-stage'); if (st) st.appendChild(el('div', { style: 'text-align:center' }, [el('div', { class: 'why', text: '💡 ' + text })])); K.speak(text); }; }
+  function why(text) { return function () { var st = document.querySelector('.kl-ask'); if (st) st.appendChild(el('div', { style: 'text-align:center' }, [el('div', { class: 'why', text: '💡 ' + text })])); K.speak(text); }; }
 
   function sortQuiz() {
     quiz('sort', function (i, lv) {

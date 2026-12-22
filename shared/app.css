@@ -518,3 +518,20 @@ main > .kl-prompt ~ div > .kl-stage.quiz { min-height: min(640px, calc(100vh - v
 @media (max-width: 380px) and (min-height: 501px) { .kl-ask .kl-prompt.speakable { padding: 40px 4px 0; } }
 /* 첫 화면의 창 안에서는 제목줄이 이미 있으므로 표지를 낮게 */
 @media (min-width: 761px) { .in-win .kl-cover { padding-top: 10px; padding-bottom: 10px; margin-bottom: 14px; } .in-win .kl-cover .pic { width: 74px; height: 74px; font-size: 42px; border-width: 5px; border-radius: 17px; } .in-win .kl-cover .t { font-size: 34px; } .in-win .kl-cover .s { font-size: 17px; margin-top: 0; } }
+
+/* ---------- 답 단추가 늘 화면 안에: kid.js의 fitScreen이 필요한 만큼만 붙인다 ---------- */
+.kl-stage.quiz.t1 { gap: 10px; } .kl-stage.quiz.t1 > .kl-choices { gap: 9px; } .kl-stage.quiz.t1 > .kl-choices:not(.cols1) { grid-auto-rows: minmax(64px, auto); }
+.kl-stage.quiz.t1 .kl-choice { min-height: 48px !important; padding: 8px 10px; } .kl-stage.quiz.t1 > .kl-ask { padding: 10px 12px 4px; } .kl-stage.quiz.t1 .kl-prompt { margin-bottom: 4px; }
+.kl-stage.quiz.t2 .kl-prompt, .kl-stage.quiz.t2 .kl-sub { zoom: .8; } .kl-stage.quiz.t2 .kl-choice > * { zoom: .85; }
+.kl-stage.quiz.t3 .kl-prompt { zoom: .62; } .kl-stage.quiz.t3 .kl-choice > * { zoom: .7; } .kl-stage.quiz.t3 .kl-choice { font-size: 24px; }
+.kl-stage.quiz.t4 .kl-choice { padding: 2px 6px !important; } .kl-stage.quiz.t4 .kl-choice svg { max-height: 84px; } .kl-stage.quiz.t4 .kl-prompt { zoom: .48; } .kl-stage.quiz.t4 .kl-choice > * { zoom: .52; } .kl-stage.quiz.t4 > .kl-choices:not(.cols1) { grid-auto-rows: minmax(48px, auto); } .kl-stage.quiz.t4 .kl-sub { font-size: 17px; }
+/* 낮은 화면: 맞고 틀림 알림이 끼어들어 보기를 밀지 않게, 문제 카드 위쪽 빈자리(소리 단추 옆)에 얹는다 */
+@media (min-height: 501px) and (max-height: 639px) { .kl-ask > .kl-feedback { position: absolute; top: 7px; left: 8px; right: 56px; margin: 0; max-width: none; font-size: 15px; line-height: 22px; z-index: 2; } .kl-ask > .kl-feedback.bad, .kl-ask > .kl-feedback.good { padding: 5px 8px; } }
+/* 문제는 왼쪽, 보기는 오른쪽 */
+.kl-stage.quiz.side { flex-flow: row wrap; align-items: stretch; } .kl-stage.quiz.side > * { flex: 1 0 100%; }
+.kl-stage.quiz.side > .kl-ask, .kl-stage.quiz.side > .kl-choices { flex: 1 1 44%; min-width: 0; } .kl-stage.quiz.side > .kl-choices { align-content: center; }
+.kl-stage.quiz.side > .kl-choices.cols3, .kl-stage.quiz.side > .kl-choices.cols4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.kl-stage.quiz.side > .kl-choices:not(.cols1) > .kl-choice:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* 길게 이어지는 화면의 마지막 단추(저장 등)는 아래에 붙어 늘 보인다 */
+main { --pad: 18px; } @media (max-width: 760px) { main { --pad: 12px; } } @media (max-height: 500px) { main { --pad: 8px; } }
+.stick { position: sticky; bottom: calc(-1 * var(--pad)); z-index: 4; background: var(--stick, var(--g-tint)); padding: 10px 0 14px; margin-bottom: 0; }

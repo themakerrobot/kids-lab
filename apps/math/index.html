@@ -46,7 +46,7 @@
   function home() {
     main.innerHTML = '';
     K.menu(main, [
-      { icon: '🔢', label: '숫자 배우기', color: '#fff3c4', run: learnNum },
+      { icon: '🔢', say: '숫자를 눌러 봐요', label: '숫자 배우기', color: '#fff3c4', run: learnNum },
       { icon: '🍎', label: '몇 개일까?', mode: 'count', color: '#ffe9ee', run: countQuiz },
       { icon: '👆', label: '하나씩 세기', mode: 'tap', color: '#e3f7cf', run: tapCount },
       { icon: '➕', label: '더하기', mode: 'add', color: '#e9f3ff', run: addQuiz },
@@ -55,7 +55,7 @@
       { icon: '🔟', label: '10 만들기', mode: 'ten', color: '#d0f4de', run: tenQuiz },
       { icon: '❓', label: '빠진 숫자', mode: 'seq', color: '#ffd9e8', run: seqQuiz },
       { icon: '📏', label: '크기 순서', mode: 'order', color: '#e2ece9', run: orderQuiz },
-      { icon: '✏️', label: '숫자 따라 쓰기', color: '#ffd6a5', run: function () { KidTrace.start(main, ['digits'], home); } }
+      { icon: '✏️', say: '쓰고 싶은 숫자를 골라요', label: '숫자 따라 쓰기', color: '#ffd6a5', run: function () { KidTrace.start(main, ['digits'], home); } }
     ]);
   }
   function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, onFinish: home }); }

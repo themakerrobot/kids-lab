@@ -18,7 +18,7 @@
   .mem-tip { text-align: center; color: #666; font-size: 17px; margin: -4px 0 10px; }
   .card.done { opacity: .6; }
   .stats { display: flex; justify-content: space-between; max-width: 760px; margin: 0 auto 12px; font-weight: 800; font-size: 20px; }
-  .simon { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: 420px; margin: 0 auto; }
+  .simon { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: min(420px, calc(100vh - 230px)); margin: 0 auto; }
   .simon button { aspect-ratio: 1; border-radius: 26px; font-size: 70px; opacity: .72; transition: .1s; }
   .simon button.lit { opacity: 1; transform: scale(1.06); box-shadow: 0 0 30px #fff; }
   .seq-show { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; font-size: 50px; min-height: 70px; }
@@ -120,7 +120,7 @@
     function fitText() {
       if (!document.body.contains(board)) { window.removeEventListener('resize', fitText); return; }
       /* 칸 수를 바꿔 가며 화면 안에 다 들어오는 가장 큰 카드를 고른다 */
-      var G = 12, n = cards.length, W = Math.min(main.clientWidth - 24, 900), H = Math.max(200, innerHeight - board.getBoundingClientRect().top - scrollY - 22), best = 0;
+      var G = 12, n = cards.length, W = Math.min(main.clientWidth - 24, 900), H = Math.max(200, innerHeight - board.getBoundingClientRect().top - main.scrollTop - 22), best = 0;
       for (var c = 3; c <= 7; c++) { var rows = Math.ceil(n / c), size = Math.min((W - G * (c - 1)) / c, (H - G * (rows - 1)) / rows, 210); if (n % c === 0 && size > best + 1 || !best) { best = size; cols = c; } }
       if (W < H * .8 && n === 6 && Math.min((W - G) / 2, (H - 2 * G) / 3, 210) > best) { best = Math.min((W - G) / 2, (H - 2 * G) / 3, 210); cols = 2; }
       best = Math.max(56, Math.floor(best)); board.style.gridTemplateColumns = 'repeat(' + cols + ',' + best + 'px)';
