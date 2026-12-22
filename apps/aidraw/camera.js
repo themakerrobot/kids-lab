@@ -1,6 +1,6 @@
 /* 종이 그림 읽기: 카메라에 비친 종이에서 선만 뽑아 흰 바탕 검은 선으로 만든다.
    easydraw(circulus, THE MAKER)의 js/camera.js를 고쳐 쓴 것이다. Apache-2.0 (model/LICENSE, NOTICE.md).
-   바꾼 것: 계속 읽지 않고 한 장을 찍어 그림판으로 옮기게, 그림이 있는 칸을 함께 돌려주게 했다.
+   바꾼 것: 계속 읽지 않고 한 장을 찍어 그림판으로 옮기게, 그림이 있는 칸을 함께 돌려주게, 공책 줄을 빼게 했다.
    모두 기기 안에서 하고, 사진은 저장하지 않는다. */
 (function (global) {
   'use strict';
@@ -8,6 +8,8 @@
   const RADIUS = 12;       // 둘레 평균을 내는 넓이
   const DARK = 0.80;       // 둘레 평균보다 이만큼 어두워야 선
   const STEP = 16;         // 밝기 차이가 적어도 이만큼
+  const FAINT = 0.93;      // 공책 줄을 찾을 때는 이만큼 흐린 것도 본다
+  const SEEN = 0.35;       // 줄의 이만큼은 잉크로 잡혔을 때만 줄을 뺀다
   const SPECK = 0.0012;    // 이보다 작은 점은 잡티
   const LEAST = 0.0025;    // 선이 이보다 적으면 빈 종이
   const STROKE = 0.06;     // 그림 크기에 견준 선 굵기
@@ -33,16 +35,21 @@
     }
 
     // 2. 선: 둘레 종이보다 어두운 곳 (그늘은 선이 되지 않는다)
-    const ink = new Uint8Array(n);
+    const ink = new Uint8Array(n), faint = new Uint8Array(n), depth = new Float32Array(n);   // faint: 흐린 공책 줄까지 / depth: 둘레보다 어두운 비율
     for (let y = 0; y < N; y++) {
       const y0 = Math.max(0, y - RADIUS), y1 = Math.min(N, y + RADIUS + 1);
       for (let x = 0; x < N; x++) {
         const x0 = Math.max(0, x - RADIUS), x1 = Math.min(N, x + RADIUS + 1);
         const sum = I[y1 * (N + 1) + x1] - I[y0 * (N + 1) + x1] - I[y1 * (N + 1) + x0] + I[y0 * (N + 1) + x0];
         const mean = sum / ((y1 - y0) * (x1 - x0)), g = grey[y * N + x];
+        depth[y * N + x] = (mean - g) / mean;
         if (g < mean * DARK && mean - g > STEP) ink[y * N + x] = 1;
+        if (g < mean * FAINT && mean - g > STEP / 3) faint[y * N + x] = 1;
       }
     }
+
+    // 2-1. 공책 줄(가로줄·세로줄·모눈)을 뺀다
+    unrule(ink, faint, depth, N);
 
     // 3. 잡티와, 네모 가장자리에 닿은 것(손가락·종이 끝)은 버린다
     const label = new Int32Array(n), stack = new Int32Array(n);
@@ -131,6 +138,77 @@
     const out = new Uint8Array(N * N);
     for (let p = 0; p < out.length; p++) out[p] = d[p] <= r ? 1 : 0;
     return out;
+  }
+
+  /* 공책 줄 빼기. 줄이 얼마나 진한지 재서 그보다 진한 것만 그림으로 본다(그림 선을 깎지 않는다).
+     그림이 줄과 비슷하게 흐리면, 줄 자리의 가는 토막만 지운다 */
+  function unrule(ink, faint, depth, N) {
+    const across = findLines(faint, N, false), down = findLines(faint, N, true); if (!across.length && !down.length) return;
+    /* 줄이 너무 연해서 애초에 잉크로 잡히지 않았으면 뺄 것도 없다. 건드리면 그림만 상한다.
+       그림과 겹친 줄에 속지 않게, 줄마다가 아니라 줄들의 가운데 값으로 정한다 */
+    const seen = (l, v2) => { let n = 0, all = 0; l.forEach((v, u) => { all++; for (const k of [0, -1, 1]) { const q = Math.round(v) + k; if (q >= 0 && q < N && ink[v2 ? u * N + q : q * N + u]) { n++; break; } } }); return n / all; };
+    const cover = across.map(l => seen(l, false)).concat(down.map(l => seen(l, true))).sort((a, b) => a - b);
+    if (cover[cover.length >> 1] < SEEN) return;
+    const near = new Uint8Array(N * N), dark = [], mine = [];
+    for (const [lines, v2] of [[across, false], [down, true]]) for (const l of lines) l.forEach((v, u) => {
+      let best = 0; for (let k = Math.round(v) - 3; k <= Math.round(v) + 3; k++) if (k >= 0 && k < N) { const p = v2 ? u * N + k : k * N + u; near[p] = 1; if (Math.abs(k - v) <= 1.5) best = Math.max(best, depth[p]); }
+      dark.push(best);
+    });
+    for (let p = 0; p < N * N; p++) if (ink[p] && !near[p]) mine.push(depth[p]);
+    const part = (a, f) => a.length ? a.sort((x, y) => x - y)[Math.floor((a.length - 1) * f)] : 0, rule = part(dark, 0.75), pen = part(mine, 0.6);
+    if (mine.length > 40 && pen > rule * 1.2) {
+      /* 줄과 그림의 가운데 진하기를 기준으로 삼고, 진한 점에 맞닿은 점까지 그림으로 되살린다 */
+      const cut = rule + (pen - rule) * 0.4, strong = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) strong[p] = ink[p] && depth[p] > cut ? 1 : 0;
+      for (let p = 0; p < N * N; p++) if (ink[p] && !strong[p]) { const x = p % N; if (!((x > 0 && strong[p - 1]) || (x < N - 1 && strong[p + 1]) || strong[p - N] || strong[p + N])) ink[p] = 0; }
+      return;
+    }
+    wipe(ink, across, N, false); wipe(ink, down, N, true);
+  }
+  function wipe(ink, lines, N, down) {
+    const at = down ? (u, v) => u * N + v : (u, v) => v * N + u, src = ink.slice();
+    for (const l of lines) l.forEach((v, u) => {
+      let c = -1; for (const k of [0, -1, 1]) { const q = Math.round(v) + k; if (c < 0 && q >= 0 && q < N && src[at(u, q)]) c = q; } if (c < 0) return;
+      let a = c, b = c; while (a > 0 && src[at(u, a - 1)]) a--; while (b < N - 1 && src[at(u, b + 1)]) b++;
+      if (b - a + 1 <= 3) for (let k = a; k <= b; k++) ink[at(u, k)] = 0;
+    });
+  }
+  /* 공책 줄 찾기: 한쪽 끝에서 반대쪽 끝까지 이어지는 가는 선만 줄로 본다. 그림의 선은 끝에서 끝까지 가지 않는다.
+     한 칸씩 따라가므로 조금 기울거나 휜 종이도 된다. down이 참이면 세로줄. 줄마다 [칸 번호] = 자리 */
+  function findLines(faint, N, down) {
+    const at = down ? (u, v) => u * N + v : (u, v) => v * N + u, THIN = 5, lines = [];
+    /* u칸에서 v 가까이 있는 가는 토막 [처음, 끝]. 두꺼우면 'thick', 없으면 null */
+    function run(mask, u, v, near) {
+      let c = -1;
+      for (let d = 0; d <= near && c < 0; d++) { if (v - d >= 0 && v - d < N && mask[at(u, v - d)]) c = v - d; else if (v + d >= 0 && v + d < N && mask[at(u, v + d)]) c = v + d; }
+      if (c < 0) return null;
+      let a = c, b = c; while (a > 0 && mask[at(u, a - 1)] && c - a <= THIN) a--; while (b < N - 1 && mask[at(u, b + 1)] && b - c <= THIN) b++;
+      return b - a + 1 > THIN ? 'thick' : [a, b];
+    }
+    function follow(u0, v0, dir, s0) {
+      const path = []; let v = v0, s = s0, gap = 0, hit = 0, over = 0, u = u0;
+      for (u = u0 + dir; u >= 0 && u < N; u += dir) {
+        const p = v + s; if (p < 0 || p > N - 1) return { path, hit, over, s, end: true };
+        const q = run(faint, u, Math.round(p), 2);
+        if (q === 'thick') { v = p; over++; gap = 0; }
+        else if (q) { const c = (q[0] + q[1]) / 2, k = path.length < 14 ? 0.25 : 0.06; s = Math.max(-0.4, Math.min(0.4, s + k * (c - p))); v = p + 0.5 * (c - p); hit++; gap = 0; }
+        else { v = p; if (++gap > 26) return { path, hit, over, s, end: false }; }
+        path.push([u, v]);
+      }
+      return { path, hit, over, s, end: true };
+    }
+    for (const f of [0.5, 0.25, 0.75, 0.1, 0.9]) {
+      const u0 = Math.round(f * (N - 1));
+      for (let v = 0; v < N; v++) {
+        if (!faint[at(u0, v)]) continue;
+        const q = run(faint, u0, v, 0); if (q === 'thick') { while (v < N && faint[at(u0, v)]) v++; continue; }
+        v = q[1]; const c = (q[0] + q[1]) / 2;
+        if (lines.some(l => l[u0] !== undefined && Math.abs(l[u0] - c) < 2.5)) continue;
+        const a = follow(u0, c, 1, 0), b = follow(u0, c, -1, a.path.length > 20 ? -a.s : 0), span = a.path.length + b.path.length, hit = a.hit + b.hit, over = a.over + b.over;
+        if (!a.end || !b.end || span < N * 0.5 || over > span * 0.6 || hit < 0.62 * (span - over)) continue;
+        const l = []; l[u0] = c; for (const [u, w] of a.path) l[u] = w; for (const [u, w] of b.path) l[u] = w; lines.push(l);
+      }
+    }
+    return lines;
   }
 
   global.PaperCam = { read: read, GUIDE: GUIDE };
