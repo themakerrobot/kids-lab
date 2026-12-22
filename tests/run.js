@@ -186,6 +186,8 @@ async function runtime(b) {
     for (const a of APPS.filter(a => !process.env.R02_APPS || process.env.R02_APPS.split(',').includes(a.id))) {
       /* 앱마다 새 세션: 한 세션에서 오래 돌리면 쉬는 시간 안내(20분)가 떠서 누르기를 막는다 */
       const p = await newPage(b, devices['Pixel 7'], true);
+      /* 정답 표시는 0.9초 뒤 다음 문제로 넘어가며 사라진다. 컴퓨터가 바쁘면 그 사이를 놓치므로, 화면 안에서 붙는 순간 세어 둔다 */
+      await p.addInitScript(() => { window.__right = 0; new MutationObserver(ms => ms.forEach(m => { const has = c => /(^|\s)right(\s|$)/.test(c || ''); if (m.target.matches('.kl-choice') && has(m.target.className) && !has(m.oldValue)) window.__right++; })).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true }); });
       await p.goto(BASE + 'apps/' + a.id + '/index.html'); await p.waitForTimeout(150);
       const n = await p.locator('.kl-menu-item').count();
       for (let i = 0; i < n; i++) {
@@ -214,10 +216,11 @@ async function runtime(b) {
           for (let j = 0; j < cnt && !solved; j++) {
             const dim = await p.evaluate(j => { const e = document.querySelectorAll('.kl-stage .kl-choice')[j]; return !e || e.classList.contains('dim'); }, j);
             if (dim) continue;
+            const right0 = await p.evaluate(() => window.__right);
             await ch.nth(j).click({ force: true, timeout: 3000 }).catch(() => { });
             /* 누른 칸에 ⭕ 또는 ✗ 표시가 붙을 때까지 기다린다 (고정 시간만 기다리면 느린 기기에서 헛돈다) */
-            await p.waitForFunction(j => { const e = document.querySelectorAll('.kl-stage .kl-choice')[j]; return !e || document.querySelector('.kl-stage .kl-choice.right') || e.classList.contains('wrong-mark'); }, j, { timeout: 3000 }).catch(() => { });
-            if (await p.locator('.kl-stage .kl-choice.right').count()) solved = true;
+            await p.waitForFunction(([j, r]) => { const e = document.querySelectorAll('.kl-stage .kl-choice')[j]; return window.__right > r || !e || e.classList.contains('wrong-mark'); }, [j, right0], { timeout: 3000 }).catch(() => { });
+            if (await p.evaluate(r => window.__right > r, right0)) solved = true;
             /* 한 번만 고르는 실험형(뜰까 가라앉을까): 고르면 단추가 모두 잠기고 다음으로 넘어간다 */
             else if (await p.evaluate(() => { const cs = [...document.querySelectorAll('.kl-stage .kl-choice')]; return cs.length && cs.every(c => c.disabled); })) { solved = true; await p.evaluate(() => { const w = document.querySelector('.kl-stage .kl-choice.wrong-mark'); if (w) w.classList.add('right-once'); }); }
             else if (first) {
