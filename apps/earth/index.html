@@ -98,7 +98,7 @@
       { icon: '🌏', say: '오늘 지킨 약속을 눌러요', label: '오늘의 지구 약속', color: '#d0f4de', run: promise }
     ]);
   }
-  function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, onFinish: home }); }
+  function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, read: true, onFinish: home }); }
   function why(text) { return function () { var st = document.querySelector('.kl-ask'); if (st) st.appendChild(el('div', { style: 'text-align:center' }, [el('div', { class: 'why', text: '💡 ' + text })])); K.speak(text); }; }
 
   function sortQuiz() {

@@ -78,8 +78,8 @@
     quiz('word', 8, function (i, lv) {
       var n = lv === 1 ? 2 : lv === 2 ? 3 : 4;
       var opts = K.sample(WORDS, n); var ans = K.pick(opts);
-      if (lv >= 4 && i % 2) return { prompt: ans[1], big: true, say: 'What is this?', sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, cls: 'text', say: o[0], sayLang: 'en-US' }; }) };
-      return { prompt: ans[0], sub: lv <= 2 ? ans[2] : '', say: ans[0], sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[1], correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
+      if (lv >= 4 && i % 2) return { prompt: ans[1], big: true, ask: '영어로 뭘까요?', say: 'What is this?', sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, cls: 'text', say: o[0], sayLang: 'en-US' }; }) };
+      return { prompt: ans[0], ask: '알맞은 그림을 골라요', sub: lv <= 2 ? ans[2] : '', say: ans[0], sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[1], correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
     });
   }
   function firstLetter() {
@@ -87,14 +87,14 @@
       var w = K.pick(WORDS); var first = w[0][0].toUpperCase();
       var letters = ABC.map(function (a) { return a[0]; });
       var wrong = K.sample(letters, lv === 1 ? 2 : 3, [first]);
-      return { prompt: w[1] + '<div style="font-size:30px;color:#777">_' + w[0].slice(1) + '</div>', big: true, say: w[0], sayLang: 'en-US', cols: wrong.length + 1, choices: K.shuffle([first].concat(wrong)).map(function (x) { return { html: lv >= 3 ? x.toLowerCase() : x, correct: x === first, say: x, sayLang: 'en-US' }; }) };
+      return { prompt: w[1] + '<div style="font-size:30px;color:#777">_' + w[0].slice(1) + '</div>', big: true, ask: '첫 글자를 골라요', say: w[0], sayLang: 'en-US', cols: wrong.length + 1, choices: K.shuffle([first].concat(wrong)).map(function (x) { return { html: lv >= 3 ? x.toLowerCase() : x, correct: x === first, say: x, sayLang: 'en-US' }; }) };
     });
   }
   function colorQuiz() {
     quiz('color', 8, function (i, lv) {
       var n = lv === 1 ? 3 : 4; var opts = K.sample(COLORS, n); var ans = K.pick(opts);
-      if (lv >= 3 && i % 2) return { prompt: '<span class="color-chip" style="background:' + ans[1] + '"></span>', say: 'What color is this?', sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, cls: 'text', say: o[0], sayLang: 'en-US' }; }) };
-      return { prompt: ans[0], sub: lv === 1 ? ans[2] : '', say: ans[0], sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: '<span class="color-chip" style="background:' + o[1] + '"></span>', correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
+      if (lv >= 3 && i % 2) return { prompt: '<span class="color-chip" style="background:' + ans[1] + '"></span>', ask: '무슨 색일까요?', say: 'What color is this?', sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, cls: 'text', say: o[0], sayLang: 'en-US' }; }) };
+      return { prompt: ans[0], ask: '알맞은 색을 골라요', sub: lv === 1 ? ans[2] : '', say: ans[0], sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: '<span class="color-chip" style="background:' + o[1] + '"></span>', correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
     });
   }
   function numQuiz() {
@@ -102,8 +102,8 @@
       var max = lv === 1 ? 5 : 10; var ans = K.randInt(1, max);
       var wrong = []; while (wrong.length < 3) { var w = K.randInt(1, max); if (w !== ans && wrong.indexOf(w) < 0) wrong.push(w); }
       var emo = K.pick(['🍎', '⭐', '🐥', '🎈', '🍪']);
-      if (lv >= 3) return { prompt: NUMS[ans], say: NUMS[ans], sayLang: 'en-US', cols: 4, choices: K.shuffle([ans].concat(wrong)).map(function (x) { return { html: lv >= 4 ? emo.repeat(x) : String(x), correct: x === ans, cls: lv >= 4 ? 'small' : '', say: NUMS[x], sayLang: 'en-US' }; }) };
-      return { prompt: emo.repeat(ans), say: 'How many?', sayLang: 'en-US', cols: 4, choices: K.shuffle([ans].concat(wrong)).map(function (x) { return { html: lv === 1 ? x + '<div style="font-size:18px">' + NUMS[x] + '</div>' : NUMS[x], cls: lv === 1 ? '' : 'text', correct: x === ans, say: NUMS[x], sayLang: 'en-US' }; }) };
+      if (lv >= 3) return { prompt: NUMS[ans], ask: '몇일까요?', say: NUMS[ans], sayLang: 'en-US', cols: 4, choices: K.shuffle([ans].concat(wrong)).map(function (x) { return { html: lv >= 4 ? emo.repeat(x) : String(x), correct: x === ans, cls: lv >= 4 ? 'small' : '', say: NUMS[x], sayLang: 'en-US' }; }) };
+      return { prompt: emo.repeat(ans), ask: '모두 몇 개일까요?', say: 'How many?', sayLang: 'en-US', cols: 4, choices: K.shuffle([ans].concat(wrong)).map(function (x) { return { html: lv === 1 ? x + '<div style="font-size:18px">' + NUMS[x] + '</div>' : NUMS[x], cls: lv === 1 ? '' : 'text', correct: x === ans, say: NUMS[x], sayLang: 'en-US' }; }) };
     });
   }
   function caseQuiz() {
@@ -116,7 +116,7 @@
   function greetQuiz() {
     quiz('greet', 8, function (i, lv) {
       var opts = K.sample(GREET, lv === 1 ? 2 : 3); var ans = K.pick(opts);
-      return { prompt: ans[2] + ' ' + ans[0], say: ans[0], sayLang: 'en-US', cols: opts.length, choices: opts.map(function (o) { return { html: o[1], cls: 'text', correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
+      return { prompt: ans[2] + ' ' + ans[0], ask: '무슨 뜻일까요?', say: ans[0], sayLang: 'en-US', cols: opts.length, choices: opts.map(function (o) { return { html: o[1], cls: 'text', correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
     });
   }
   /* ---------- 영단어 단계 ---------- */
@@ -164,7 +164,7 @@
         var opts = K.shuffle([ans].concat(K.sample(src.filter(function (x) { return x !== ans; }), n - 1)));
         var en = function (o) { return { html: o[0], cls: 'text', correct: o === ans, say: o[0], sayLang: 'en-US' }; };
         if (kind === 'pic') return { key: 'p' + ans[0], prompt: ans[1], big: true, sub: '영어로 뭘까요?', say: 'What is this?', sayLang: 'en-US', cols: 2, choices: opts.map(en) };
-        if (kind === 'word2pic') return { key: 'w' + ans[0], prompt: ans[0], sub: lv <= 2 ? ans[2] : '', say: ans[0], sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[1], correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
+        if (kind === 'word2pic') return { key: 'w' + ans[0], prompt: ans[0], ask: '알맞은 그림을 골라요', sub: lv <= 2 ? ans[2] : '', say: ans[0], sayLang: 'en-US', cols: n, choices: opts.map(function (o) { return { html: o[1], correct: o === ans, say: o[0], sayLang: 'en-US' }; }) };
         if (kind === 'mean') return { key: 'm' + ans[0], prompt: ans[0], sub: '우리말 뜻은?', say: ans[0], sayLang: 'en-US', cols: 2, choices: opts.map(function (o) { return { html: o[2], cls: 'text', correct: o === ans }; }) };
         if (kind === 'rmean') return { key: 'r' + ans[0], prompt: ans[2], sub: '영어로는?', say: ans[2] + '. 영어로는?', cols: 2, choices: opts.map(en) };
         return { key: 'l' + ans[0], prompt: '🔊', big: true, sub: '잘 듣고 알맞은 낱말을 골라요', say: ans[0], sayLang: 'en-US', cols: 2, choices: opts.map(en) };

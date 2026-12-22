@@ -46,7 +46,7 @@
       { icon: '🌟', say: '한 칸을 누르고 소리 내어 따라 말해요', label: '나의 좋은 점', color: '#ffe4a1', run: praise }
     ]);
   }
-  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, onFinish: home }); }
+  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, read: true, onFinish: home }); }
   function moodNow() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     main.appendChild(el('div', { class: 'kl-prompt', text: '지금 기분이 어때요?' }));
@@ -106,7 +106,7 @@
   function praise() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var p = K.requireProfile();
-    main.appendChild(el('div', { class: 'kl-prompt', text: p.name + '의 좋은 점을 따라 말해요!' }));
+    main.appendChild(el('div', { class: 'kl-prompt', text: (p.name === '친구' ? '나' : p.name) + '의 좋은 점을 따라 말해요!' }));
     var g = el('div', { class: 'kl-menu' });
     K.shuffle(PRAISE).slice(0, 6).forEach(function (t) { var b = el('button', { class: 'kl-menu-item', style: 'min-height:120px;background:#fff8ec' }, el('div', { class: 'kl-menu-label', text: t, style: 'font-size:24px' })); b.addEventListener('click', function () { K.speak(t.replace(/\s\S+$/, '')); K.sfx.star(); K.addStar(1); K.event('praise'); b.style.background = '#e3f7cf'; }); g.appendChild(b); });
     main.appendChild(g);

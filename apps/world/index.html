@@ -84,7 +84,7 @@
       { icon: '🗺️', say: '나라를 눌러 인사말을 들어요', label: '나라 카드 (' + C.length + ')', color: '#ece6f5', run: cards }
     ]);
   }
-  function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, onFinish: home }); }
+  function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, read: true, onFinish: home }); }
 
   function flagQuiz() {
     quiz('flag', function (i, lv) {

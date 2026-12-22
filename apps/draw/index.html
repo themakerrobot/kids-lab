@@ -71,7 +71,7 @@
       { icon: '🖌️', say: '색을 고르고 손가락으로 그려요', label: '자유롭게 그리기', color: '#ffd9e8', run: function () { studio(null); } },
       { icon: '✏️', say: '그리고 싶은 그림을 골라요', label: '따라 그리고 색칠하기', color: '#fff3c4', run: function () { KidSketch.start(main, home); } },
       { icon: '🖍️', say: '그리고 싶은 그림을 골라요', label: '그림 보고 그리기', color: '#ffe4d6', run: templates },
-      { icon: '💡', label: '오늘의 그림 주제', color: '#e9f3ff', run: function () { var t = TOPICS[new Date().getDate() % TOPICS.length]; K.speak('오늘의 주제는 ' + t + K.josa(t, '이에요/예요')); studio(null, t); } },
+      { icon: '💡', label: '오늘의 그림 주제', color: '#e9f3ff', run: function () { var t = TOPICS[new Date().getDate() % TOPICS.length]; K.speak('오늘의 주제는 ' + t + K.josa(t, '이에요/예요') + '. 떠오르는 대로 그려 볼까요?'); studio(null, t); } },
       { icon: '🖼️', say: '내가 그린 그림이 모여 있어요', label: '내 갤러리 (' + d.drawings.length + ')', color: '#e3f7cf', run: gallery }
     ]);
   }

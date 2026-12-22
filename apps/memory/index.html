@@ -15,7 +15,7 @@
   .card .b.word { flex-direction: column; background: #fff8dc; font-weight: 900; line-height: 1.15; text-align: center; padding: 4px; word-break: keep-all; overflow-wrap: anywhere; }
   .card .b.word small { display: block; font-size: .62em; font-weight: 800; color: var(--g-dark); }
   .card.done .b, .card.done .b.word { background: #e3f7cf; }
-  .mem-tip { text-align: center; color: #666; font-size: 17px; margin: -4px 0 10px; }
+  .mem-tip { text-align: center; color: var(--g-dark); font-weight: 800; font-size: 19px; margin: -4px 0 10px; }
   .card.done { opacity: .6; }
   .stats { display: flex; justify-content: space-between; max-width: 760px; margin: 0 auto 12px; font-weight: 800; font-size: 20px; }
   .simon { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; max-width: min(420px, calc(100vh - 230px)); margin: 0 auto; }
@@ -56,6 +56,8 @@
     });
   }
   function say(v) { if (v.lang === 'en') K.speakEn(v.say); else K.speak(v.say); }
+  /* 똑같은 두 장을 찾는 카드의 안내 [보이는 글, 들리는 말] */
+  function tip(set) { if (PAIR[set]) return PAIR[set]; var w = { hangul: '글자', abc: '글자', numbers: '숫자' }[set] || '그림'; return ['같은 ' + w + ' 두 장을 찾아요', '두 장씩 뒤집어서 같은 ' + w + K.josa(w, '을/를') + ' 찾아요']; }
   var PAIR = {
     kword: ['그림과 낱말이 짝이에요', '그림과 맞는 낱말을 찾아요'],
     eword: ['그림과 영어 낱말이 짝이에요', '그림과 맞는 영어 낱말을 찾아요'],
@@ -94,7 +96,7 @@
     var moves = 0, matched = 0, open = [], lock = false; var start = Date.now();
     var stats = el('div', { class: 'stats' }, [el('span', { text: '단계 ' + lv + ' · 짝 ' + pairs + '개' }), el('span', { id: 'mv', text: '뒤집기 0번' })]);
     main.appendChild(stats);
-    if (PAIR[set]) main.appendChild(el('div', { class: 'mem-tip', text: PAIR[set][0] }));
+    main.appendChild(el('div', { class: 'mem-tip', text: tip(set)[0] }));
     var board = el('div', { class: 'board', style: 'grid-template-columns:repeat(' + cols + ',1fr)' });
     var faces = [];
     cards.forEach(function (v) {
@@ -122,7 +124,7 @@
       /* 칸 수를 바꿔 가며 화면 안에 다 들어오는 가장 큰 카드를 고른다 */
       var G = 12, n = cards.length, W = Math.min(main.clientWidth - 24, 900), H = Math.max(200, innerHeight - board.getBoundingClientRect().top - main.scrollTop - 22), best = 0;
       for (var c = 3; c <= 7; c++) { var rows = Math.ceil(n / c), size = Math.min((W - G * (c - 1)) / c, (H - G * (rows - 1)) / rows, 210); if (n % c === 0 && size > best + 1 || !best) { best = size; cols = c; } }
-      if (W < H * .8 && n === 6 && Math.min((W - G) / 2, (H - 2 * G) / 3, 210) > best) { best = Math.min((W - G) / 2, (H - 2 * G) / 3, 210); cols = 2; }
+      if (n === 6 && Math.min((W - G) / 2, (H - 2 * G) / 3, 210) > best) { best = Math.min((W - G) / 2, (H - 2 * G) / 3, 210); cols = 2; }
       best = Math.max(56, Math.floor(best)); board.style.gridTemplateColumns = 'repeat(' + cols + ',' + best + 'px)';
       var cw = best;
       faces.forEach(function (f) { f[0].style.fontSize = Math.round(f[1] ? Math.max(12, Math.min(34, (cw - 8) / f[1])) : Math.max(20, Math.min(54, cw * 0.6))) + 'px'; });
@@ -135,7 +137,7 @@
       var res = el('div', { class: 'kl-card kl-result' }, [el('div', { class: 'kl-result-emoji', text: '🏆' }), el('div', { class: 'kl-result-title', text: '모두 찾았어요!' }), el('div', { class: 'kl-result-score', html: '뒤집기 ' + moves + '번 · ' + sec + '초' + (great && lv < 5 ? '<div class="kl-levelup">🎊 단계 ' + (lv + 1) + K.josa(lv + 1, '으로/로') + ' 올라갔어요!</div>' : '') }), el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary', text: '🔁 한 번 더', onclick: function () { game(set); } }), el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: home })])]);
       main.insertBefore(res, board); K.speak('모두 찾았어요! 잘했어요');
     }
-    K.speak(PAIR[set] ? PAIR[set][1] : '같은 그림을 찾아요');
+    K.speak(tip(set)[1]);
   }
   function simon() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
@@ -161,17 +163,17 @@
     function next() {
       if (round >= 6) { box.innerHTML = ''; if (score >= 5 && lv < 5) K.setLevel('gone', lv + 1); box.appendChild(el('div', { class: 'kl-result' }, [el('div', { class: 'kl-result-emoji', text: '👀' }), el('div', { class: 'kl-result-title', text: score + ' / 6 찾았어요!' }), el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary', text: '🔁 한 번 더', onclick: gone }), el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: home })])])); if (score >= 5) { K.sfx.win(); K.confetti(); K.event('win'); } return; }
       var n = lv + 2; var items = K.sample(SETS.animals.concat(SETS.fruits, SETS.vehicles), n); var goneItem = K.pick(items);
-      box.innerHTML = ''; box.appendChild(el('div', { class: 'kl-prompt', text: '잘 기억해요!' }));
+      box.innerHTML = ''; box.appendChild(el('div', { class: 'kl-prompt', text: '하나가 사라질 거예요. 잘 봐 두세요!' }));
       var show = el('div', { class: 'seq-show', text: items.join(' ') }); box.appendChild(show);
       setTimeout(function () {
-        show.textContent = items.filter(function (x) { return x !== goneItem; }).join(' ');
+        show.textContent = lv <= 2 ? items.map(function (x) { return x === goneItem ? '❓' : x; }).join(' ') : items.filter(function (x) { return x !== goneItem; }).join(' ');
         box.querySelector('.kl-prompt').textContent = '무엇이 사라졌을까요?';
         K.speak('무엇이 사라졌을까요?');
         var ch = el('div', { class: 'kl-choices cols4', style: 'margin-top:14px' });
         K.shuffle([goneItem].concat(K.sample(SETS.animals.concat(SETS.fruits, SETS.vehicles), 3, items))).forEach(function (x) { var b = el('button', { class: 'kl-choice', text: x }); b.addEventListener('click', function () { if (x === goneItem) { b.classList.add('right'); K.sfx.correct(); K.addStar(1); K.event('correct'); score++; round++; setTimeout(next, 800); } else { b.classList.add('wrong', 'wrong-mark'); K.nope('아니에요'); setTimeout(function () { b.classList.add('dim'); }, 400); } }); ch.appendChild(b); });
         box.appendChild(ch);
-      }, 2500 + lv * 300);
-      K.speak('잘 기억해요');
+      }, 3600 + lv * 300);
+      K.speak('하나가 사라질 거예요. 잘 봐 두세요');
     }
     next();
   }

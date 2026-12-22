@@ -199,7 +199,7 @@
       return {
         key: 'read' + it.words.join(' '),
         prompt: sentenceHTML(it.words) + '<div class="hint-row"><button class="rd-help" data-say="' + it.words.join(' ') + '">🔊 문장 듣기</button></div>',
-        say: null, cols: opts.length,
+        say: null, ask: '읽고 맞는 그림을 골라요', cols: opts.length,
         choices: K.shuffle(opts).map(function (o) { return { html: o.scene, correct: o.ok, say: o.ok ? it.words.join(' ') : null }; })
       };
     });
@@ -213,7 +213,7 @@
       return {
         key: 'pick' + it.words.join(' '),
         prompt: '<div style="font-size:22px;margin-bottom:6px">그림에 맞는 문장은?</div>' + it.scene,
-        say: null, cols: 1,
+        say: null, ask: '그림에 맞는 문장은?', cols: 1,
         choices: K.shuffle(opts).map(function (o) { return { html: '<div class="sent-choice">' + K.esc(o.words.join(' ')) + '</div>', correct: o.ok, say: o.ok ? o.words.join(' ') : null }; })
       };
     });
@@ -238,7 +238,7 @@
       return {
         key: 'josa' + noun + (atSubj ? 's' : 'o') + lv,
         prompt: sc([P[pr[0]], P[pr[1]]]) + '<div class="rd-sentence" style="margin-top:8px">' + parts.join(' ') + '</div>',
-        say: null, cols: opts.length,
+        say: null, ask: '빈칸에 들어갈 글자를 골라요', cols: opts.length,
         choices: K.shuffle(opts).map(function (o) { return { html: '<div class="rd-choice-word">' + o + '</div>', correct: o === ans, say: o === ans ? subj(pr[0]) + ' ' + obj(pr[1]) + ' ' + verbFor(pr[1]) : null }; })
       };
     });

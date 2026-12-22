@@ -111,9 +111,9 @@
       var n = lv === 1 ? 2 : lv === 2 ? 3 : 4;
       var opts = K.sample(WORDS, n); var ans = K.pick(opts);
       if (lv >= 4 && i % 2 === 1) {
-        return { prompt: ans[1], big: true, say: ans[0], cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, cls: 'text', say: o[0] }; }) };
+        return { prompt: ans[1], big: true, ask: '그림에 맞는 낱말을 골라요', say: ans[0], cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, cls: 'text', say: o[0] }; }) };
       }
-      return { prompt: ans[0], say: ans[0], cols: n, choices: opts.map(function (o) { return { html: o[1], correct: o === ans, say: o[0] }; }) };
+      return { prompt: ans[0], ask: '낱말에 맞는 그림을 골라요', say: ans[0], cols: n, choices: opts.map(function (o) { return { html: o[1], correct: o === ans, say: o[0] }; }) };
     }, onFinish: home });
   }
 

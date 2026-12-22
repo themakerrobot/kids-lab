@@ -155,7 +155,7 @@
       return {
         key: 'find' + ans.word,
         prompt: '🔊 무슨 낱말일까요? <button class="rd-help" data-say="' + ans.word + '">다시 듣기</button>' + (lv <= 2 ? '<div class="rd-pic" style="font-size:64px;margin-top:6px">' + ans.pic + '</div>' : ''),
-        say: ans.word, cols: Math.min(opts.length, 2),
+        say: ans.word, ask: '무슨 낱말일까요?', cols: Math.min(opts.length, 2),
         choices: K.shuffle(opts).map(function (o) { return { html: '<div class="rd-choice-word">' + o.word + '</div>', correct: o === ans }; })
       };
     });

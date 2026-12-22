@@ -64,7 +64,7 @@
     if (p.bought && p.bought.length) main.appendChild(el('div', { class: 'kl-hint', text: '모아서 산 것: ' + p.bought.join(' ') }));
     else main.appendChild(el('div', { class: 'kl-hint', text: '돈을 계획해서 쓰는 연습을 해요' }));
   }
-  function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, onFinish: home }); }
+  function quiz(mode, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: 8, make: make, read: true, onFinish: home }); }
 
   function needQuiz() {
     quiz('need', function (i, lv) {

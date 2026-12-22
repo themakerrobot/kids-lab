@@ -69,22 +69,25 @@
 
     var cv = el('canvas'); var ctx = cv.getContext('2d');
     var cellPx = 40;
-    var info = el('div', { class: 'info', text: theme[2] });
-    var moveInfo = el('div', { class: 'info', text: '0번' });
+    var goal = (size === 'stars' ? '별을 다 모으고 ' : '') + theme[2];
+    var info = el('div', { class: 'info', text: goal });
+    var moveInfo = el('div', { class: 'info' });
+    function count() { moveInfo.textContent = size === 'stars' ? '⭐ ' + collected + '/' + (collected + stars.length) : moves + '번'; }
+    count();
     var mzwrap = el('div', { class: 'mzwrap' }, cv);
     var dpad = el('div', { class: 'dpad' });
     [['', ''], ['⬆️', 0], ['', ''], ['⬅️', 3], ['🧭', 'c'], ['➡️', 1], ['', ''], ['⬇️', 2], ['', '']].forEach(function (b) {
       if (b[0] === '') { dpad.appendChild(el('span')); return; }
       var bt = el('button', { text: b[0], class: b[1] === 'c' ? 'c' : '' });
       if (b[1] !== 'c') bt.addEventListener('click', function () { move(b[1]); });
-      else bt.addEventListener('click', function () { K.speak(theme[2]); });
+      else bt.addEventListener('click', function () { K.speak(goal); });
       dpad.appendChild(bt);
     });
     var padRow = el('div', { class: 'padrow' });
     [['⬅️', 3], ['⬆️', 0], ['⬇️', 2], ['➡️', 1], ['🧭', 'c']].forEach(function (b) {
       var bt = el('button', { text: b[0], class: b[1] === 'c' ? 'c' : '' });
       if (b[1] !== 'c') bt.addEventListener('click', function () { move(b[1]); });
-      else bt.addEventListener('click', function () { K.speak(theme[2]); });
+      else bt.addEventListener('click', function () { K.speak(goal); });
       padRow.appendChild(bt);
     });
     var side = el('div', { class: 'side' });
@@ -150,9 +153,9 @@
     function move(d) {
       if (done) return; var c = cells[py][px]; var dd = [[0, -1], [1, 0], [0, 1], [-1, 0]][d];
       if (c.walls[d]) { K.sfx.wrong(); cv.style.transform = 'translateX(4px)'; setTimeout(function () { cv.style.transform = ''; }, 120); return; }
-      px += dd[0]; py += dd[1]; moves++; moveInfo.textContent = moves + '번'; K.sfx.pop();
+      px += dd[0]; py += dd[1]; moves++; K.sfx.pop();
       stars = stars.filter(function (s) { if (s[0] === px && s[1] === py) { collected++; K.sfx.star(); K.addStar(1); return false; } return true; });
-      draw();
+      count(); draw();
       if (px === w - 1 && py === h - 1) {
         if (size === 'stars' && stars.length) { K.toast('별을 모두 모아야 해요! ⭐ ' + stars.length + '개 남음'); K.speak('별을 모두 모아야 해요'); return; }
         done = true; K.event('win'); K.addStar(2); K.sfx.win(); K.confetti(); K.setProgress({ wins: (K.progress().wins || 0) + 1 });
@@ -169,7 +172,7 @@
     var sx, sy; cv.addEventListener('pointerdown', function (e) { sx = e.clientX; sy = e.clientY; });
     cv.addEventListener('pointerup', function (e) { if (sx == null) return; var dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return; move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0)); sx = null; });
     layout();
-    K.speak(theme[2]); try { cv.focus(); } catch (e) { }
+    K.speak(goal + '. 화살표를 눌러서 움직여요'); try { cv.focus(); } catch (e) { }
   }
   home();
 })();

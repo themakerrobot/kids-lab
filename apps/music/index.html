@@ -94,7 +94,7 @@
     fixed(true);
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var box = el('div', { class: 'scroller' });
-    box.appendChild(el('div', { class: 'kl-hint', text: '건반을 눌러요! 키보드 1~8 또는 A S D F G H J K' }));
+    box.appendChild(el('div', { class: 'kl-hint', text: '건반을 눌러요!' + (matchMedia('(pointer: fine)').matches ? ' 키보드 1~8 또는 A S D F G H J K' : '') }));
     main.appendChild(box);
     var count = 0; var pn = buildPiano(function () { count++; if (count === 20) { K.addStar(1); K.event('play'); } });
     main.appendChild(pn.el);
@@ -153,11 +153,13 @@
     foot.appendChild(el('div', { class: 'kl-row', style: 'margin:0' }, el('button', { class: 'speak-btn', text: '🔊 노래 들어보기', onclick: function () { seq.forEach(function (i, k) { setTimeout(function () { pn.play(i); }, k * 380); }); } })));
     main.appendChild(pn.el);
   }
+  /* 첫째·둘째 소리가 날 때 그 번호를 반짝여 준다 */
+  function light(k) { var b = main.querySelectorAll('.kl-choice')[k]; if (b) { b.classList.add('reading'); setTimeout(function () { b.classList.remove('reading'); }, 500); } }
   function pitchQuiz() {
     quiz('pitch', 8, function (i, lv) {
       var a = K.randInt(0, 7), b = K.randInt(0, 7); if (Math.abs(a - b) < (lv >= 3 ? 1 : 3)) b = a < 4 ? Math.min(7, a + (lv >= 3 ? 1 : 3)) : Math.max(0, a - (lv >= 3 ? 1 : 3)); if (a === b) b = a === 7 ? 6 : a + 1;
       var high = i % 2 === 0;
-      return { key: 'pitch' + a + '-' + b + '-' + (high ? 'h' : 'l'), prompt: '🔊 두 소리를 듣고 ' + (high ? '더 높은' : '더 낮은') + ' 소리는?', say: null, cols: 2, choices: [{ html: '1️⃣', correct: high ? a > b : a < b }, { html: '2️⃣', correct: high ? b > a : b < a }], after: function () { setTimeout(function () { K.sfx.note(NOTES[a][1], 0.5); }, 300); setTimeout(function () { K.sfx.note(NOTES[b][1], 0.5); }, 1100); } };
+      return { key: 'pitch' + a + '-' + b + '-' + (high ? 'h' : 'l'), prompt: '🔊 두 소리를 듣고 ' + (high ? '더 높은' : '더 낮은') + ' 소리는?', cols: 2, choices: [{ html: '1️⃣', correct: high ? a > b : a < b }, { html: '2️⃣', correct: high ? b > a : b < a }], play: function () { [a, b].forEach(function (n, k) { setTimeout(function () { K.sfx.note(NOTES[n][1], 0.5); light(k); }, 150 + k * 800); }); } };
     });
   }
   function earQuiz() {
@@ -166,7 +168,7 @@
       /* 1단계는 보기를 3개만 골라 같은 문제가 덜 반복되게 한다 */
       var nOpt = lv === 1 ? 3 : Math.min(4, pool.length);
       var ans = K.pick(pool); var opts = K.shuffle(pool).slice(0, nOpt); if (opts.indexOf(ans) < 0) opts[0] = ans;
-      return { key: 'ear' + ans + '-' + opts.slice().sort().join(','), prompt: '🔊 어떤 음일까요? (다시 들으려면 여기를 눌러요)', cols: opts.length, choices: K.shuffle(opts).map(function (n) { return { html: NOTES[n][2] + '<div style="font-size:26px">' + NOTES[n][0] + '</div>', correct: n === ans }; }), after: function (stage) { var f = function () { K.sfx.note(NOTES[ans][1], 0.6); }; setTimeout(f, 300); stage.querySelector('.kl-prompt').addEventListener('click', f); stage.querySelector('.kl-prompt').style.cursor = 'pointer'; } };
+      return { key: 'ear' + ans + '-' + opts.slice().sort().join(','), prompt: '🔊 소리를 듣고 어떤 음인지 골라요', cols: opts.length, choices: K.shuffle(opts).map(function (n) { return { html: NOTES[n][2] + '<div style="font-size:26px">' + NOTES[n][0] + '</div>', correct: n === ans }; }), play: function () { K.sfx.note(NOTES[ans][1], 0.6); } };
     });
   }
   function rhythm() {

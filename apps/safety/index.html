@@ -17,6 +17,7 @@
   .road .zebra { position: absolute; left: 45%; top: 0; bottom: 0; width: 10%; background: repeating-linear-gradient(#fff 0 20px, #888 20px 40px); }
   .road .car { position: absolute; top: 80px; font-size: 60px; transition: left 2.5s linear; }
   .road .kid { position: absolute; left: 47%; bottom: -10px; font-size: 60px; transition: bottom 2s linear; }
+  .keypad button.call { background: #8ac926; box-shadow: 0 5px 0 #6aa31a; }
 </style>
 </head>
 <body data-app="safety">
@@ -43,7 +44,7 @@
       { icon: '🆘', label: '이럴 땐 어떻게?', mode: 'place', color: '#d0f4de', run: placeQuiz }
     ]);
   }
-  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, onFinish: home }); }
+  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, read: true, onFinish: home }); }
   function lightGame() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     var box = el('div', { class: 'kl-stage kl-center' }); main.appendChild(box);
@@ -90,7 +91,7 @@
       var dial = el('div', { class: 'dial', text: '' }); box.appendChild(dial);
       var pad = el('div', { class: 'keypad' });
       ['1', '2', '3', '4', '5', '6', '7', '8', '9', '지우기', '0', '📞'].forEach(function (k) {
-        var b = el('button', { text: k, style: k.length > 1 ? 'font-size:20px' : '' });
+        var b = el('button', { text: k, class: k === '📞' ? 'call' : '', 'aria-label': k === '📞' ? '전화 걸기' : k, style: k === '지우기' ? 'font-size:20px' : '' });
         b.addEventListener('click', function () {
           K.sfx.pop();
           if (k === '지우기') { typed = typed.slice(0, -1); }
@@ -100,7 +101,7 @@
         });
         pad.appendChild(b);
       });
-      box.appendChild(pad); K.speak(c[0].replace(/^\S+\s/, '') + '. 어디에 전화할까요?');
+      box.appendChild(pad); K.speak(c[0].replace(/^\S+\s/, '') + '. 어디에 전화할까요?' + (round ? '' : ' 불이 나거나 다치면 일일구, 경찰은 일일이예요. 번호를 누르고 초록 전화 단추를 눌러요'));
     }
     next();
   }

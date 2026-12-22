@@ -445,7 +445,10 @@ main:has(.kl-quiztop) > .kl-back { float: left; margin: 0 14px 0 0; position: re
 .kl-ask .kl-prompt { margin-bottom: 10px; font-size: 40px; }
 .kl-ask .kl-prompt.speakable { position: static; padding: 0 34px; }
 .kl-ask .kl-prompt.speakable::after { top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; background: var(--g-tint); opacity: 1; font-size: 21px; display: flex; align-items: center; justify-content: center; }
-.kl-ask .kl-sub { margin: 0 0 8px; }
+.kl-ask .kl-sub { margin: 0 0 8px; color: #4b5162; font-weight: 700; }
+.kl-ask .kl-sub.todo { font-size: 26px; color: var(--g-dark, #2a2f3d); line-height: 1.35; }
+/* 읽어 주는 보기 */
+.kl-stage.quiz .kl-choice.reading { background: #ffe08a; outline: 4px solid var(--kl-honey, #f2b33d); outline-offset: 2px; }
 .kl-stage.quiz .kl-choice { box-shadow: 0 6px 0 rgba(0,0,0,.24); }
 .kl-stage.quiz .kl-choice:active { box-shadow: 0 2px 0 rgba(0,0,0,.24); }
 .kl-stage.quiz .kl-choice.dim { opacity: 1; background: #d8d2c5; color: #5e5a50; box-shadow: none; }
@@ -492,7 +495,8 @@ main > .kl-prompt ~ div > .kl-stage.quiz { min-height: min(640px, calc(100vh - v
   main > .kl-prompt ~ div > .kl-stage.quiz { min-height: min(620px, calc(100vh - var(--head) - 142px)); min-height: min(620px, calc(100dvh - var(--head) - 142px)); }
   .kl-ask .kl-prompt.speakable { padding: 0 40px; } .kl-ask .kl-prompt.speakable::after { top: 7px; right: 7px; }
   .kl-stage.quiz > .kl-choices:not(.cols1) { grid-auto-rows: minmax(clamp(80px, 15vh, 132px), auto); }
-  .kl-ask .kl-sub { font-size: 18px; }
+  .kl-ask .kl-sub { font-size: 18px; } .kl-ask .kl-sub.todo { font-size: 21px; }
+  .kl-stage.quiz .cols3 > .kl-choice.text { font-size: 22px; }
   .kl-ask .sit, .kl-ask .story { font-size: 23px; } .kl-ask .thing, .kl-ask .item { font-size: 84px; } .kl-ask .thing-l, .kl-ask .item-l { font-size: 24px; }
   .kl-ask .qword { font-size: 38px; } .kl-ask .qsub { font-size: 18px; }
   .kl-stage.quiz .kl-choice .opt:not(.big) { font-size: 18px; }

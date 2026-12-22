@@ -128,10 +128,10 @@
   var WRONG_MAX = 12;
   function wrongKey(mode) { return APP_ID + ':' + (mode || '-'); }
   function plainQ(q) {
-    if (!q || q.after) return null;
+    if (!q || q.after || q.play) return null;
     return {
       key: qkey(q), prompt: q.prompt, say: q.say || null, sayLang: q.sayLang || null,
-      sub: q.sub || null, cols: q.cols || null, big: !!q.big, explain: q.explain || null, explainSay: q.explainSay || null,
+      sub: q.sub || null, ask: q.ask || null, read: q.read == null ? null : q.read, cols: q.cols || null, big: !!q.big, explain: q.explain || null, explainSay: q.explainSay || null,
       choices: (q.choices || []).map(function (c) { return { html: String(c.html), correct: !!c.correct, say: c.say || null, sayLang: c.sayLang || null, cls: c.cls || null }; })
     };
   }
@@ -416,6 +416,15 @@
     return t.replace(/\s{2,}/g, ' ').trim();
   }
   var speakSeq = 0, lastUtter = null;
+  /* 메뉴를 누르면 이름을 말한다. 곧바로 이어지는 안내가 그 이름을 자르지 않게, 이름이 끝나면 말한다.
+     안내에 이름이 그대로 들어 있으면("몇 개일까?" → "몇 개일까요?") 두 번 듣지 않게 바로 바꿔 말한다. */
+  var labelUtter = null, labelAt = 0, labelText = '';
+  function bare(t) { return String(t).replace(/[^가-힣0-9A-Za-z]|요(?![가-힣])/g, ''); }
+  function speakLabel(name, more) {
+    var t = String(name).replace(/\s*\([\d\s\/~]*\)/g, '').replace(/([가-힣]+)↔/g, function (m, w) { return w + josa(w, '과/와') + ' '; });
+    if (!speak(t + (more ? (/[?!.]$/.test(t) ? ' ' : '. ') + more : ''))) return;
+    labelUtter = lastUtter; labelAt = Date.now(); labelText = bare(name);
+  }
   function speak(text, opts) {
     opts = opts || {};
     var st = meta().settings;
@@ -435,12 +444,19 @@
       var my = ++speakSeq;
       var go = function () {
         if (my !== speakSeq) return;
+        /* 다 말한 뒤에 할 일. 끝났다는 신호가 안 오는 기기도 있어 넉넉히 기다렸다가 넘어간다 */
+        if (opts.then) {
+          var over = false, fin = function () { if (over) return; over = true; if (my === speakSeq) opts.then(); };
+          u.onend = fin; setTimeout(fin, 1500 + text.length * 260 / u.rate);
+        }
         try { speechSynthesis.resume(); } catch (e) { }
         lastUtter = u; /* 말하는 도중 가비지 수거로 끊기지 않게 잡아 둔다 */
         speechSynthesis.speak(u);
         ttsUnlocked = true;
       };
-      if (speechSynthesis.speaking || speechSynthesis.pending) {
+      if (labelUtter && Date.now() - labelAt < 500 && (speechSynthesis.speaking || speechSynthesis.pending) && bare(text).indexOf(labelText) < 0) {
+        labelUtter.onend = go; labelUtter = null; setTimeout(function () { if (lastUtter !== u) go(); }, 2600);
+      } else if (speechSynthesis.speaking || speechSynthesis.pending) {
         speechSynthesis.cancel();
         if (IOS) go(); else setTimeout(go, 80);
       } else go();
@@ -706,7 +722,28 @@
     return out;
   }
 
+  /* ---------- 무엇을 하라는 문제인지 ----------
+     카드에는 "🧸 인형"만 있고 질문은 소리로만 나오거나, 거꾸로 소리로는 "가" 한 글자만 나오면 아이는 할 일을 모른다.
+     q.ask에 할 일을 적는다. 없으면 말(say)이나 카드 글에서 찾아, 화면과 소리 양쪽에 꼭 나오게 한다. */
+  var ASKS = /(까요|나요|은|는|것|을|를|면|개|요)\s*\?|얼마|골라|찾아|눌러|어느|무엇|무슨|몇|누구|어떤|어떻|어디/;
+  function plain(html) { return el('div', { html: String(html || '').replace(/<(div|small|br|p)\b/g, ' <$1') }).textContent.replace(/\s+/g, ' ').trim(); }
+  function askOf(q) {
+    var card = plain(q.prompt) + ' ' + plain(q.sub), ko = !q.sayLang || q.sayLang === 'ko-KR', say = ko ? String(q.say || '') : '';
+    var last = (say.match(/[^.!?]+[.!?]*/g) || []).pop() || '', said = ASKS.test(say);
+    last = last.trim();
+    /* "🐘 코끼리" 밑에 "코끼리는 어디에 살까요?" 대신 "어디에 살까요?" */
+    var word = card.replace(/[^가-힣 ]/g, '').trim();
+    if (word && last.indexOf(word) === 0) last = last.slice(word.length).replace(/^(은|는|이|가)?\s+/, '');
+    return {
+      /* 카드에 질문이 없으면 보여 줄 줄 */
+      show: q.ask ? (card.indexOf(q.ask) < 0 ? q.ask : '') : !ASKS.test(card) && ASKS.test(last) && (/까요/.test(last) || !/[=＝]/.test(card)) ? last : '',
+      /* 소리에 질문이 없으면 먼저 말할 줄 */
+      tell: said ? '' : q.ask || (ASKS.test(plain(q.sub)) ? plain(q.sub) : !/</.test(q.prompt) && ASKS.test(q.prompt) ? q.prompt : '')
+    };
+  }
+
   function runQuiz(cfg) {
+    var lastTell = '';
     var root = typeof cfg.el === 'string' ? document.querySelector(cfg.el) : cfg.el;
     var total = cfg.total || 8, idx = 0, score = 0, tries = 0, locked = false;
     var level = cfg.level || (cfg.mode ? getLevel(cfg.mode) : 1);
@@ -732,9 +769,11 @@
       var ask = el('div', { class: 'kl-ask' }); stage.appendChild(ask);
       if (q.review) ask.appendChild(el('div', { class: 'kl-again', text: '🔁 지난번에 어려웠던 문제예요' }));
       var promptEl = el('div', { class: 'kl-prompt' + (q.big ? ' big' : ''), html: q.prompt });
-      if (q.say) { promptEl.classList.add('speakable'); promptEl.addEventListener('click', function () { speak(q.say, { lang: q.sayLang || 'ko-KR' }); }); }
+      if (q.say || q.play) { promptEl.classList.add('speakable'); promptEl.addEventListener('click', function () { ask1(q); }); }
       ask.appendChild(promptEl);
+      var todo = askOf(q);
       if (q.sub) ask.appendChild(el('div', { class: 'kl-sub', html: q.sub }));
+      if (todo.show) ask.appendChild(el('div', { class: 'kl-sub todo', text: todo.show }));
       var fb = el('div', { class: 'kl-feedback' });
       ask.appendChild(fb);
       var grid = el('div', { class: 'kl-choices cols' + (q.cols || Math.min(q.choices.length, 4)) });
@@ -743,6 +782,7 @@
         b.addEventListener('click', function () {
           if (locked) return;
           if (c.say) speak(c.say, { lang: c.sayLang || q.sayLang || 'ko-KR' });
+          else if (c.correct) stopSpeak();   /* 보기를 읽어 주던 중이면 멈춘다 */
           if (c.correct) {
             locked = true; sfx.correct(); b.classList.add('right');
             b.classList.add('right-mark');
@@ -778,8 +818,26 @@
         grid.appendChild(b);
       });
       stage.appendChild(grid);
-      if (q.say && cfg.autoSay !== false) setTimeout(function () { speak(q.say, { lang: q.sayLang || 'ko-KR' }); }, 250);
+      /* 할 일 → 문제 → 보기 차례로 들려준다. 같은 할 일은 한 판에 한 번만 */
+      setTimeout(function () {
+        if (questions[idx] !== q || locked || !stage.isConnected) return;
+        var auto = function () { if (questions[idx] === q && !locked && (q.play || cfg.autoSay !== false)) ask1(q); };
+        if (todo.tell && todo.tell !== lastTell) { lastTell = todo.tell; if (!speak(todo.tell, { then: auto })) auto(); } else auto();
+      }, 250);
       if (q.after) q.after(stage);
+    }
+    function ask1(q) {
+      if (q.play) q.play();
+      if (q.say) speak(q.say, { lang: q.sayLang || 'ko-KR', then: (q.read == null ? cfg.read : q.read) ? function () { readChoices(q, 0); } : null });
+    }
+    /* 글만 있는 보기는 글을 못 읽는 아이가 고를 수 없다. 하나씩 짚어 가며 읽어 준다 (누르면 바로 멈춘다) */
+    function readChoices(q, i) {
+      var c = q.choices[i], b = stage.querySelectorAll('.kl-choice')[i];
+      if (!c || !b || questions[idx] !== q || locked || !stage.isConnected) return;
+      var t = c.say && !c.sayLang ? c.say : stripEmoji(plain(c.html));
+      if (!/[가-힣]/.test(t)) return;
+      b.classList.add('reading'); setTimeout(function () { b.classList.remove('reading'); }, 1200);
+      speak(t, { then: function () { readChoices(q, i + 1); } });
     }
     function showExplain(q) {
       var card = el('div', { class: 'kl-explain' }, [el('div', { class: 'kl-explain-body', html: q.explain })]);
@@ -886,7 +944,7 @@
         lv ? el('div', { class: 'kl-menu-level', text: '단계 ' + lv }) : null
       ]);
       /* say: 들어가서 무엇을 하면 되는지. 글을 모르는 아이는 이 말을 듣고 시작한다 */
-      b.addEventListener('click', function () { sfx.click(); speak(it.label + (it.say ? '. ' + it.say : '')); toTop(); it.run(); });
+      b.addEventListener('click', function () { sfx.click(); speakLabel(it.label, it.say); toTop(); it.run(); });
       grid.appendChild(b);
     });
     root.appendChild(grid);
@@ -894,7 +952,7 @@
     Promise.resolve().then(function () { var page = root.closest('main') || root; if (grid.parentNode === root && !page.querySelector('.kl-back, .kl-cover')) root.insertBefore(cover(), root.firstChild); });
     return grid;
   }
-  function backButton(fn) { var b = el('button', { class: 'kl-back', text: '◀ 뒤로', onclick: function () { sfx.click(); fn(); } }); return b; }
+  function backButton(fn) { var b = el('button', { class: 'kl-back', text: '◀ 뒤로', onclick: function () { sfx.click(); stopSpeak(); fn(); } }); return b; }
 
   global.KidLab = {
     meta: meta, saveMeta: saveMeta, data: data, mutate: mutate, loadData: loadData, saveData: saveData,

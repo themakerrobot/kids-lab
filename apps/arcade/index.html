@@ -98,7 +98,7 @@
   var SYL = '가나다라마바사아자차카타파하고노도로모보소오조호'.split('');
   function makeRound(lv) {
     var t, pool, show, say;
-    if (lv <= 1) { pool = ['1', '2', '3', '4', '5', '6', '7', '8', '9']; t = K.pick(pool); show = t; say = K.numToKo(t); }
+    if (lv <= 1) { pool = ['1', '2', '3', '4', '5', '6', '7', '8', '9']; t = K.pick(pool); show = t; say = '숫자 ' + K.numToKo(t); }
     else if (lv === 2) { pool = CONS; t = K.pick(pool); show = t; say = CNAME[CONS.indexOf(t)]; }
     else if (lv === 3) { pool = SYL; t = K.pick(pool); show = t; say = t; }
     else if (lv === 4) {

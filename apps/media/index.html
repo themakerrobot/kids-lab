@@ -119,7 +119,7 @@
     ]);
     main.appendChild(el('div', { class: 'kl-hint', text: '인터넷과 영상 속 글을 똑똑하게 보는 연습이에요' }));
   }
-  function quiz(mode, make, total) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total || 6, make: make, onFinish: home }); }
+  function quiz(mode, make, total) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total || 6, make: make, read: true, onFinish: home }); }
   /* 맞히면 까닭을 한 줄 보여 준다 */
   function why(text) { return function () { var st = document.querySelector('.kl-ask'); if (st) st.appendChild(el('div', { style: 'text-align:center' }, [el('div', { class: 'why', text: '💡 ' + text })])); K.speak(text); }; }
   function pickOpts(good, bad, lv) { var b = lv <= 1 ? bad.slice(0, 1) : bad; return K.shuffle([good].concat(b)); }
@@ -129,7 +129,7 @@
       var a = K.pick(ADS);
       return {
         key: 'a' + a[2], prompt: '<div class="post' + (a[3] ? ' ad' : '') + '"><div class="who"><i>' + (a[3] ? '🏪' : '📌') + '</i>' + K.esc(a[0]) + '</div><div class="pic">' + a[1] + '</div><div class="txt">' + K.esc(a[2]) + '</div></div>',
-        sub: '이 글은 무엇일까요?', say: a[2] + '. 이 글은 광고일까요, 정보일까요?', cols: 2,
+        sub: '이 글은 무엇일까요?', say: a[2].replace(/[.!?]?$/, function (e) { return e || '.'; }) + ' 이 글은 광고일까요, 정보일까요?', cols: 2,
         choices: [{ html: '<div class="opt">🛒 광고<br><small>사라고 해요</small></div>', correct: a[3] }, { html: '<div class="opt">ℹ️ 정보<br><small>알려 줘요</small></div>', correct: !a[3] }],
         onCorrect: why(a[4]), hold: 2800
       };

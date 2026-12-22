@@ -46,12 +46,12 @@
       { icon: '🚀', label: '하늘과 우주', mode: 'space', color: '#cfd8ff', run: spaceQuiz }
     ]);
   }
-  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, onFinish: home }); }
+  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, read: true, onFinish: home }); }
   function soundQuiz() {
     quiz('sound', 8, function (i, lv) {
       var n = lv === 1 ? 3 : 4; var opts = K.sample(ANIMALS.slice(0, lv <= 2 ? 10 : 20), n); var ans = K.pick(opts);
       if (lv >= 3 && i % 2) return { prompt: ans[0], big: true, say: ans[1] + K.josa(ans[1], '은/는') + ' 어떻게 울까요?', cols: n, choices: opts.map(function (o) { return { html: o[2], cls: 'text', correct: o === ans, say: o[2] }; }) };
-      return { prompt: '🔊 "' + ans[2] + '" 누구일까요?', say: ans[2] + ', ' + ans[2] + '. 누구일까요?', cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, say: o[1] + ', ' + o[2] }; }) };
+      return { read: false, prompt: '🔊 "' + ans[2] + '" 누구일까요?', say: ans[2] + ', ' + ans[2] + '. 누구일까요?', cols: n, choices: opts.map(function (o) { return { html: o[0], correct: o === ans, say: o[1] + ', ' + o[2] }; }) };
     });
   }
   function habitatQuiz() {

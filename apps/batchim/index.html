@@ -210,7 +210,7 @@
         key: 'read' + ans.word,
         /* 막히면 도움 단추로 한 번 들어볼 수 있다 */
         prompt: '<div class="rd-word">' + ans.word + '</div><div style="font-size:22px;margin:6px 0">읽고 맞는 그림을 골라요</div><button class="rd-help" data-say="' + ans.word + '">🔊 도움 듣기</button>',
-        say: null, cols: opts.length,
+        say: null, ask: '읽고 맞는 그림을 골라요', cols: opts.length,
         choices: K.shuffle(opts).map(function (o) { return { html: '<div class="rd-choice-pic">' + o.pic + '</div>', correct: o === ans, say: o === ans ? o.word : null }; })
       };
     }, { autoSay: false });

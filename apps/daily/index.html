@@ -67,7 +67,7 @@
       { icon: '🏢', say: '엘리베이터에서 무엇을 할까요?', label: '엘리베이터 타기', color: '#e2ece9', run: function () { Elevator.start(main, home); } }
     ]);
   }
-  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, onFinish: home }); }
+  function quiz(mode, total, make) { main.innerHTML = ''; main.appendChild(K.backButton(home)); var box = el('div'); main.appendChild(box); K.runQuiz({ el: box, mode: mode, total: total, make: make, read: true, onFinish: home }); }
 
   function checklist() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
