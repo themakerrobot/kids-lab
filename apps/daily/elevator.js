@@ -47,7 +47,7 @@
     '.ev-ctl .bell { background: #ffd9d9; }' +
     '.ev-go { align-self: center; }' +
     '.ev-legend { background: #e9f3ff; border-radius: 14px; padding: 8px 12px; font-weight: 800; font-size: 16px; line-height: 1.5; color: #1d4f7a; }' +
-    '.ev-cnt { flex: 0 0 auto; min-height: 44px; border-radius: 14px; background: #fff; padding: 6px 10px; font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,.1); white-space: nowrap; }' +
+    '.ev-cnt { flex: 0 0 auto; min-height: 44px; border-radius: 14px; background: #fff; padding: 6px 10px; font-size: 15px; font-weight: 800; box-shadow: 0 3px 0 rgba(0,0,0,.1); white-space: nowrap; } .ev-cnt em { font-style: normal; }' +
     '.ev-cnt[aria-pressed="true"] { background: #d9f2c4; }' +
     '.ev-shaft.wide { width: 210px; } .ev-shaft.wide .ev-car { right: auto; left: 34px; width: 92px; gap: 1px; } .ev-shaft.wide .ev-car .kid { font-size: 1em; }' +
     '.ev-shaft.wide .ev-floor.here { color: #1d4f7a; background: #dbe9f8; }' +
@@ -56,7 +56,21 @@
     '.ev-riders span { background: #fff; border-radius: 14px; padding: 5px 12px; font-size: 18px; font-weight: 900; line-height: 1.5; }' +
     '.ev-panel button.hint { box-shadow: 0 0 0 4px #ff9d3a; } .ev-panel button.here { color: #1d4f7a; background: #dbe9f8; }' +
     '.ev-panel.many { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }' +
+    /* 안에서 보기: 유리창 너머로 층 그림 띠가 지나가고, 문이 열리면 그 층이 보인다 */
+    '.ev-cab { display: none; position: relative; border-radius: 18px; overflow: hidden; background: #d9c7a8; padding: 0 12px 0; box-shadow: inset 0 0 0 5px #b89f76; }' +
+    '.ev-body.in .ev-cab { display: flex; flex-direction: column; flex: 0 0 46%; } .ev-body.in .ev-shaft { display: none; } .ev-body.in .ev-side > .ev-led { display: none; }' +
+    '.ev-cab-led { align-self: center; z-index: 2; margin-top: 8px; min-width: 96px; padding: 1px 14px; border-radius: 10px; background: #1f2430; color: #ff9d3a; font-family: monospace; font-weight: 900; font-size: 30px; text-align: center; }' +
+    '.ev-win { position: relative; flex: 1 1 0; min-height: 0; margin: 6px 6% 0; overflow: hidden; border-radius: 10px 10px 0 0; box-shadow: 0 0 0 5px #8a7550; }' +
+    '.ev-strip { position: absolute; left: 0; right: 0; top: 0; height: 100%; transition: transform .75s linear; }' +
+    '.ev-sc { position: relative; height: 100%; box-sizing: border-box; border-bottom: 10px solid #7c6f5c; display: flex; align-items: flex-end; justify-content: space-evenly; font-size: calc(var(--cab, 200px) * .17); line-height: 1; }' +
+    '.ev-sc b { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,.88); color: #333; border-radius: 10px; padding: 3px 12px; font-size: 16px; line-height: 1.3; white-space: nowrap; }' +
+    '.ev-sc span { margin-bottom: calc(var(--cab, 200px) * .22); } .ev-sc .dr { width: 17%; max-width: 74px; height: 62%; max-height: 190px; background: #a9744f; border-radius: 6px 6px 0 0; box-shadow: inset 0 0 0 3px #855637; color: #fff; font-size: 12px; font-weight: 900; text-align: center; padding-top: 6px; }' +
+    '.ev-gd { position: absolute; top: 0; bottom: 0; width: 50%; box-sizing: border-box; border: solid #aebccb; border-width: 16px 12px 30px; background: rgba(214,232,250,.28); transition: transform .5s; }' +
+    '.ev-gd.l { left: 0; border-right-width: 9px; } .ev-gd.r { right: 0; border-left-width: 9px; } .ev-cab.open .ev-gd.l { transform: translateX(-92%); } .ev-cab.open .ev-gd.r { transform: translateX(92%); }' +
+    '.ev-people { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 8px; font-size: calc(var(--cab, 200px) * .24); line-height: 1; pointer-events: none; }' +
+    '.ev-people span { position: relative; } .ev-people i { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); background: #fff; border-radius: 10px; padding: 2px 9px; font-style: normal; font-size: 16px; font-weight: 900; line-height: 1.35; white-space: nowrap; box-shadow: 0 2px 0 rgba(0,0,0,.15); }' +
     '@media (max-width: 760px) {' +
+    '  .ev-cnt em { display: none; } .ev-cnt { min-width: 44px; font-size: 20px !important; }' +
     '  .ev-panel.many { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }' +
     '  .ev-shaft.wide { width: 142px; } .ev-shaft.wide .ev-car { left: 28px; width: 66px; } .ev-wait { padding-right: 4px; } .ev-cnt { font-size: 13px; padding: 6px 8px; } .ev-riders span { font-size: 15px; padding: 4px 8px; }' +
     '  .ev-shaft { width: 74px; } .ev-car { left: 28px; } .ev-floor { font-size: 11px; padding-left: 4px; }' +
@@ -65,10 +79,13 @@
     '  .ev-ctl button { font-size: 16px; min-height: 50px; }' +
     '}' +
     /* 가로로 눕힌 폰: 층 버튼을 여섯 칸으로 펴서 덜 밀게 한다 */
-    '@media (max-height: 460px) and (min-width: 480px) { .ev-panel, .ev-panel.many { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } .ev-panel button { min-height: 44px; max-width: 48px; font-size: 16px; } .ev-led { font-size: 24px; padding: 0; } .ev-side { gap: 6px; } .ev-ctl button { min-height: 44px; } .ev-riders { min-height: 0; }' +
+    /* 세로로 긴 폰·태블릿: 위에 안쪽 화면, 아래에 버튼 */
+    '@media (max-width: 820px) and (orientation: portrait) { .ev-body.in { flex-direction: column; } .ev-body.in .ev-cab { flex: 0 0 40%; } }' +
+    '@media (max-height: 460px) and (min-width: 480px) { .ev-body.in .ev-cab { flex: 0 0 36%; } .ev-cab-led { font-size: 18px; margin-top: 6px; } .ev-gd { border-width: 8px 8px 14px; } .ev-panel, .ev-panel.many { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } .ev-panel button { min-height: 44px; max-width: 48px; font-size: 16px; } .ev-led { font-size: 24px; padding: 0; } .ev-side { gap: 6px; } .ev-ctl button { min-height: 44px; } .ev-riders { min-height: 0; }' +
     /* 층 숫자·말·손님을 한 줄에 놓고 나머지를 버튼에 준다 */
     '  .ev-side.keys { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; }' +
-    '  .ev-side.keys .ev-msg { font-size: 15px; } .ev-side.keys .ev-keys { grid-column: 1 / -1; min-height: 0; height: 100%; } .ev-side.keys .ev-ctl { grid-column: 1 / -1; grid-row: 3; } }';
+    '  .ev-side.keys .ev-msg { font-size: 15px; } .ev-side.keys .ev-keys { grid-column: 1 / -1; min-height: 0; height: 100%; } .ev-side.keys .ev-ctl { grid-column: 1 / -1; grid-row: 3; }' +
+    '  .ev-body.in .ev-side.keys { grid-template-columns: minmax(0, 1fr) auto; } }';
   var styled = false;
   function addStyle() { if (styled) return; styled = true; document.head.appendChild(el('style', { text: CSS })); }
 
@@ -121,7 +138,7 @@
   function sayCount(f) { if (countOn()) K.speak(f.label.charAt(0) === 'B' ? '지하 ' + K.numToKo(+f.label.slice(1)) : /^\d+$/.test(f.label) ? K.numToKo(+f.label) : f.say); }
   function countButton() {
     var b = el('button', { class: 'ev-cnt', title: '지나가는 층을 세어 주는 소리' });
-    function draw() { var on = countOn(); b.textContent = on ? '🔢 층 세기' : '🔕 조용히'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    function draw() { var on = countOn(); b.innerHTML = on ? '🔢<em> 층 세기</em>' : '🔕<em> 조용히</em>'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', '층 세는 소리'); }
     b.addEventListener('click', function () { K.setProgress({ elevCount: !countOn() }); draw(); K.sfx.click(); K.speak(countOn() ? '층을 세면서 갈게요' : '조용히 갈게요'); });
     draw(); return b;
   }
@@ -132,6 +149,40 @@
       var y = inner.clientHeight * (1 - (i + 0.5) / n) - box.clientHeight / 2;
       if (quick || !box.scrollTo) box.scrollTop = y; else box.scrollTo({ top: y, behavior: 'smooth' });
     } };
+  }
+  /* ---------- 안에서 보기 ----------
+     층 그림을 위에서 아래로 이어 붙인 띠를 엘리베이터 위치만큼 밀어 준다. 문은 유리라 지나가는 층이 보인다. */
+  var WALLS = ['#f6e7d7', '#e8f0fa', '#f7eaf0', '#edf5e6', '#fbf2da', '#eeeaf8'], DECO = ['🌷', '🚲', '📦', '🧸', '🛴', '🐶', '☂️', '⚽', '🐱', '🎈'];
+  function sceneOf(f, i) {
+    var bg = WALLS[i % WALLS.length], name = floorName(f), in_ = '<span>' + DECO[i * 3 % DECO.length] + '</span>';
+    if (f.label.charAt(0) === 'B') { bg = '#b9c0c9'; in_ = '<span>🚗</span><span>🚙</span>'; }
+    else if (f.label === 'RF') { bg = '#bfe3ff'; in_ = '<span>🌇</span><span>🌿</span>'; }
+    else if (f.ground) { bg = '#dff0cf'; in_ = '<span>🌳</span><span>📮</span>'; }
+    else in_ = '<div class="dr">' + f.label + '01호</div>' + in_ + '<div class="dr">' + f.label + '02호</div>';
+    return el('div', { class: 'ev-sc', style: 'background:' + bg, html: '<b>' + K.esc(name) + '</b>' + in_ + '<span class="gst"></span>' });
+  }
+  function makeCabin(floors) {
+    var n = floors.length, strip = el('div', { class: 'ev-strip' }), sc = floors.map(sceneOf);
+    for (var i = n - 1; i >= 0; i--) strip.appendChild(sc[i]);
+    var led = el('div', { class: 'ev-cab-led', 'aria-hidden': 'true' }), people = el('div', { class: 'ev-people' });
+    var box = el('div', { class: 'ev-cab' }, [led, el('div', { class: 'ev-win' }, [strip, el('div', { class: 'ev-gd l' }), el('div', { class: 'ev-gd r' })]), people]);
+    return {
+      box: box,
+      at: function (i, arrow) { strip.style.transform = 'translateY(' + -(n - 1 - i) * 100 + '%)'; led.textContent = (arrow || '') + floors[i].label; },
+      door: function (open) { box.classList.toggle('open', open); },
+      people: function (list) { people.innerHTML = '<span>🧒</span>' + list.map(function (p) { return '<span>' + p[0] + '<i>' + K.esc(p[1]) + '</i></span>'; }).join(''); },
+      guest: function (i, html) { sc[i].querySelector('.gst').textContent = html; },
+      sign: function (i, d) { sc[i].querySelector('b').textContent = floorName(floors[i]) + ' · ' + d[1]; sc[i].querySelector('.gst').textContent = d[0]; },
+      fit: function () { if (box.clientHeight) box.style.setProperty('--cab', Math.min(box.clientHeight, box.clientWidth) + 'px'); }
+    };
+  }
+  /* 안·밖을 바꾸는 단추. 고른 것은 아이마다 기억한다. show(안인지)로 알려 준다 */
+  function viewButton(show) {
+    var b = el('button', { class: 'ev-cnt ev-view' });
+    function on() { return K.progress().elevView === 'in'; }
+    function draw() { b.innerHTML = on() ? '🏢<em> 밖에서 보기</em>' : '👀<em> 안에서 보기</em>'; b.title = on() ? '밖에서 보기' : '안에서 보기'; b.setAttribute('aria-label', b.title); }
+    b.addEventListener('click', function () { K.setProgress({ elevView: on() ? 'out' : 'in' }); draw(); K.sfx.click(); K.speak(on() ? '엘리베이터 안이에요. 창문으로 층이 지나가요' : '밖에서 봐요'); show(on()); });
+    draw(); b.isIn = on; return b;
   }
   /* 한 번에 가는 거리: 층이 높아도 너무 오래 기다리지 않게 12층까지만 */
   var FAR = 12;
@@ -147,9 +198,14 @@
 
     document.body.classList.add('fixed');
     main.innerHTML = '';
+    var cab = makeCabin(floors), aboard = false, viewBtn = viewButton(view);
+    /* 타기 전에는 늘 밖에서 보고, 탄 뒤에만 안쪽 화면을 보여 준다 */
+    function view() { body.classList.toggle('in', aboard && viewBtn.isIn()); cab.fit(); if (!body.classList.contains('in')) sh.focus(cur, true); }
+    function board(v) { aboard = v; view(); }
+    window.addEventListener('resize', function f() { if (!document.body.contains(body)) window.removeEventListener('resize', f); else cab.fit(); });
     var wrap = el('div', { class: 'ev' });
     var mission = el('div', { class: 'ev-mission' });
-    wrap.appendChild(el('div', { class: 'ev-top' }, [K.backButton(function () { clearTimeout(timer); document.body.classList.remove('fixed'); back(); }), mission, countButton()]));
+    wrap.appendChild(el('div', { class: 'ev-top' }, [K.backButton(function () { clearTimeout(timer); document.body.classList.remove('fixed'); back(); }), mission, viewBtn, countButton()]));
     var body = el('div', { class: 'ev-body' });
     var sh = makeShaft(floors.length), shaft = sh.inner;
     var floorEls = floors.map(function (f) { var d = el('div', { class: 'ev-floor', text: f.label }); shaft.appendChild(d); return d; });
@@ -157,15 +213,15 @@
     car.style.height = (100 / floors.length) + '%';
     shaft.appendChild(car);
     var side = el('div', { class: 'ev-side' });
-    body.appendChild(sh.box); body.appendChild(side);
+    body.appendChild(sh.box); body.appendChild(cab.box); body.appendChild(side); cab.people([]);
     wrap.appendChild(body);
     main.appendChild(wrap);
 
     function F(i) { return floors[i]; }
-    function placeCar() { car.style.bottom = (cur / floors.length * 100) + '%'; sh.focus(cur); }
+    function placeCar() { car.style.bottom = (cur / floors.length * 100) + '%'; sh.focus(cur); cab.at(cur, phase === 'moving' ? (target > cur ? '▲' : target < cur ? '▼' : '') : ''); }
     function led(extra) { return el('div', { class: 'ev-led', 'aria-live': 'polite', html: F(cur).label + (extra ? '<small>' + extra + '</small>' : '') }); }
     function msg(t) { return el('div', { class: 'ev-msg', text: t }); }
-    function setDoor(open) { car.classList.toggle('open', open); }
+    function setDoor(open) { car.classList.toggle('open', open); cab.door(open); }
     function nameOf(i) { return floorName(F(i)); }
     /* 처음 탈 때 이 건물의 특별한 층 이름을 알려 준다 */
     var legend = legendOf(floors);
@@ -178,6 +234,7 @@
       target = K.pick(choices);
       dest = F(target).dest || (F(target).label === '1' ? ['🌳', '1층 놀이터'] : K.pick(DEST));
       floorEls.forEach(function (d, k) { d.classList.toggle('target', k === target); });
+      cab.sign(target, dest); board(false);
       mission.textContent = '🎯 ' + nameOf(target) + ' ' + dest[1] + ' ' + dest[0] + '  (' + (trip + 1) + '/' + TRIPS + ')';
       setDoor(false); placeCar();
       /* 가야 할 층을 먼저 보여 주고 엘리베이터로 돌아온다 */
@@ -226,7 +283,7 @@
 
     /* ---------- 2. 안에서 층 버튼 ---------- */
     function inside() {
-      phase = 'inside'; side.classList.add('keys');
+      phase = 'inside'; side.classList.add('keys'); board(true);
       var chosen = null;
       side.innerHTML = '';
       side.appendChild(led());
@@ -408,10 +465,12 @@
     function quit() { over = true; timers.forEach(clearTimeout); clearTimeout(doorTimer); document.body.classList.remove('fixed'); }
     function leave() { quit(); K.stopSpeak(); back(); }
 
+    var cab = makeCabin(floors), viewBtn = viewButton(view);
+    function view() { body.classList.toggle('in', viewBtn.isIn()); fit(); }
     document.body.classList.add('fixed');
     main.innerHTML = '';
     var wrap = el('div', { class: 'ev' }), title = el('div', { class: 'ev-mission' });
-    wrap.appendChild(el('div', { class: 'ev-top' }, [K.backButton(leave), title, countButton()]));
+    wrap.appendChild(el('div', { class: 'ev-top' }, [K.backButton(leave), title, viewBtn, countButton()]));
     var sh = makeShaft(N, true), shaft = sh.inner;
     var rows = floors.map(function (f) { var w = el('span', { class: 'ev-wait' }); var d = el('div', { class: 'ev-floor' }, [el('span', { text: f.label }), w]); d.w = w; shaft.appendChild(d); return d; });
     var who = el('span', { class: 'kid', text: '🧒' });
@@ -433,10 +492,10 @@
     ]));
     var legend = legendOf(floors);
     if (legend.length) keyBox.appendChild(el('div', { class: 'ev-legend', style: 'margin-top:10px', html: KIND_NAME[bld.kind] + '<br>' + legend.map(K.esc).join('<br>') }));
-    wrap.appendChild(el('div', { class: 'ev-body' }, [sh.box, side]));
+    var body = el('div', { class: 'ev-body' }, [sh.box, cab.box, side]); wrap.appendChild(body);
     main.appendChild(wrap);
-    function fit() { if (over || !document.body.contains(wrap)) { window.removeEventListener('resize', fit); return; } shaft.style.setProperty('--ev-who', Math.max(11, Math.min(24, Math.floor(shaft.clientHeight / N * 0.6))) + 'px'); sh.focus(cur, true); }
-    window.addEventListener('resize', fit); fit();
+    function fit() { if (over || !document.body.contains(wrap)) { window.removeEventListener('resize', fit); return; } cab.fit(); if (!shaft.clientHeight) return; shaft.style.setProperty('--ev-who', Math.max(11, Math.min(24, Math.floor(shaft.clientHeight / N * 0.6))) + 'px'); sh.focus(cur, true); }
+    window.addEventListener('resize', fit); view();
 
     function has() { return Object.keys(req).length > 0; }
     function name(i) { return floorName(floors[i]); }
@@ -447,11 +506,13 @@
     function draw() {
       led.innerHTML = floors[cur].label + (phase === 'moving' ? '<small>' + (dir > 0 ? '▲' : '▼') + '</small>' : '');
       car.style.bottom = (cur / N * 100) + '%';
+      cab.at(cur, phase === 'moving' ? (dir > 0 ? '▲' : '▼') : ''); cab.door(car.classList.contains('open'));
+      cab.people(riders.map(function (p) { return [p.icon, mode === 'calc' ? sign(p) : floors[p.to].label]; }));
       who.textContent = '🧒' + riders.map(function (p) { return p.icon; }).join('');
       rows.forEach(function (r, i) {
         var w = waiting.filter(function (p) { return p.from === i; });
         r.classList.toggle('here', i === cur); r.classList.toggle('target', w.length > 0);
-        r.w.textContent = w.map(function (p) { return p.icon; }).join('') + (w.length ? '🙋' : '');
+        r.w.textContent = w.map(function (p) { return p.icon; }).join('') + (w.length ? '🙋' : ''); cab.guest(i, r.w.textContent);
       });
       keys.forEach(function (b, i) {
         var lit = !!req[i];
@@ -473,7 +534,7 @@
     function pressOpen() {
       K.sfx.click();
       if (phase === 'moving') { tell('움직일 때는 문이 안 열려요'); return; }
-      if (phase === 'closing') { clearTimeout(doorTimer); phase = 'open'; car.classList.add('open'); }
+      if (phase === 'closing') { clearTimeout(doorTimer); phase = 'open'; car.classList.add('open'); cab.door(true); }
       K.speak('문이 열립니다'); if (has()) armDoor(3000);
     }
     function pressClose() {
@@ -485,13 +546,13 @@
     function armDoor(ms) { clearTimeout(doorTimer); doorTimer = later(closeDoor, ms); }
     function closeDoor() {
       if (phase !== 'open' || !has()) return;
-      phase = 'closing'; car.classList.remove('open'); doorTimer = later(depart, 600);
+      phase = 'closing'; car.classList.remove('open'); cab.door(false); doorTimer = later(depart, 600);
     }
 
     /* ---------- 움직이기 ---------- */
     function depart() {
       var list = Object.keys(req).map(Number), up = list.some(function (i) { return i > cur; }), down = list.some(function (i) { return i < cur; });
-      if (!up && !down) { phase = 'open'; car.classList.add('open'); return; }
+      if (!up && !down) { phase = 'open'; car.classList.add('open'); cab.door(true); return; }
       var d = dir > 0 && up ? 1 : dir < 0 && down ? -1 : up && down ? (near(1) <= near(-1) ? 1 : -1) : up ? 1 : -1;
       if (d !== dir) K.speak(d > 0 ? '올라갑니다' : '내려갑니다');
       dir = d; phase = 'moving'; msg.textContent = dir > 0 ? '올라가요…' : '내려가요…'; draw(); sh.focus(cur); later(step, 500);

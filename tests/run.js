@@ -478,7 +478,7 @@ const LEGACY = [
   ['I21', 'e2e-sketch.js', [], o => { const m = o.match(/따라 그리기 끝남: (\d+)\/(\d+) · 색칠 됨: (\d+)\/(\d+)/); return !!m && m[1] === m[2] && m[3] === m[4] && /혼자 그리기 → 색칠: 됨/.test(o) && /오류: 없음/.test(o); }, o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I13', 'copyjudge.js', [], o => /trace\s+통과 32\/32/.test(o) && /fill\s+통과 0\/32/.test(o) && /dot\s+통과 0\/32/.test(o) && /글꼴에 없는 글자 없음/.test(o), o => o.replace(/\s+/g, ' ')],
   ['I15', 'elev2.js', [], o => /돌려 본 건물 20/.test(o) && /문제 없음/.test(o), o => (o.match(/돌려 본 건물.*/) || [''])[0]],
-  ['I22', 'elev3.js', [], o => /운전 11판 · 가장 높은 층 \d+ · 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
+  ['I22', 'elev3.js', [], o => /운전 12판 · 가장 높은 층 \d+ · 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I23', 'aidraw.js', [OUT], o => /AI 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I16', 'arcade.js', [OUT], o => !/오류 (?!없음)/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I17', 'calc.js', [OUT], o => /오류: 없음/.test(o), o => (o.match(/오류:.*/) || [''])[0]],
