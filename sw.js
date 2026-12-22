@@ -2,7 +2,7 @@
    파일을 고치면 CACHE 값을 올린다.
    글꼴(Pretendard) 조각 파일 92개는 미리 받지 않는다. 화면에 필요한 조각만 처음 쓸 때 받아
    FONT_CACHE에 두고, 다음부터는 저장해 둔 것을 쓴다. 글꼴은 바뀌지 않으므로 CACHE를 올려도 지우지 않는다. */
-var CACHE = 'kidlab-v57';
+var CACHE = 'kidlab-v58';
 var FONT_CACHE = 'kidlab-fonts-v1';
 /* AI 그림 맞히기가 처음 쓸 때 받아 두는 큰 파일. SHELL에 넣지 않고(모두가 받지 않게), 버전이 바뀌어도 지우지 않는다.
    모델이나 실행기를 바꾸면 apps/aidraw/index.html의 CACHE와 함께 번호를 올린다 */
@@ -96,6 +96,9 @@ self.addEventListener('install', function (e) {
     return Promise.all(SHELL.map(function (u) {
       return c.add(new Request(u, { cache: 'reload' })).catch(function () { /* 하나 실패해도 설치는 계속 */ });
     }));
+  }).then(function () {
+    /* 제목 글꼴은 하나뿐이라 처음에 받아 둔다. 이미 있으면 다시 받지 않는다 */
+    return caches.open(FONT_CACHE).then(function (c) { return c.match('./fonts/jua.woff2').then(function (hit) { return hit || c.add('./fonts/jua.woff2'); }); }).catch(function () { });
   }).then(function () { return self.skipWaiting(); }));
 });
 

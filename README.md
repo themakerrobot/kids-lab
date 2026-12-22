@@ -99,5 +99,5 @@
 ## 라이선스 표기
 
 - 국기 그림: [flag-icons](https://github.com/lipis/flag-icons) — MIT License, Copyright (c) 2013 Panayiotis Lipiridis
-- 글꼴: Pretendard — SIL Open Font License 1.1
+- 글꼴: Pretendard, Jua(제목) — SIL Open Font License 1.1
 - 그 밖의 글·문제·이야기는 이 앱을 위해 새로 썼고, 고전 원문은 저작권이 끝난 것만 썼습니다.

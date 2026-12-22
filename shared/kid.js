@@ -724,6 +724,7 @@
       if (idx >= total) return finish();
       var q = questions[idx]; tries = 0; locked = false;
       stage.innerHTML = '';
+      dots.children[idx].className = 'now';
       if (q.review) stage.appendChild(el('div', { class: 'kl-again', text: '🔁 지난번에 어려웠던 문제예요' }));
       var promptEl = el('div', { class: 'kl-prompt' + (q.big ? ' big' : ''), html: q.prompt });
       if (q.say) { promptEl.classList.add('speakable'); promptEl.addEventListener('click', function () { speak(q.say, { lang: q.sayLang || 'ko-KR' }); }); }
@@ -814,12 +815,13 @@
   function menu(root, items, opts) {
     root = typeof root === 'string' ? document.querySelector(root) : root;
     root.innerHTML = '';
-    var grid = el('div', { class: 'kl-menu' });
+    var grid = el('div', { class: 'kl-menu tiles' + (items.length < 4 ? ' few' : ''), style: '--n:' + items.length });
     items.forEach(function (it) {
       var lv = it.mode ? getLevel(it.mode) : 0;
       var b = el('button', { class: 'kl-menu-item', style: it.color ? 'background:' + it.color : '' }, [
-        el('div', { class: 'kl-menu-icon', text: it.icon }),
-        el('div', { class: 'kl-menu-label', text: it.label }),
+        el('div', { class: 'kl-menu-icon disc', text: it.icon }),
+        /* 끝에 붙은 괄호는 작은 둘째 줄로 (낱말 카드 / 그림↔낱말) */
+        el('div', { class: 'kl-menu-label', html: esc(it.label).replace(/ \(([^()]*[^()\d][^()]*)\)$/, ' <small>$1</small>') }),
         lv ? el('div', { class: 'kl-menu-level', text: '단계 ' + lv }) : null
       ]);
       b.addEventListener('click', function () { sfx.click(); speak(it.label); it.run(); });

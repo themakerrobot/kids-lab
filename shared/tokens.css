@@ -2,8 +2,12 @@
  * 키즈랩 공통 디자인 토큰 (색·글꼴·크기)
  * 쓰는 법: <html data-db-app="kids-lab" data-db-theme="light"> 로 키즈랩 크림 바탕을 고른다.
  */
+@font-face { font-family: "Jua"; font-weight: 400; font-display: swap; src: url("../fonts/jua.woff2") format("woff2"); }
 :root {
   --db-font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+
+ /* 제목·단추 글씨. 배우는 글자(문제의 ㄱ, A)는 본래 모양이 또렷해야 하므로 --db-font를 쓴다 */
+  --kl-title: "Jua", var(--db-font), "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji";
 
   --db-bg: #f7f7f5;
   --db-card: #ffffff;
@@ -21,8 +25,15 @@
   --db-accent: #2f6fed;
   --db-accent-bg: #2f6fed;
   --db-on-accent: #ffffff;
+
+  /* 도톰한 아래 턱은 '누를 수 있다'는 표시다. 누를 수 없는 판에는 쓰지 않는다 */
+  --kl-edge: rgba(92, 64, 10, .14);
+  --kl-soft: #f7efdb;           /* 누를 수 없는 부드러운 바탕 */
+  --kl-face: #fff4d3;           /* 보기 단추 */
+  --kl-face-edge: #ecd59a;
 }
-[data-db-app="kids-lab"] { --db-accent: #f5b400; --db-accent-bg: #f5b400; --db-on-accent: #16181d; --db-bg: #fdf7e8; }  /* 따뜻한 크림 바탕 */
+[data-db-app="kids-lab"] { --db-accent: #f2b33d; --db-accent-bg: #f2b33d; --db-on-accent: #2a2f3d; --db-bg: #fbf4e2;
+  --db-line: #eadfc6; --db-sub: #5f6172; --db-text: #2a2f3d; }  /* 따뜻한 크림 바탕 */
 
 /* 어두운 화면. 어두운 바탕에서는 강조색을 밝은 쪽으로 쓰고, 그 위 글자는 어두운 색 */
 [data-db-theme="dark"] {

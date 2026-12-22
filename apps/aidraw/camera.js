@@ -6,10 +6,9 @@
   'use strict';
   const WORK = 256;        // 네모 안을 이 크기로 읽는다
   const RADIUS = 12;       // 둘레 평균을 내는 넓이
-  const DARK = 0.80;       // 둘레 평균보다 이만큼 어두워야 선
-  const STEP = 16;         // 밝기 차이가 적어도 이만큼
-  const FAINT = 0.93;      // 공책 줄을 찾을 때는 이만큼 흐린 것도 본다
-  const SEEN = 0.35;       // 줄의 이만큼은 잉크로 잡혔을 때만 줄을 뺀다
+  const STRONG = 0.14;     // 둘레보다 이만큼(비율) 어두우면 선
+  const WEAK = 0.08;       // 선에 이어져 있으면 이만큼 흐려도 선
+  const FAINT = 0.05;      // 공책 줄을 찾을 때는 이만큼 흐린 것도 본다
   const SPECK = 0.0012;    // 이보다 작은 점은 잡티
   const LEAST = 0.0025;    // 선이 이보다 적으면 빈 종이
   const STROKE = 0.06;     // 그림 크기에 견준 선 굵기
@@ -25,31 +24,18 @@
     gx.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, WORK, WORK);
     const px = gx.getImageData(0, 0, WORK, WORK).data, N = WORK, n = N * N;
 
-    // 1. 밝기와, 둘레 평균을 빨리 구하기 위한 누적합
-    const grey = new Float32Array(n);
-    for (let p = 0, q = 0; p < n; p++, q += 4) grey[p] = 0.299 * px[q] + 0.587 * px[q + 1] + 0.114 * px[q + 2];
-    const I = new Float64Array((N + 1) * (N + 1));
-    for (let y = 0; y < N; y++) {
-      let row = 0;
-      for (let x = 0; x < N; x++) { row += grey[y * N + x]; I[(y + 1) * (N + 1) + x + 1] = I[y * (N + 1) + x + 1] + row; }
-    }
+    // 1. 선 찾기: 먼저 밝기로 본다
+    let look = scan(px, N, 0.299, 0.587, 0.114);
 
-    // 2. 선: 둘레 종이보다 어두운 곳 (그늘은 선이 되지 않는다)
-    const ink = new Uint8Array(n), faint = new Uint8Array(n), depth = new Float32Array(n);   // faint: 흐린 공책 줄까지 / depth: 둘레보다 어두운 비율
-    for (let y = 0; y < N; y++) {
-      const y0 = Math.max(0, y - RADIUS), y1 = Math.min(N, y + RADIUS + 1);
-      for (let x = 0; x < N; x++) {
-        const x0 = Math.max(0, x - RADIUS), x1 = Math.min(N, x + RADIUS + 1);
-        const sum = I[y1 * (N + 1) + x1] - I[y0 * (N + 1) + x1] - I[y1 * (N + 1) + x0] + I[y0 * (N + 1) + x0];
-        const mean = sum / ((y1 - y0) * (x1 - x0)), g = grey[y * N + x];
-        depth[y * N + x] = (mean - g) / mean;
-        if (g < mean * DARK && mean - g > STEP) ink[y * N + x] = 1;
-        if (g < mean * FAINT && mean - g > STEP / 3) faint[y * N + x] = 1;
+    // 2. 공책 줄이 보이면 줄이 가장 안 보이는 색(빨강·초록·파랑)으로 다시 본다. 연필은 어느 색으로 봐도 진하기가 같다
+    let across = findLines(look.faint, N, false), down = findLines(look.faint, N, true), rule = ruleDepth(look.depth, across, down, N);
+    if (rule > 0) {
+      for (const c of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) {
+        const other = scan(px, N, c[0], c[1], c[2]), r = ruleDepth(other.depth, across, down, N);
+        if (r < rule * 0.8) { rule = r; look = other; }
       }
     }
-
-    // 2-1. 공책 줄(가로줄·세로줄·모눈)을 뺀다
-    unrule(ink, faint, depth, N);
+    const ink = pickInk(look, N, rule, across, down);
 
     // 3. 잡티와, 네모 가장자리에 닿은 것(손가락·종이 끝)은 버린다
     const label = new Int32Array(n), stack = new Int32Array(n);
@@ -140,29 +126,64 @@
     return out;
   }
 
-  /* 공책 줄 빼기. 줄이 얼마나 진한지 재서 그보다 진한 것만 그림으로 본다(그림 선을 깎지 않는다).
-     그림이 줄과 비슷하게 흐리면, 줄 자리의 가는 토막만 지운다 */
-  function unrule(ink, faint, depth, N) {
-    const across = findLines(faint, N, false), down = findLines(faint, N, true); if (!across.length && !down.length) return;
-    /* 줄이 너무 연해서 애초에 잉크로 잡히지 않았으면 뺄 것도 없다. 건드리면 그림만 상한다.
-       그림과 겹친 줄에 속지 않게, 줄마다가 아니라 줄들의 가운데 값으로 정한다 */
-    const seen = (l, v2) => { let n = 0, all = 0; l.forEach((v, u) => { all++; for (const k of [0, -1, 1]) { const q = Math.round(v) + k; if (q >= 0 && q < N && ink[v2 ? u * N + q : q * N + u]) { n++; break; } } }); return n / all; };
-    const cover = across.map(l => seen(l, false)).concat(down.map(l => seen(l, true))).sort((a, b) => a - b);
-    if (cover[cover.length >> 1] < SEEN) return;
-    const near = new Uint8Array(N * N), dark = [], mine = [];
-    for (const [lines, v2] of [[across, false], [down, true]]) for (const l of lines) l.forEach((v, u) => {
-      let best = 0; for (let k = Math.round(v) - 3; k <= Math.round(v) + 3; k++) if (k >= 0 && k < N) { const p = v2 ? u * N + k : k * N + u; near[p] = 1; if (Math.abs(k - v) <= 1.5) best = Math.max(best, depth[p]); }
-      dark.push(best);
-    });
-    for (let p = 0; p < N * N; p++) if (ink[p] && !near[p]) mine.push(depth[p]);
-    const part = (a, f) => a.length ? a.sort((x, y) => x - y)[Math.floor((a.length - 1) * f)] : 0, rule = part(dark, 0.75), pen = part(mine, 0.6);
-    if (mine.length > 40 && pen > rule * 1.2) {
-      /* 줄과 그림의 가운데 진하기를 기준으로 삼고, 진한 점에 맞닿은 점까지 그림으로 되살린다 */
-      const cut = rule + (pen - rule) * 0.4, strong = new Uint8Array(N * N); for (let p = 0; p < N * N; p++) strong[p] = ink[p] && depth[p] > cut ? 1 : 0;
-      for (let p = 0; p < N * N; p++) if (ink[p] && !strong[p]) { const x = p % N; if (!((x > 0 && strong[p - 1]) || (x < N - 1 && strong[p + 1]) || strong[p - N] || strong[p + N])) ink[p] = 0; }
-      return;
+  /* 한 색으로 보고 둘레 종이보다 얼마나 어두운지(depth) 잰다. 그늘은 둘레도 함께 어두워 선이 되지 않는다.
+     연필 결이 끊겨 보이지 않게 먼저 이웃 칸과 살짝 섞는다 */
+  function scan(px, N, r, g, b) {
+    const n = N * N, raw = new Float32Array(n), grey = new Float32Array(n), depth = new Float32Array(n), faint = new Uint8Array(n);
+    for (let p = 0, q = 0; p < n; p++, q += 4) raw[p] = r * px[q] + g * px[q + 1] + b * px[q + 2];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const p = y * N + x, l = x ? p - 1 : p, m = x < N - 1 ? p + 1 : p, u = y ? N : 0, d = y < N - 1 ? N : 0;
+      grey[p] = (4 * raw[p] + 2 * (raw[l] + raw[m] + raw[p - u] + raw[p + d]) + raw[l - u] + raw[m - u] + raw[l + d] + raw[m + d]) / 16;
     }
-    wipe(ink, across, N, false); wipe(ink, down, N, true);
+    const I = new Float64Array((N + 1) * (N + 1));   // 둘레 평균을 빨리 구하기 위한 누적합
+    for (let y = 0; y < N; y++) { let row = 0; for (let x = 0; x < N; x++) { row += grey[y * N + x]; I[(y + 1) * (N + 1) + x + 1] = I[y * (N + 1) + x + 1] + row; } }
+    for (let y = 0; y < N; y++) {
+      const y0 = Math.max(0, y - RADIUS), y1 = Math.min(N, y + RADIUS + 1);
+      for (let x = 0; x < N; x++) {
+        const x0 = Math.max(0, x - RADIUS), x1 = Math.min(N, x + RADIUS + 1), p = y * N + x;
+        const mean = (I[y1 * (N + 1) + x1] - I[y0 * (N + 1) + x1] - I[y1 * (N + 1) + x0] + I[y0 * (N + 1) + x0]) / ((y1 - y0) * (x1 - x0));
+        depth[p] = mean > 24 ? (mean - grey[p]) / mean : 0; if (depth[p] > FAINT) faint[p] = 1;
+      }
+    }
+    return { depth, faint };
+  }
+
+  /* 공책 줄이 얼마나 진한지: 줄 위 진하기의 가운데 값. 그림과 겹친 곳에 속지 않는다. 줄이 없으면 0 */
+  function ruleDepth(depth, across, down, N) {
+    const a = [];
+    for (const [lines, v2] of [[across, false], [down, true]]) for (const l of lines) l.forEach((v, u) => {
+      let best = 0; for (let k = Math.round(v) - 1; k <= Math.round(v) + 1; k++) if (k >= 0 && k < N) best = Math.max(best, depth[v2 ? u * N + k : k * N + u]);
+      a.push(best);
+    });
+    return a.length ? Math.max(0.001, part(a, 0.5)) : 0;
+  }
+  const part = (a, f) => a.length ? a.sort((x, y) => x - y)[Math.floor((a.length - 1) * f)] : 0;
+
+  /* 그림 선 고르기: 진한 곳(strong)을 찾고, 거기 이어진 조금 흐린 곳(weak)까지 선으로 본다.
+     공책 줄이 있으면 그 줄보다 진한 것만 본다. 그림이 줄만큼 흐리면 줄 자리의 가는 토막만 지운다 */
+  function pickInk(look, N, rule, across, down) {
+    const n = N * N, depth = look.depth, ink = new Uint8Array(n);
+    /* 모눈이 만나는 점은 줄보다 조금 더 진하다. 줄이 흐려도 그만큼은 여유를 둔다 */
+    let strong = Math.max(STRONG, rule * 1.3 + (rule ? 0.05 : 0)), weak = Math.max(WEAK, rule * 1.2), cut = false;
+    if (rule > WEAK * 0.7) {
+      const near = new Uint8Array(n), mine = [];
+      for (const [lines, v2] of [[across, false], [down, true]]) for (const l of lines) l.forEach((v, u) => { for (let k = Math.round(v) - 3; k <= Math.round(v) + 3; k++) if (k >= 0 && k < N) near[v2 ? u * N + k : k * N + u] = 1; });
+      for (let p = 0; p < n; p++) if (!near[p] && depth[p] > STRONG) mine.push(depth[p]);
+      const pen = mine.length > 40 ? part(mine, 0.6) : 0;
+      if (pen > rule * 1.25) { strong = Math.max(STRONG, rule + (pen - rule) * 0.45); weak = Math.max(WEAK, rule + (pen - rule) * 0.2); }
+      else { strong = Math.max(STRONG, rule * 0.8); weak = WEAK; cut = true; }
+    }
+    const stack = new Int32Array(n); let top = 0;
+    for (let p = 0; p < n; p++) if (depth[p] > strong) { ink[p] = 1; stack[top++] = p; }
+    while (top) {
+      const p = stack[--top], x = p % N, y = (p / N) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx, Y = y + dy, q = Y * N + X; if (X < 0 || Y < 0 || X >= N || Y >= N || ink[q] || depth[q] <= weak) continue;
+        ink[q] = 1; stack[top++] = q;
+      }
+    }
+    if (cut) { wipe(ink, across, N, false); wipe(ink, down, N, true); }
+    return ink;
   }
   function wipe(ink, lines, N, down) {
     const at = down ? (u, v) => u * N + v : (u, v) => v * N + u, src = ink.slice();

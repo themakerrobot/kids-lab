@@ -5,6 +5,13 @@
 <title>수학 놀이</title>
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
+  /* 숫자 배우기: 누른 숫자의 그림과 숫자판이 한 화면에 함께 보이게 */
+  .num-show { padding: 14px; } .num-show .objs { min-height: 92px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; } #numsay { font-size: 32px; font-weight: 900; }
+  .num-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 10px; }
+  .num-grid button { background: #fff; border-radius: 18px; padding: 10px 2px; min-height: 84px; box-shadow: 0 5px 0 var(--kl-edge); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  .num-grid b { font-size: 34px; font-weight: 900; color: #14699f; line-height: 1.1; } .num-grid span { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .num-grid button.on { background: #ffd970; }
+  @media (max-width: 760px) { .num-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; } .num-grid button { min-height: 68px; padding: 6px 0; } .num-grid b { font-size: 28px; } .num-grid span { font-size: 13px; } #numsay { font-size: 24px; } .num-show .objs { min-height: 116px; } }
   .objs { font-size: 54px; line-height: 1.2; letter-spacing: 6px; }
   .objs.small { font-size: 40px; }
   .eq { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; }
@@ -56,13 +63,15 @@
   function learnNum() {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
     main.appendChild(el('div', { class: 'kl-hint', text: '숫자를 누르면 읽어주고 그림으로 보여줘요' }));
-    var show = el('div', { class: 'kl-card kl-center', html: '<div class="objs" id="objs" style="min-height:80px"></div><div id="numsay" style="font-size:40px;font-weight:900"></div>' });
-    var g = el('div', { class: 'kl-menu' });
+    var show = el('div', { class: 'kl-card kl-center num-show', html: '<div class="objs" id="objs"></div><div id="numsay"></div>' });
+    var g = el('div', { class: 'num-grid' });
+    function put(n) { show.querySelector('#objs').textContent = rep(K.pick(OBJ), n); show.querySelector('#numsay').textContent = n + ' · ' + KNUM[n] + ' · ' + n + '개'; [].forEach.call(g.children, function (b, i) { b.classList.toggle('on', i === n - 1); }); }
     for (var n = 1; n <= 20; n++) (function (n) {
-      var b = el('button', { class: 'kl-menu-item', style: 'min-height:110px;padding:10px' }, [el('div', { class: 'kl-menu-icon', text: String(n), style: 'color:#1982c4;font-weight:900' }), el('div', { class: 'kl-menu-label', text: KNUM[n] })]);
-      b.addEventListener('click', function () { K.sfx.pop(); var e = K.pick(OBJ); show.querySelector('#objs').textContent = rep(e, n); show.querySelector('#numsay').textContent = n + ' · ' + KNUM[n] + ' · ' + n + '개'; K.speak(KNUM[n] + '. ' + n + '개'); K.event('learn'); });
+      var b = el('button', {}, [el('b', { text: String(n) }), el('span', { text: KNUM[n] })]);
+      b.addEventListener('click', function () { K.sfx.pop(); put(n); K.speak(KNUM[n] + '. ' + n + '개'); K.event('learn'); });
       g.appendChild(b);
     })(n);
+    put(1);
     main.appendChild(show); main.appendChild(g);
   }
   function countQuiz() {

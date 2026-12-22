@@ -484,6 +484,7 @@ const LEGACY = [
   ['I22', 'elev3.js', [], o => /운전 12판 · 가장 높은 층 \d+ · 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I23', 'aidraw.js', [OUT], o => /AI 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I24', 'aicam.js', [OUT], o => /종이 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
+  ['I25', 'look.js', [], o => /생김새 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I16', 'arcade.js', [OUT], o => !/오류 (?!없음)/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I17', 'calc.js', [OUT], o => /오류: 없음/.test(o), o => (o.match(/오류:.*/) || [''])[0]],
   ['R05', 'fixed.js', [], o => /화면 \d+ \(고정 화면 \d+\) · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
