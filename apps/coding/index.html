@@ -6,10 +6,11 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
-  .grid { display: grid; gap: 4px; background: #cfd8ff; padding: 6px; border-radius: 16px; }
-  .cell { width: 64px; height: 64px; background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 40px; position: relative; }
+  /* 칸 크기는 화면에 맞춘다. 휴대폰에서도 지도·블록·실행 단추가 한눈에 보이게 */
+  .grid { --c: min(64px, calc((100vw - 44px) / var(--w) - 4px), calc(52vh / var(--h) - 4px)); grid-template-columns: repeat(var(--w), var(--c)); align-content: start; align-self: flex-start; display: grid; gap: 4px; background: #cfd8ff; padding: 6px; border-radius: 16px; }
+  .cell { width: var(--c); height: var(--c); background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--c) * .62); position: relative; }
   .cell.wall { background: #9aa4c7; }
-  .robot { position: absolute; font-size: 44px; transition: transform .35s; }
+  .robot { position: absolute; font-size: calc(var(--c) * .68); transition: transform .35s; }
   .panel { display: flex; flex-direction: column; gap: 10px; min-width: 300px; max-width: 420px; }
   .blocks { display: flex; gap: 8px; flex-wrap: wrap; }
   .blk { font-size: 30px; border-radius: 16px; padding: 10px 16px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.12); color: #fff; }
@@ -21,6 +22,19 @@
   .lv-list { justify-content: center; }
   .lv-list button { width: 52px; height: 52px; border-radius: 16px; background: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); }
   .lv-list button.done { background: #c9f0a8; } .lv-list button.cur { background: #ffd970; }
+  @media (max-width: 759px), (max-height: 640px) {
+    .wrap { gap: 8px 18px; }
+    .panel { gap: 7px; }
+    .panel > .lb { display: none; }
+    .panel .kl-hint { margin: 0; }
+    .blk { font-size: 26px; padding: 9px 13px; } .blk.rep { padding: 4px 9px; }
+    .program { min-height: 58px; }
+    .run { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; margin: 0; } .run .kl-btn { font-size: 18px; padding: 13px 2px; min-width: 0; white-space: nowrap; }
+  }
+  @media (max-width: 759px) and (max-aspect-ratio: 1/1) {
+    .grid { --c: min(64px, calc((100vw - 44px) / var(--w) - 4px), calc(31vh / var(--h) - 4px)); }
+    .panel { width: 100%; min-width: 0; align-items: stretch; } .blocks { justify-content: center; }
+  }
 </style>
 </head>
 <body data-app="coding">
@@ -63,7 +77,7 @@
     var start = null, goal = null, stars = [];
     map.forEach(function (row, y) { row.forEach(function (c, x) { if (c === 'R') start = [x, y]; if (c === 'G') goal = [x, y]; if (c === '*') stars.push(x + ',' + y); }); });
     var rx = start[0], ry = start[1], got = [], program = [], running = false;
-    var grid = el('div', { class: 'grid', style: 'grid-template-columns:repeat(' + W + ',64px)' });
+    var grid = el('div', { class: 'grid', style: '--w:' + W + ';--h:' + H });
     var cellEls = [];
     map.forEach(function (row, y) { cellEls.push([]); row.forEach(function (c, x) { var e = el('div', { class: 'cell' + (c === '#' ? ' wall' : ''), text: c === 'G' ? '🔋' : c === '*' ? '⭐' : '' }); grid.appendChild(e); cellEls[y].push(e); }); });
     var robot = el('div', { class: 'robot', text: '🤖' }); cellEls[start[1]][start[0]].appendChild(robot);
@@ -94,12 +108,12 @@
       if (rx === goal[0] && ry === goal[1]) {
         if (got.length < stars.length) { status.textContent = '도착! 그런데 별을 다 못 모았어요 ⭐'; K.speak('별을 모두 모아야 해요'); K.sfx.wrong(); return; }
         status.textContent = '🎉 성공! 로봇이 배터리를 찾았어요'; K.sfx.win(); K.confetti(); K.addStar(2); K.event('win'); K.speak('성공! 로봇이 배터리를 찾았어요');
-        if (!free) { var p = K.progress(); var done = p.done || []; if (done.indexOf(li) < 0) done.push(li); K.setProgress({ done: done }); if (li + 1 < LEVELS.length) panel.appendChild(el('button', { class: 'kl-btn primary', text: '▶ 다음 단계', onclick: function () { play(li + 1); } })); else panel.appendChild(el('div', { class: 'kl-levelup', text: '🏆 모든 단계를 끝냈어요! 자유 놀이를 해봐요' })); }
+        if (!free) { var p = K.progress(); var done = p.done || []; if (done.indexOf(li) < 0) done.push(li); K.setProgress({ done: done }); if (panel.querySelector('.cd-next')) return; if (li + 1 < LEVELS.length) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '▶ 다음 단계', onclick: function () { play(li + 1); } })); else panel.appendChild(el('div', { class: 'kl-levelup', text: '🏆 모든 단계를 끝냈어요! 자유 놀이를 해봐요' })); }
       } else { status.textContent = '아직 배터리에 못 갔어요. 블록을 더 놓아봐요'; K.speak('아직 도착하지 못했어요'); }
     }
-    var panel = el('div', { class: 'panel' }, [status, el('div', { style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); prog.querySelectorAll('.blk').forEach(function (b) { b.classList.remove('run'); }); robot.style.transform = ''; status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
+    var panel = el('div', { class: 'panel' }, [status, el('div', { class: 'lb', style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { class: 'lb', style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row run stick', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); prog.querySelectorAll('.blk').forEach(function (b) { b.classList.remove('run'); }); robot.style.transform = ''; status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
     main.appendChild(el('div', { class: 'wrap' }, [grid, panel])); renderProg();
-    K.speak(lv.hint);
+    K.speak(lv.hint + (li <= 0 ? '. 화살표 블록을 놓고, 초록 실행 단추를 눌러요' : ''));
   }
   home();
 })();

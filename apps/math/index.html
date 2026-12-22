@@ -86,7 +86,7 @@
     var box = el('div', { class: 'kl-stage' }); main.appendChild(box);
     function next() {
       if (round >= total) { box.innerHTML = ''; if (score >= 4 && lv < 5) K.setLevel('tap', lv + 1); box.appendChild(el('div', { class: 'kl-result' }, [el('div', { class: 'kl-result-emoji', text: '🎉' }), el('div', { class: 'kl-result-title', text: '잘 세었어요!' }), el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary', text: '🔁 한 번 더', onclick: tapCount }), el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: home })]) ])); K.sfx.win(); K.confetti(); return; }
-      var n = K.randInt(lv === 1 ? 2 : 4, lv === 1 ? 5 : lv === 2 ? 8 : 10); var e = K.pick(OBJ); var hit = 0;
+      var n = K.randInt(lv === 1 ? 2 : 4, lv === 1 ? 5 : lv === 2 ? 8 : 10); var e = K.pick(OBJ); var hit = 0, won = false, miss = 0;
       box.innerHTML = '';
       var p = el('div', { class: 'kl-prompt', text: '하나씩 눌러서 세어 보세요' });
       var cnt = el('div', { style: 'text-align:center;font-size:70px;font-weight:900;color:#1982c4;min-height:90px', text: '' });
@@ -94,9 +94,9 @@
       for (var k = 0; k < n; k++) { var b = el('button', { text: e }); b.addEventListener('click', function () { if (this.classList.contains('hit')) return; this.classList.add('hit'); hit++; cnt.textContent = hit; K.sfx.pop(); K.speak(KNUM[hit]); }); board.appendChild(b); }
       var ask = el('div', { class: 'kl-prompt', text: '모두 몇 개?' });
       var choices = el('div', { class: 'kl-choices cols4' });
-      K.shuffle([n].concat(wrongs(n, 1, 10, 3))).forEach(function (x) { var c = el('button', { class: 'kl-choice', text: String(x) }); c.addEventListener('click', function () { if (x === n) { c.classList.add('right'); K.sfx.correct(); K.addStar(1); K.event('correct'); score++; round++; setTimeout(next, 800); } else { c.classList.add('wrong', 'wrong-mark'); K.nope('아니에요'); setTimeout(function () { c.classList.add('dim'); }, 400); } }); choices.appendChild(c); });
+      K.shuffle([n].concat(wrongs(n, 1, 10, 3))).forEach(function (x) { var c = el('button', { class: 'kl-choice', text: String(x) }); c.addEventListener('click', function () { if (won) return; if (x === n) { won = true; c.classList.add('right'); c.classList.remove('hintme'); K.sfx.correct(); K.addStar(1); K.event('correct'); score++; round++; setTimeout(next, 800); } else { c.classList.add('wrong', 'wrong-mark'); K.nope('아니에요'); if (++miss >= 2) [].forEach.call(choices.children, function (z) { if (z.textContent === String(n)) K.hint(z); }); setTimeout(function () { c.classList.add('dim'); }, 400); } }); choices.appendChild(c); });
       box.appendChild(p); box.appendChild(board); box.appendChild(cnt); box.appendChild(ask); box.appendChild(choices);
-      K.speak('하나씩 눌러서 세어 보세요');
+      K.speak('하나씩 눌러서 세어 보고, 모두 몇 개인지 골라요');
     }
     next();
   }

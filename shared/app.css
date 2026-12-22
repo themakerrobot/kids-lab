@@ -259,7 +259,7 @@ main, .kl-main { flex: 1; padding: 18px; max-width: 1100px; margin: 0 auto; widt
   @media (max-width: 760px) {
     .pick { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
     .pick button .ch { font-size: 28px; }
-    .bar button { font-size: 16px; padding: 8px 12px; }
+    .bar button { font-size: 16px; padding: 8px 12px; min-height: 44px; min-width: 44px; }
     .verdict { font-size: 18px; min-height: 24px; }
     .cur { font-size: 20px; }
   }
@@ -302,7 +302,7 @@ body[data-app] main { overflow-x: auto; }
   font-size: 30px; font-weight: 900; color: #e03131; line-height: 1; }
 .kl-choice.right-mark::after { content: '○'; position: absolute; top: 2px; right: 8px;
   font-size: 30px; font-weight: 900; color: #2f7d32; line-height: 1; }
-.kl-choice.hintme { outline: 4px dashed #ffca3a; outline-offset: -4px; animation: hintpulse 1s infinite; }
+.hintme { outline: 4px dashed #ffca3a; outline-offset: -4px; animation: hintpulse 1s infinite; }
 @keyframes hintpulse { 0%,100% { background: #fff8e0; } 50% { background: #fff3c4; } }
 @media (max-width: 760px) {
   .kl-nope { padding: 14px 24px; }

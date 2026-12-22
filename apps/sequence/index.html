@@ -163,12 +163,13 @@
       cuts.forEach(function (c, i) { slots.appendChild(el('div', { class: 'cut slot', html: '<span class="no">' + (i + 1) + '</span>' })); });
       box.appendChild(slots);
       var tray = el('div', { class: 'cuts pool' + (n === 3 ? ' three' : '') });
-      K.shuffle(cuts.map(function (c, i) { return i; })).forEach(function (i) {
+      var mixed = K.shuffle(cuts.map(function (c, i) { return i; }));
+      mixed.forEach(function (i) {
         var b = el('button', { class: 'cut', html: cutHTML(cuts[i], showCap) });
         b.addEventListener('click', function () {
           if (b.classList.contains('used') || pos >= n) return;
           if (i === pos) {
-            b.classList.add('used');
+            b.classList.add('used'); b.classList.remove('hintme');
             var s = slots.children[pos]; s.innerHTML = '<span class="no">' + (pos + 1) + '</span>' + cutHTML(cuts[i], true); s.classList.add('filled');
             K.sfx.pop(); K.speak(cuts[i][1]); pos++;
             if (pos === n) {
@@ -181,7 +182,7 @@
           } else {
             miss++; b.classList.add('wrong'); setTimeout(function () { b.classList.remove('wrong'); }, 450);
             K.nope('아니에요', '그 다음이 아니에요');
-            if (miss >= 2) msg.textContent = '💡 ' + (pos + 1) + '번째는 "' + cuts[pos][1] + '"예요';
+            if (miss >= 2) { msg.textContent = '💡 ' + (pos + 1) + '번째는 "' + cuts[pos][1] + '"예요'; K.hint(tray.children[mixed.indexOf(pos)]); }
           }
         });
         tray.appendChild(b);

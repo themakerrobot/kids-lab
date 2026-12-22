@@ -845,7 +845,7 @@
     panel.appendChild(el('p', { text: '부모님만 들어갈 수 있어요. 답을 써 주세요: ' + a + ' × ' + b + ' = ?' }));
     var input = el('input', { type: 'text', inputmode: 'numeric', placeholder: '답' });
     panel.appendChild(input);
-    panel.appendChild(el('div', { class: 'kl-row' }, el('button', { class: 'kl-btn primary', text: '확인', onclick: function () { if (parseInt(input.value, 10) === a * b) { wrap.remove(); showParentPanel(); } else { K.sfx.wrong(); input.value = ''; } } })));
+    panel.appendChild(el('div', { class: 'kl-row' }, el('button', { class: 'kl-btn primary', text: '확인', onclick: function () { if (parseInt(input.value, 10) === a * b) { wrap.remove(); showParentPanel(); } else { K.sfx.wrong(); input.value = ''; input.placeholder = '틀렸어요. 다시 써 주세요'; } } })));
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') panel.querySelector('.kl-btn').click(); });
     wrap.appendChild(panel); document.getElementById('panels').appendChild(wrap); setTimeout(function () { input.focus(); }, 50);
   }
@@ -915,7 +915,7 @@
     panel.appendChild(el('p', { class: 'weekline', text: weekSummary(d), style: 'background:#eef7ff;border-radius:16px;padding:12px 16px;font-weight:700;color:#245' }));
     /* 앱별 단계 */
     var lvHtml = '';
-    APPS.forEach(function (a) { var pr = d.progress[a.id]; if (pr && pr.levels) { var parts = []; for (var mode in pr.levels) parts.push(mode + ' ' + pr.levels[mode] + '단계'); lvHtml += '<div class="stat">' + icon(a) + ' ' + esc(a.name) + '<div style="font-size:15px;color:#666">' + parts.join(', ') + '</div></div>'; } });
+    APPS.forEach(function (a) { var pr = d.progress[a.id]; if (pr && pr.levels) { var parts = [], nm = K.modeNames()[a.id] || {}; for (var mode in pr.levels) parts.push((nm[mode] ? esc(nm[mode]) + ' ' : '') + pr.levels[mode] + '단계'); lvHtml += '<div class="stat">' + icon(a) + ' ' + esc(a.name) + '<div style="font-size:15px;color:#666">' + parts.join(', ') + '</div></div>'; } });
     if (lvHtml) { panel.appendChild(el('h3', { text: '📈 앱별 단계' })); panel.appendChild(el('div', { class: 'stat-grid', html: lvHtml })); }
     /* 달력 */
     panel.appendChild(el('h3', { text: '📅 이번 달 출석' }));

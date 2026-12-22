@@ -32,6 +32,7 @@
 
   /* 글자 이름은 그 글자의 말(영어 글자는 영어 목소리)로, 칭찬은 한국어 목소리로 따로 읽는다.
      "A. 잘했어요"를 한 번에 영어 목소리로 읽으면 한국어가 외국인 발음이 된다. */
+  var told = '';
   var PRAISE_GAP = 750;   /* 글자 이름 뒤 칭찬까지 (ms) */
   var NEXT_DELAY = 2100;  /* 다 쓴 뒤 다음 글자로 넘어가기까지 (ms). 칭찬이 끝날 시간을 둔다 */
   function praise(say, msg) {
@@ -519,7 +520,7 @@
     title.textContent = ch + ' · ' + sayOf(set.id, ch).text + '  (' + (idx + 1) + '/' + list.length + ')';
     bar.appendChild(el('button', { class: 'kl-btn', text: '◀', title: '앞 글자', onclick: function () { if (idx > 0) { stopDemo(true); trace(set, idx - 1); } } }));
     bar.appendChild(el('button', { class: 'speak-btn', text: '🔊 듣기', onclick: function () { var s = sayOf(set.id, ch); K.speak(s.text, { lang: s.lang }); } }));
-    bar.appendChild(el('button', { class: 'kl-btn blue', text: '👀 보여줘', onclick: function () { K.sfx.click(); demo(); } }));
+    bar.appendChild(el('button', { class: 'kl-btn blue', text: '👀 보여줘', onclick: function () { K.sfx.click(); K.speak('순서를 잘 봐요'); demo(); } }));
     bar.appendChild(el('button', { class: 'kl-btn', text: '🧽 지우기', onclick: clearAll }));
     if (!guided) bar.appendChild(el('button', { class: 'kl-btn green', text: '✔ 다 썼어요', onclick: check }));
     bar.appendChild(el('button', { class: 'kl-btn mode', text: guided ? '🖍 혼자 써 보기' : '✏️ 따라 쓰기',
@@ -529,7 +530,9 @@
     layout();
     window.addEventListener('resize', layout);
     if (!raf) raf = requestAnimationFrame(tick);
-    var s0 = sayOf(set.id, ch); K.speak(s0.text, { lang: s0.lang });
+    var s0 = sayOf(set.id, ch), how = guided ? '빨간 점에서 시작해 따라 써요' : '혼자서 써 봐요. 다 쓰면 초록 단추를 눌러요';
+    /* 할 일은 처음 한 번, 그리고 방식이 바뀔 때만 말한다 */
+    K.speak(s0.text, { lang: s0.lang, then: told === how ? null : function () { told = how; K.speak(how); } });
     setTimeout(function () { if (document.body.contains(sheet) && !down && si === 0 && prog === 0 && !drawn.length) demo(); }, 700);
 
     /* 검사용: 지금 상태 */

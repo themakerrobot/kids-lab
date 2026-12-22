@@ -339,7 +339,7 @@ async function generators(b) {
 async function flows(b) {
   if (want('I06')) {
     const p = await newPage(b, devices['Pixel 7'], true), bad = [];
-    const nb = 6;
+    await p.goto(BASE + 'apps/ebooks/index.html'); const nb = await p.locator('.cover').count();
     for (let k = 0; k < nb; k++) {
       await p.goto(BASE + 'apps/ebooks/index.html'); await p.locator('.cover').nth(k).click(); await p.waitForTimeout(100);
       const lay = await p.evaluate(() => { const n = document.querySelector('.nav').getBoundingClientRect(); return n.bottom <= innerHeight + 1; });
@@ -353,8 +353,8 @@ async function flows(b) {
       }
       if (!(await p.locator('.kl-result').count())) bad.push('책' + k + ' 질문 완주 못함');
     }
-    await p.goto(BASE + 'apps/ebooks/index.html'); const shelf = await p.locator('.kl-prompt').first().textContent();
-    if (!/6 \/ 6/.test(shelf)) bad.push('책장 ' + shelf);
+    await p.goto(BASE + 'apps/ebooks/index.html'); const shelf = await p.locator('main').innerText().then(t => (t.match(/다 읽은 책 \d+ \/ \d+/) || [''])[0]);
+    if (shelf !== '다 읽은 책 ' + nb + ' / ' + nb) bad.push('책장 ' + shelf);
     if (p.errs.length) bad.push('오류 ' + p.errs[0]);
     rec('I06', !bad.length, bad.length ? bad.join(' | ') : shelf.trim());
     await p.context().close();
@@ -372,10 +372,10 @@ async function flows(b) {
     const p = await newPage(b, devices['Pixel 7'], true), bad = [];
     await p.goto(BASE + 'apps/books/index.html'); await p.waitForSelector('.cover');
     const n = await p.locator('.cover').count();
-    const lockedOld = await p.evaluate(() => { const c = [...document.querySelectorAll('.cover')]; return c.slice(12).filter(x => x.classList.contains('locked')).length; });
+    const lockedOld = await p.evaluate(() => { const c = [...document.querySelectorAll('.cover')]; return c.slice(21).filter(x => x.classList.contains('locked')).length; });
     if (lockedOld) bad.push('옛이야기·탈무드 잠김 ' + lockedOld);
     /* 잠긴 책도 넘겨 보려고 모두 읽은 것으로 기록해 둔다 */
-    await p.evaluate(() => KidLab.mutate(d => { const pr = d.progress.books || (d.progress.books = {}); pr.read = pr.read || {}; for (let i = 1; i <= 12; i++) pr.read['b' + i] = pr.read['b' + i] || { n: 1, last: '2000-01-01' }; }));
+    await p.evaluate(() => KidLab.mutate(d => { const pr = d.progress.books || (d.progress.books = {}); pr.read = pr.read || {}; for (let i = 1; i <= 21; i++) pr.read['b' + i] = pr.read['b' + i] || { n: 1, last: '2000-01-01' }; }));
     for (let i = 0; i < n; i++) {
       await p.goto(BASE + 'apps/books/index.html'); await p.waitForSelector('.cover');
       await p.locator('.cover').nth(i).click(); await p.waitForSelector('.reader');
@@ -486,6 +486,8 @@ const LEGACY = [
   ['I24', 'aicam.js', [OUT], o => /종이 그림 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I25', 'look.js', [], o => /생김새 문제 없음/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 300)],
   ['I27', 'ask.js', [], o => /말하는 차례 \d+가지 · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 400)],
+  ['I28', 'play.js', [], o => /놀이 \d+가지 · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 400)],
+  ['L11', 'parent.js', [], o => /부모 화면 \d+가지 · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 400)],
   ['I26', 'use.js', [], o => /사용성 화면 7\d\d · 누른 단추 1\d{3} · 문제 0/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 400)],
   ['I16', 'arcade.js', [OUT], o => !/오류 (?!없음)/.test(o), o => o.replace(/\s+/g, ' ').slice(0, 200)],
   ['I17', 'calc.js', [OUT], o => /오류: 없음/.test(o), o => (o.match(/오류:.*/) || [''])[0]],

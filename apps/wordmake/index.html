@@ -89,7 +89,7 @@
         b.addEventListener('click', function () {
           if (pos >= syl.length || b.classList.contains('used')) return;
           if (t === syl[pos]) {
-            b.classList.add('used');
+            b.classList.add('used'); b.classList.remove('hintme');
             var s = slots.children[pos]; s.textContent = t; s.classList.add('filled');
             pos++; K.sfx.pop();
             if (pos === syl.length) {
@@ -101,7 +101,7 @@
           } else {
             miss++; b.classList.add('wrong'); setTimeout(function () { b.classList.remove('wrong'); }, 450);
             K.nope('아니에요', '다음 글자가 아니에요');
-            if (miss >= 2) { msg.textContent = '💡 다음 글자는 "' + syl[pos] + '"예요'; slots.children[pos].style.borderColor = '#ffca3a'; }
+            if (miss >= 2) { msg.textContent = '💡 다음 글자는 "' + syl[pos] + '"예요'; slots.children[pos].style.borderColor = '#ffca3a'; for (var ti = 0; ti < tiles.length; ti++) if (tiles[ti] === syl[pos] && !tray.children[ti].classList.contains('used')) { K.hint(tray.children[ti]); break; } }
           }
         });
         tray.appendChild(b);

@@ -597,7 +597,7 @@
     if (n === 9 && window.innerWidth < 400) padRow.classList.add('small');
     range(1, n).forEach(function (v) {
       padRow.appendChild(el('button', { text: String(v), onclick: function () {
-        if (sel < 0) { msg.textContent = '먼저 빈칸을 눌러요 👆'; return; }
+        if (sel < 0) { msg.textContent = '먼저 빈칸을 눌러요 👆'; K.speak('먼저 빈칸을 눌러요'); return; }
         var p = sel;
         if (v === pz.sol[p]) {
           cur[p] = v; btns[p].textContent = String(v); btns[p].classList.remove('sel', 'bad'); btns[p].classList.add('ok'); sel = -1; K.sfx.correct(); msg.textContent = '';
@@ -607,7 +607,7 @@
           var r = Math.floor(p / n), c = p % n, why = '';
           for (var k = 0; k < n; k++) { if (cur[r * n + k] === v) why = '같은 가로줄에 ' + v + K.josa(String(v), '이/가') + ' 있어요'; else if (cur[k * n + c] === v) why = '같은 세로줄에 ' + v + K.josa(String(v), '이/가') + ' 있어요'; }
           if (!why) { var r0 = r - r % cfg.bh, c0 = c - c % cfg.bw; for (var y = r0; y < r0 + cfg.bh; y++) for (var x = c0; x < c0 + cfg.bw; x++) if (cur[y * n + x] === v) why = '굵은 선 안에 ' + v + K.josa(String(v), '이/가') + ' 있어요'; }
-          msg.textContent = why || '다른 숫자를 생각해 봐요';
+          msg.textContent = why || '다른 숫자를 생각해 봐요'; K.speak(msg.textContent);
           setTimeout(function () { btns[p].classList.remove('bad'); }, 700);
         }
       } }));

@@ -85,7 +85,7 @@
     var round = 0, score = 0;
     function next() {
       if (round >= 5) { box.innerHTML = ''; var lv = K.getLevel('call'); if (score >= 4 && lv < 5) K.setLevel('call', lv + 1); box.appendChild(el('div', { class: 'kl-result' }, [el('div', { class: 'kl-result-emoji', text: '📞' }), el('div', { class: 'kl-result-title', text: score + ' / 5 잘 눌렀어요!' }), el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary', text: '🔁 한 번 더', onclick: callGame }), el('button', { class: 'kl-btn', text: '🏠 처음으로', onclick: home })])])); if (score >= 4) { K.sfx.win(); K.confetti(); } return; }
-      var c = K.pick(CALL); var typed = ''; box.innerHTML = '';
+      var c = K.pick(CALL); var typed = '', sent = false; box.innerHTML = '';
       box.appendChild(el('div', { class: 'kl-prompt', text: c[0] + ' 어디에 전화할까요?' }));
       box.appendChild(el('div', { class: 'kl-hint', text: '🚒 불·다침 = 119 / 👮 경찰 = 112' }));
       var dial = el('div', { class: 'dial', text: '' }); box.appendChild(dial);
@@ -95,7 +95,7 @@
         b.addEventListener('click', function () {
           K.sfx.pop();
           if (k === '지우기') { typed = typed.slice(0, -1); }
-          else if (k === '📞') { if (typed === c[1]) { K.sfx.correct(); K.addStar(1); K.event('correct'); score++; K.speak(c[1] + ' 맞아요! 잘했어요'); round++; setTimeout(next, 1200); } else { K.nope('아니에요', false); K.speak('아니에요. 다시 눌러봐요. ' + c[0].replace(/^\S+\s/, '') + '. ' + c[1].split('').join(' ')); typed = ''; } }
+          else if (k === '📞') { if (sent) return; if (typed === c[1]) { sent = true; K.sfx.correct(); K.addStar(1); K.event('correct'); score++; K.speak(c[1] + ' 맞아요! 잘했어요'); round++; setTimeout(next, 1200); } else { K.nope('아니에요', false); K.speak('아니에요. 다시 눌러봐요. ' + c[0].replace(/^\S+\s/, '') + '. ' + c[1].split('').join(' ')); typed = ''; } }
           else if (typed.length < 3) { typed += k; K.speak(k); }
           dial.textContent = typed;
         });

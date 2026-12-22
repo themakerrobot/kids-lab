@@ -147,7 +147,7 @@
     var grid = el('div', { class: 'simon' }); main.appendChild(grid);
     var btns = pads.map(function (p, i) { var b = el('button', { text: p[0], style: 'background:' + p[1] }); b.addEventListener('click', function () { if (playing) return; lit(i); input.push(i); check(); }); grid.appendChild(b); return b; });
     function lit(i) { btns[i].classList.add('lit'); K.sfx.note(pads[i][2], 0.35); setTimeout(function () { btns[i].classList.remove('lit'); }, 350); }
-    function play() { playing = true; input = []; msg.textContent = '잘 봐요... (' + seq.length + '개)'; seq.forEach(function (i, k) { setTimeout(function () { lit(i); if (k === seq.length - 1) setTimeout(function () { playing = false; msg.textContent = '이제 똑같이 눌러요!'; }, 500); }, 700 * (k + 1)); }); }
+    function play() { playing = true; input = []; msg.textContent = '잘 봐요... (' + seq.length + '개)'; seq.forEach(function (i, k) { setTimeout(function () { lit(i); if (k === seq.length - 1) setTimeout(function () { playing = false; msg.textContent = '이제 똑같이 눌러요!'; K.speak('이제 똑같이 눌러요'); }, 500); }, 700 * (k + 1)); }); }
     function check() {
       var k = input.length - 1;
       if (input[k] !== seq[k]) { K.sfx.wrong(); msg.textContent = '아쉬워요! ' + (seq.length - 1) + '개까지 기억했어요'; K.speak('아쉬워요. 다시 해봐요'); playing = true; main.appendChild(el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary', text: '🔁 다시', onclick: simon }), el('button', { class: 'kl-btn', text: '🏠', onclick: home })])); return; }
@@ -169,8 +169,8 @@
         show.textContent = lv <= 2 ? items.map(function (x) { return x === goneItem ? '❓' : x; }).join(' ') : items.filter(function (x) { return x !== goneItem; }).join(' ');
         box.querySelector('.kl-prompt').textContent = '무엇이 사라졌을까요?';
         K.speak('무엇이 사라졌을까요?');
-        var ch = el('div', { class: 'kl-choices cols4', style: 'margin-top:14px' });
-        K.shuffle([goneItem].concat(K.sample(SETS.animals.concat(SETS.fruits, SETS.vehicles), 3, items))).forEach(function (x) { var b = el('button', { class: 'kl-choice', text: x }); b.addEventListener('click', function () { if (x === goneItem) { b.classList.add('right'); K.sfx.correct(); K.addStar(1); K.event('correct'); score++; round++; setTimeout(next, 800); } else { b.classList.add('wrong', 'wrong-mark'); K.nope('아니에요'); setTimeout(function () { b.classList.add('dim'); }, 400); } }); ch.appendChild(b); });
+        var won = false, miss = 0, ch = el('div', { class: 'kl-choices cols4', style: 'margin-top:14px' });
+        K.shuffle([goneItem].concat(K.sample(SETS.animals.concat(SETS.fruits, SETS.vehicles), 3, items))).forEach(function (x) { var b = el('button', { class: 'kl-choice', text: x }); b.addEventListener('click', function () { if (won) return; if (x === goneItem) { won = true; b.classList.add('right'); b.classList.remove('hintme'); K.sfx.correct(); K.addStar(1); K.event('correct'); score++; round++; setTimeout(next, 800); } else { b.classList.add('wrong', 'wrong-mark'); K.nope('아니에요'); if (++miss >= 2) [].forEach.call(ch.children, function (z) { if (z.textContent === goneItem) K.hint(z); }); setTimeout(function () { b.classList.add('dim'); }, 400); } }); ch.appendChild(b); });
         box.appendChild(ch);
       }, 3600 + lv * 300);
       K.speak('하나가 사라질 거예요. 잘 봐 두세요');

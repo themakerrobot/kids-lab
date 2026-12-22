@@ -145,10 +145,8 @@
   }
   function playStory(story, play, go) {
     play.classList.add('on'); play.textContent = '🔊 듣는 중...';
-    var ok = K.speak(story.t);
-    /* 음성이 끝나는 때를 알 수 없는 기기가 있어 글 길이로 넉넉히 잡는다 */
-    var ms = ok ? Math.max(3000, story.t.length * 190) : 800;
-    setTimeout(function () { play.classList.remove('on'); play.textContent = '🔊 다시 듣기'; go.style.display = ''; }, ms);
+    var done = function () { play.classList.remove('on'); play.textContent = '🔊 다시 듣기'; go.style.display = ''; K.speak('이제 문제를 풀어 볼까요?'); };
+    if (!K.speak(story.t, { then: done })) setTimeout(done, 800);
   }
   function ask(story) {
     var lv = K.getLevel('listen');

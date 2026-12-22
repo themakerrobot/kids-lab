@@ -3,6 +3,13 @@
 (function (global) {
   'use strict';
 
+  /* ---------- 나가면 멈춘다 ----------
+     화면을 나간 뒤에도 앞 화면이 걸어 둔 일(다음 문제, 노래, 말)이 남아 메뉴에서 소리가 나거나 메뉴를 덮는 일을 막는다.
+     앱 코드가 건 setTimeout은 모두 적어 두었다가 뒤로 단추에서 지운다. 이 파일이 쓰는 것은 원래 것 그대로다. */
+  var setTimeout = global.setTimeout.bind(global), jobs = [];
+  global.setTimeout = function () { var id = setTimeout.apply(null, arguments); jobs.push(id); if (jobs.length > 600) jobs.splice(0, 300); return id; };
+  function dropJobs() { jobs.forEach(function (id) { clearTimeout(id); }); jobs = []; }
+
   var META_KEY = 'kidlab.meta';
 
   /* ---------- 유틸 ---------- */
@@ -536,6 +543,9 @@
   function toast(msg, ms) {
     var t = el('div', { class: 'kl-toast', html: msg });
     document.body.appendChild(t);
+    /* 글로만 뜨는 안내는 글을 모르는 아이가 놓친다. 앱 안에서 다른 말이 없으면 읽어 준다 */
+    var at = speakSeq;
+    if (APP_ID !== 'os' && /[가-힣]/.test(t.textContent)) setTimeout(function () { if (at === speakSeq) speak(t.textContent); }, 60);
     requestAnimationFrame(function () { t.classList.add('show'); });
     setTimeout(function () { t.classList.remove('show'); setTimeout(function () { t.remove(); }, 400); }, ms || 2200);
   }
@@ -762,6 +772,7 @@
     root.appendChild(stage);
     function next() {
       if (idx >= total) return finish();
+      if (!stage.isConnected) return;
       var q = questions[idx]; tries = 0; locked = false;
       stage.innerHTML = '';
       dots.children[idx].className = 'now';
@@ -846,7 +857,7 @@
       card.appendChild(go);
       stage.appendChild(card);
       try { card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { }
-      setTimeout(function () { speak(q.explainSay || card.querySelector('.kl-explain-body').textContent); }, 700);
+      setTimeout(function () { if (card.isConnected) speak(q.explainSay || card.querySelector('.kl-explain-body').textContent); }, 700);
     }
     function finish() {
       stampToast(addActivity());
@@ -854,7 +865,7 @@
       if (cfg.onDone) { try { cfg.onDone(score, total); } catch (e) { } }
       stage.innerHTML = '';
       var pct = score / total;
-      var up = false;
+      var up = false, here = stage.isConnected;
       if (cfg.mode && pct >= 0.75 && level < (cfg.maxLevel || 5)) { setLevel(cfg.mode, level + 1); up = true; }
       var msg = pct === 1 ? '완벽해요! 🌟' : pct >= 0.75 ? '아주 잘했어요! 👏' : pct >= 0.5 ? '잘했어요! 😊' : '다시 해볼까요? 💪';
       var res = el('div', { class: 'kl-result' }, [
@@ -867,8 +878,8 @@
         ])
       ]);
       stage.appendChild(res);
-      if (pct >= 0.75) { sfx.win(); confetti(); if (up) event(APP_ID, 'levelup'); }
-      speak(msg);
+      if (pct >= 0.75) { if (here) { sfx.win(); confetti(); } if (up) event(APP_ID, 'levelup'); }
+      if (here) speak(msg);
       event(APP_ID, 'round');
     }
     next();
@@ -913,7 +924,7 @@
       for (i = 0; i < steps.length; i++) { quiz.className = 'kl-stage quiz ' + steps[i]; if (fits()) return; }
       return;
     }
-    var box = MAIN.querySelector('.kl-stage, .bank, .drums'); if (!box) return;
+    var box = MAIN.querySelector('.kl-stage, .bank, .drums, .ear'); if (!box) return;
     for (i = 100; i >= 60; i -= 5) { box.style.zoom = i === 100 ? '' : i / 100; if (fits()) return; }
   }
   if (MAIN) {
@@ -930,10 +941,18 @@
   }
 
   /* ---------- 메뉴 도우미 ---------- */
+  /* 놀이 이름을 적어 둔다. 부모 화면의 "앱별 단계"에서 이름으로 보여 주기 위해서다 */
+  function modeNames() { try { return JSON.parse(localStorage.getItem('kidlab.names')) || {}; } catch (e) { return {}; } }
+  function keepNames(items) {
+    var all = modeNames(), mine = all[APP_ID] || {}, fresh = false;
+    items.forEach(function (it) { var n = String(it.label).replace(/\s*\([\d\s\/~]*\)/, ''); if (it.mode && mine[it.mode] !== n) { mine[it.mode] = n; fresh = true; } });
+    if (fresh) { all[APP_ID] = mine; try { localStorage.setItem('kidlab.names', JSON.stringify(all)); } catch (e) { } }
+  }
   function menu(root, items, opts) {
     root = typeof root === 'string' ? document.querySelector(root) : root;
     /* 하위 메뉴가 먼저 놓은 뒤로 단추와 제목은 남긴다. 다른 것이 있으면 지난 화면이므로 모두 지운다 */
     if ([].some.call(root.children, function (c) { return !/kl-back|kl-prompt/.test(c.className); })) root.innerHTML = '';
+    keepNames(items);
     var grid = el('div', { class: 'kl-menu tiles' + (items.length < 4 ? ' few' : ''), style: '--n:' + items.length });
     items.forEach(function (it) {
       var lv = it.mode ? getLevel(it.mode) : 0;
@@ -952,7 +971,9 @@
     Promise.resolve().then(function () { var page = root.closest('main') || root; if (grid.parentNode === root && !page.querySelector('.kl-back, .kl-cover')) root.insertBefore(cover(), root.firstChild); });
     return grid;
   }
-  function backButton(fn) { var b = el('button', { class: 'kl-back', text: '◀ 뒤로', onclick: function () { sfx.click(); stopSpeak(); fn(); } }); return b; }
+  function backButton(fn) { var b = el('button', { class: 'kl-back', text: '◀ 뒤로', onclick: function () { sfx.click(); stopSpeak(); dropJobs(); fn(); } }); return b; }
+  /* 두 번 틀리면 눌러야 할 것을 반짝여 준다 (퀴즈가 아닌 놀이용) */
+  function hint(e) { if (e) e.classList.add('hintme'); }
 
   global.KidLab = {
     meta: meta, saveMeta: saveMeta, data: data, mutate: mutate, loadData: loadData, saveData: saveData,
@@ -965,7 +986,7 @@
     addActivity: addActivity, stampState: stampState, addUsage: addUsage, usageToday: usageToday,
     STICKERS: STICKERS, STICKER_COST: STICKER_COST,
     sfx: sfx, speak: speak, speakEn: speakEn, stopSpeak: stopSpeak, awakePing: awakePing, storageStatus: storageStatus, requestPersist: requestPersist, applyUiScale: applyUiScale, uiScale: uiScale, isTouchDevice: function () { return TOUCH_DEV; },
-    toast: toast, nope: nope, yep: yep, confetti: confetti, header: header, runQuiz: runQuiz, buildRound: buildRound, qkey: qkey, menu: menu, cover: cover, empty: empty, backButton: backButton,
+    toast: toast, nope: nope, yep: yep, confetti: confetti, header: header, runQuiz: runQuiz, buildRound: buildRound, qkey: qkey, menu: menu, modeNames: modeNames, hint: hint, cover: cover, empty: empty, backButton: backButton,
     numToKo: numToKo, comma: comma, josa: josa,
     el: el, esc: esc, randInt: randInt, pick: pick, shuffle: shuffle, sample: sample, notify: notify, APP_ID: APP_ID
   };
