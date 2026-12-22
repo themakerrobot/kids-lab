@@ -6,17 +6,16 @@
 <link rel="stylesheet" href="../../shared/app.css">
 <style>
   .wrap { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
-  /* 칸 크기는 화면에 맞춘다. 휴대폰에서도 지도·블록·실행 단추가 한눈에 보이게 */
-  .grid { --c: min(64px, calc((100vw - 44px) / var(--w) - 4px), calc(52vh / var(--h) - 4px)); grid-template-columns: repeat(var(--w), var(--c)); align-content: start; align-self: flex-start; display: grid; gap: 4px; background: #cfd8ff; padding: 6px; border-radius: 16px; }
-  .cell { width: var(--c); height: var(--c); background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: calc(var(--c) * .62); position: relative; }
-  .cell.wall { background: #9aa4c7; }
-  .robot { position: absolute; font-size: calc(var(--c) * .68); transition: transform .35s; }
+  /* 3D 무대: 비율(--r)은 지도 크기에 따라 정해진다. 휴대폰에서도 무대·블록·실행 단추가 한눈에 보이게 높이를 묶는다 */
+  .grid3d { --h: 56vh; width: min(560px, 100%, calc(var(--h) * var(--r))); aspect-ratio: var(--r); align-self: flex-start; }
+  .stage3d { width: 100%; height: 100%; display: block; }
   .panel { display: flex; flex-direction: column; gap: 10px; min-width: 300px; max-width: 420px; }
   .blocks { display: flex; gap: 8px; flex-wrap: wrap; }
   .blk { font-size: 30px; border-radius: 16px; padding: 10px 16px; font-weight: 800; box-shadow: 0 4px 0 rgba(0,0,0,.12); color: #fff; }
   .blk.up { background: #1982c4; } .blk.down { background: var(--g-deep); } .blk.left { background: #ff924c; } .blk.right { background: #8ac926; } .blk.act { background: #ff595e; } .blk.rep { background: var(--db-accent-bg); color: #5a3d00; }
   .program { min-height: 74px; background: #fff; border-radius: 16px; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
   .program .blk { font-size: 24px; padding: 6px 12px; }
+  .program .blk.bad { outline: 4px solid #ff595e; background: #ffb3b5; animation: shake .4s; }
   .program .blk.run { outline: 4px solid #333; transform: scale(1.1); }
   .lv-list { display: flex; gap: 6px; flex-wrap: wrap; }
   .lv-list { justify-content: center; }
@@ -29,10 +28,15 @@
     .panel .kl-hint { margin: 0; }
     .blk { font-size: 26px; padding: 9px 13px; } .blk.rep { padding: 4px 9px; }
     .program { min-height: 58px; }
-    .run { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; margin: 0; } .run .kl-btn { font-size: 18px; padding: 13px 2px; min-width: 0; white-space: nowrap; }
+    .runrow { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px; margin: 0; } .runrow .kl-btn { font-size: 18px; padding: 13px 2px; min-width: 0; white-space: nowrap; }
+  }
+  /* 눕힌 휴대폰: 무대와 블록을 나란히 */
+  @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+    .wrap { flex-wrap: nowrap; } .grid3d { --h: 62vh; width: min(46%, calc(var(--h) * var(--r))); flex: 0 0 auto; position: sticky; top: 0; } .panel { flex: 1 1 0; min-width: 0; }
+    .blk { font-size: 22px; padding: 7px 10px; } .runrow .kl-btn { font-size: 16px; padding: 10px 2px; }
   }
   @media (max-width: 759px) and (max-aspect-ratio: 1/1) {
-    .grid { --c: min(64px, calc((100vw - 44px) / var(--w) - 4px), calc(31vh / var(--h) - 4px)); }
+    .grid3d { --h: 40vh; }
     .panel { width: 100%; min-width: 0; align-items: stretch; } .blocks { justify-content: center; }
   }
 </style>
@@ -40,30 +44,44 @@
 <body data-app="coding">
 <main id="main"></main>
 <script src="../../shared/kid.js"></script>
+<script src="stage3d.js"></script>
 <script>
 (function () {
   var K = KidLab, el = K.el;
   K.header({ title: '로봇 코딩', icon: '🤖', say: '로봇 코딩' });
   var main = document.getElementById('main');
   /* 맵: R 로봇 시작, G 목표, # 벽, * 별(선택), . 빈칸 */
+  /* 지도 글자는 stage3d.js에. 나무·바위·상자는 막힌 곳, 물·불은 들어가면 처음부터, 문은 열쇠가 있어야 열린다 */
   var LEVELS = [
     { map: ['R..G'], hint: '오른쪽으로 3번!' },
     { map: ['R...', '...G'], hint: '오른쪽 3번, 아래 1번' },
-    { map: ['R..', '.#.', '..G'], hint: '벽을 피해 가요' },
-    { map: ['R.*.', '.#..', '..*G'], hint: '별을 모두 모아요' },
-    { map: ['R.#..', '..#.G', '.....'], hint: '돌아서 가요' },
-    { map: ['R....', '####.', 'G....'], hint: '길게 돌아가요' },
-    { map: ['R...*', '.###.', '.*.G.'], hint: '별 2개를 모아요' },
-    { map: ['R....', '.###.', '.#G#.', '.#.#.', '.....'], hint: '아래로 돌아 들어가요' },
-    { map: ['R.....', '#####.', '*.....', '.#####', 'G.....'], hint: '반복 블록을 써봐요' },
-    { map: ['R.*.*.', '#####.', '.*.*.G'], hint: '지그재그로!' }
+    { map: ['R..', '.T.', '..G'], hint: '나무를 돌아서 가요' },
+    { map: ['R.*.', '.O..', '..*G'], hint: '별을 모두 모아요' },
+    { map: ['R.~..', '..~.G', '.....'], hint: '물에 빠지지 않게 돌아가요' },
+    { map: ['R....', 'OO#O.', 'G....'], hint: '길게 돌아가요' },
+    { map: ['R...*', '.~~~.', '.*.G.'], hint: '물을 피해 별 2개를 모아요' },
+    { map: ['R....', '.TTT.', '.TGT.', '.T.T.', '.....'], hint: '숲을 돌아 아래로 들어가요' },
+    { map: ['R.....', 'OOOOO.', '*.....', '.#####', 'G.....'], hint: '반복 블록을 써봐요' },
+    { map: ['R.*.*.', '~~~~~.', '.*.*.G'], hint: '물가를 따라 별을 모아요' },
+    { map: ['R..F.', '.F...', '...FG'], hint: '불은 뜨거워요! 피해서 가요' },
+    { map: ['R.K', '##.', 'GD.'], hint: '열쇠를 주우면 문이 열려요' },
+    { map: ['K.R~.', '.~.~.', '.~.DG'], hint: '열쇠를 가지러 갔다가 돌아와요' },
+    { map: ['R.F.*', '.*...', 'F.F.G'], hint: '불 사이로 별을 모아요' },
+    { map: ['RT...*', '.~.~T.', '...T.G'], hint: '나무와 물 사이로 난 길을 찾아요' },
+    { map: ['R~*..', '.~.F.', '.F.~.', '...~G'], hint: '물과 불 사이를 꼬불꼬불' },
+    { map: ['R.T.*', '.K#D#', '..#.G', '*....'], hint: '열쇠와 별을 모두 챙겨요' },
+    { map: ['R..F.K', '~~....', '.~~~T.', 'GD....'], hint: '불을 피해 열쇠, 그다음 문' },
+    { map: ['*.R.F', '~~~..', '*...#', '.F~~~', '....G'], hint: '왼쪽 별부터 차례로 모아요' },
+    { map: ['R..*~K', '~~.~F.', '*.....', '.~~~~~', '..*.DG'], hint: '마지막 단계! ×3 블록도 써서 모두 모아요' }
   ];
+  var FREE = { map: ['R..*.~', '.T..F.', '..~..K', 'O..#..', '*..GD.'], hint: '마음대로 움직여봐요' };
+  var WHAT = { T: '쿵! 나무예요', O: '쿵! 바위예요', '#': '쿵! 상자예요', D: '문이 잠겼어요. 열쇠를 먼저 주워요', edge: '여기는 길이 끝나요' };
   var DIRS = { up: [0, -1, '⬆️'], down: [0, 1, '⬇️'], left: [-1, 0, '⬅️'], right: [1, 0, '➡️'] };
   function home() {
     main.innerHTML = '';
     var p = K.progress(); var doneLv = p.done || [];
     main.appendChild(K.cover({ sub: '파이보 로봇에게 명령을 내려요!' }));
-    main.appendChild(el('div', { class: 'kl-hint', text: '블록을 순서대로 놓고 ▶ 실행을 누르면 로봇이 움직여요' }));
+    main.appendChild(el('div', { class: 'kl-hint', text: '블록을 순서대로 놓고 ▶ 실행을 누르면 로봇이 걸어가요' }));
     var list = el('div', { class: 'lv-list', style: 'justify-content:center;margin-bottom:16px' });
     LEVELS.forEach(function (l, i) { var b = el('button', { text: String(i + 1), class: doneLv.indexOf(i) >= 0 ? 'done' : '' }); b.addEventListener('click', function () { K.sfx.click(); play(i); }); list.appendChild(b); });
     main.appendChild(list);
@@ -72,16 +90,13 @@
   }
   function play(li) {
     main.innerHTML = ''; main.appendChild(K.backButton(home));
-    var free = li < 0; var lv = free ? { map: ['R....', '.....', '.....', '....G'], hint: '마음대로 움직여봐요' } : LEVELS[li];
+    var free = li < 0; var lv = free ? FREE : LEVELS[li];
     var map = lv.map.map(function (r) { return r.split(''); }); var H = map.length, W = map[0].length;
     var start = null, goal = null, stars = [];
     map.forEach(function (row, y) { row.forEach(function (c, x) { if (c === 'R') start = [x, y]; if (c === 'G') goal = [x, y]; if (c === '*') stars.push(x + ',' + y); }); });
-    var rx = start[0], ry = start[1], got = [], program = [], running = false;
-    var grid = el('div', { class: 'grid', style: '--w:' + W + ';--h:' + H });
-    var cellEls = [];
-    map.forEach(function (row, y) { cellEls.push([]); row.forEach(function (c, x) { var e = el('div', { class: 'cell' + (c === '#' ? ' wall' : ''), text: c === 'G' ? '🔋' : c === '*' ? '⭐' : '' }); grid.appendChild(e); cellEls[y].push(e); }); });
-    var robot = el('div', { class: 'robot', text: '🤖' }); cellEls[start[1]][start[0]].appendChild(robot);
-    function place() { var target = cellEls[ry][rx]; if (robot.parentNode !== target) target.appendChild(robot); }
+    var rx = start[0], ry = start[1], got = [], key = false, program = [], running = false;
+    var stage = RobotStage(map);
+    var grid = el('div', { class: 'grid3d', style: '--r:' + stage.ratio().toFixed(3) }, stage.el);
     var prog = el('div', { class: 'program' });
     var status = el('div', { class: 'kl-hint', text: (free ? '' : (li + 1) + '단계: ') + lv.hint });
     function renderProg() { prog.innerHTML = ''; if (!program.length) prog.appendChild(el('span', { style: 'color:#999;font-size:18px', text: '여기에 명령이 쌓여요' })); program.forEach(function (p, i) { var b = el('button', { class: 'blk ' + p.k, text: p.k === 'rep' ? DIRS[p.inner][2] + ' ×' + p.n : DIRS[p.k][2], title: p.k === 'rep' ? DIRS[p.inner][2] + ' 블록을 ' + p.n + '번 해요' : '' }); b.addEventListener('click', function () { if (running) return; program.splice(i, 1); K.sfx.pop(); renderProg(); }); prog.appendChild(b); }); }
@@ -89,30 +104,47 @@
     ['up', 'down', 'left', 'right'].forEach(function (k) { var b = el('button', { class: 'blk ' + k, text: DIRS[k][2] }); b.addEventListener('click', function () { if (running || program.length >= 20) return; program.push({ k: k }); K.sfx.pop(); K.speak({ up: '위로', down: '아래로', left: '왼쪽으로', right: '오른쪽으로' }[k]); renderProg(); }); blocks.appendChild(b); });
     if (li >= 7 || free) { var rb = el('button', { class: 'blk rep', html: '🔁 ×3<div style="font-size:14px;font-weight:800;line-height:1.2">마지막 블록 3번</div>' }); rb.addEventListener('click', function () { if (running || !program.length) { K.toast('먼저 방향 블록을 놓아요'); return; } var last = program[program.length - 1]; if (last.k === 'rep') return; program.pop(); program.push({ k: 'rep', n: 3, inner: last.k }); K.sfx.pop(); K.speak({ up: '위로', down: '아래로', left: '왼쪽으로', right: '오른쪽으로' }[last.k] + ' 세 번'); renderProg(); }); blocks.appendChild(rb); }
     function expand() { var out = []; program.forEach(function (p) { if (p.k === 'rep') for (var i = 0; i < p.n; i++) out.push({ k: p.inner, src: p }); else out.push({ k: p.k, src: p }); }); return out; }
-    function reset() { rx = start[0]; ry = start[1]; got = []; stars.forEach(function (s) { var xy = s.split(','); cellEls[+xy[1]][+xy[0]].textContent = '⭐'; }); place(); running = false; }
+    function reset() { rx = start[0]; ry = start[1]; got = []; key = false; running = false; stage.reset(); }
+    function blocksOf() { return prog.querySelectorAll('.blk'); }
+    function mark(src, cls) { [].forEach.call(blocksOf(), function (b) { b.classList.remove('run', 'bad'); }); var i = program.indexOf(src); if (prog.children[i] && cls) prog.children[i].classList.add(cls); }
+    /* 실패하면 왜인지 말하고, 틀린 블록을 빨갛게 표시한 채 처음 자리로 */
+    function fail(src, msg) { mark(src, 'bad'); status.textContent = '❗ ' + msg; K.sfx.wrong(); K.speak(msg + '. 빨간 블록을 살펴봐요'); }
+    function back() { setTimeout(function () { if (running) reset(); }, 500); }
     function run() {
-      if (running || !program.length) return; reset(); running = true; var steps = expand(); var i = 0; K.event('run');
+      if (running) return;
+      if (!program.length) { status.textContent = '먼저 화살표 블록을 놓아요'; K.speak('먼저 화살표 블록을 놓아요'); return; }
+      main.scrollTop = 0; reset(); running = true; var steps = expand(); var i = 0; K.event('run'); status.textContent = '🤖 출발!';
       function step() {
-        if (i >= steps.length) { running = false; check(); return; }
-        var s = steps[i]; var d = DIRS[s.k]; var nx = rx + d[0], ny = ry + d[1];
-        prog.querySelectorAll('.blk').forEach(function (b) { b.classList.remove('run'); }); var idx = program.indexOf(s.src); if (prog.children[idx]) prog.children[idx].classList.add('run');
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H || map[ny][nx] === '#') { K.sfx.wrong(); robot.style.transform = 'rotate(-20deg)'; setTimeout(function () { robot.style.transform = ''; }, 300); status.textContent = '쿵! 벽이에요. 다시 생각해봐요'; K.speak('쿵! 벽이에요'); running = false; return; }
-        rx = nx; ry = ny; K.sfx.pop(); place();
-        var key = rx + ',' + ry; if (stars.indexOf(key) >= 0 && got.indexOf(key) < 0) { got.push(key); cellEls[ry][rx].textContent = ''; cellEls[ry][rx].appendChild(robot); K.sfx.star(); }
-        i++; setTimeout(step, 450);
+        if (i >= steps.length) { check(); return; }
+        var s = steps[i], d = DIRS[s.k], nx = rx + d[0], ny = ry + d[1];
+        var c = nx < 0 || ny < 0 || nx >= W || ny >= H ? 'edge' : map[ny][nx]; mark(s.src, 'run');
+        if (c === 'edge' || c === 'T' || c === 'O' || c === '#' || (c === 'D' && !key)) { setTimeout(function () { if (running) fail(s.src, WHAT[c]); }, 420); stage.bump(d[0], d[1], back); return; }
+        function go() {
+          stage.walk(d[0], d[1], function () {
+            if (c === '~') { fail(s.src, '첨벙! 물에 빠졌어요'); stage.splash(back); return; }
+            if (c === 'F') { fail(s.src, '앗 뜨거워! 불이에요'); stage.burn(d[0], d[1], back); return; }
+            rx = nx; ry = ny; var at = rx + ',' + ry;
+            if (c === '*' && got.indexOf(at) < 0) { got.push(at); stage.take(rx, ry); K.sfx.star(); }
+            if (c === 'K' && !key) { key = true; stage.take(rx, ry); K.sfx.star(); status.textContent = '🔑 열쇠를 주웠어요!'; }
+            i++; step();
+          });
+          K.sfx.pop(); setTimeout(function () { if (running) K.sfx.pop(); }, 270);
+        }
+        if (c === 'D') { K.sfx.correct(); stage.open(nx, ny, d[0], d[1], go); } else go();
       }
-      setTimeout(step, 300);
+      step();
     }
     function check() {
-      prog.querySelectorAll('.blk').forEach(function (b) { b.classList.remove('run'); });
+      mark(null); running = false;
       if (rx === goal[0] && ry === goal[1]) {
-        if (got.length < stars.length) { status.textContent = '도착! 그런데 별을 다 못 모았어요 ⭐'; K.speak('별을 모두 모아야 해요'); K.sfx.wrong(); return; }
-        status.textContent = '🎉 성공! 로봇이 배터리를 찾았어요'; K.sfx.win(); K.confetti(); K.addStar(2); K.event('win'); K.speak('성공! 로봇이 배터리를 찾았어요');
+        if (got.length < stars.length) { status.textContent = '도착! 그런데 별이 ' + (stars.length - got.length) + '개 남았어요 ⭐'; K.speak('도착했지만 별을 모두 모아야 해요'); stage.face(); K.sfx.wrong(); return; }
+        stage.win(); status.textContent = '🎉 성공! 로봇이 배터리를 찾았어요'; K.sfx.win(); K.confetti(); K.addStar(2); K.event('win'); K.speak('성공! 로봇이 배터리를 찾았어요');
         if (!free) { var p = K.progress(); var done = p.done || []; if (done.indexOf(li) < 0) done.push(li); K.setProgress({ done: done }); if (panel.querySelector('.cd-next')) return; if (li + 1 < LEVELS.length) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '▶ 다음 단계', onclick: function () { play(li + 1); } })); else panel.appendChild(el('div', { class: 'kl-levelup', text: '🏆 모든 단계를 끝냈어요! 자유 놀이를 해봐요' })); }
-      } else { status.textContent = '아직 배터리에 못 갔어요. 블록을 더 놓아봐요'; K.speak('아직 도착하지 못했어요'); }
+      } else { status.textContent = '아직 배터리에 못 갔어요. 블록을 더 놓아봐요'; K.speak('아직 도착하지 못했어요. 블록을 더 놓아 봐요'); stage.face(); }
     }
-    var panel = el('div', { class: 'panel' }, [status, el('div', { class: 'lb', style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { class: 'lb', style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row run stick', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); prog.querySelectorAll('.blk').forEach(function (b) { b.classList.remove('run'); }); robot.style.transform = ''; status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
+    var panel = el('div', { class: 'panel' }, [status, el('div', { class: 'lb', style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { class: 'lb', style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row runrow stick', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); mark(null); status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
     main.appendChild(el('div', { class: 'wrap' }, [grid, panel])); renderProg();
+    window.__coding = { map: lv.map, W: W, H: H };   /* 검사용 */
     K.speak(lv.hint + (li <= 0 ? '. 화살표 블록을 놓고, 초록 실행 단추를 눌러요' : ''));
   }
   home();
