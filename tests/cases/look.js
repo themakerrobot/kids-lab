@@ -26,5 +26,12 @@ const { chromium } = require(process.env.PLAYWRIGHT || '/opt/node22/lib/node_mod
       const n = await p.locator('.kl-menu.tiles .kl-menu-item').count(); if (n && await p.locator('.kl-cover').count() !== 1) bad.push(r[0] + ' 표지');
       for (let i = 0; i < n; i++) { if (i) await go(); await p.locator('.kl-menu-item').nth(i).click(); await p.waitForTimeout(80); const k = await p.locator('.kl-back:visible').count(), y = await p.evaluate(() => scrollY); if (k !== 1) bad.push(r[0] + ' ' + (i + 1) + '번째 화면 뒤로 단추 ' + k + '개'); if (y) bad.push(r[0] + ' ' + (i + 1) + '번째 화면이 중간부터 보임'); }
     } await p.close(); }));
+  /* 가이드: 묶음 색이 앱 안쪽과 같은지, 옆으로 넘치지 않는지, 차례가 지금 읽는 곳을 가리키는지 */
+  for (const w of [320, 412, 1138]) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); p.on('pageerror', e => bad.push('가이드 ' + e.message)); await p.goto(U + 'guide.html');
+    const deep = await p.evaluate(() => [...document.querySelectorAll('.room')].map(e => [e.dataset.g, getComputedStyle(e).getPropertyValue('--deep').trim()])); if (deep.length !== 5) bad.push('가이드 묶음 ' + deep.length);
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bad.push('가이드 ' + w + ' 옆으로 넘침');
+    await p.click('nav a[href="#parent"]'); await p.waitForFunction(() => (document.querySelector('nav a[aria-current]') || {}).hash === '#parent', null, { timeout: 5000 }).catch(() => bad.push('가이드 ' + w + ' 차례 표시'));
+    if (w === 412) { await p.goto(U + 'apps/hangul/index.html'); for (const [g, c] of deep) if (await p.evaluate(g => { document.body.dataset.g = g; return getComputedStyle(document.body).getPropertyValue('--g-deep').trim(); }, g) !== c) bad.push('가이드 색 ' + g); }
+    await p.close(); }
   await b.close(); console.log('생김새 문제 ' + (bad.length ? bad.length + '\n' + bad.join('\n') : '없음'));
 })().catch(e => { console.error('FATAL', e.message); process.exit(1); });

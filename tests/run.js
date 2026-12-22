@@ -455,9 +455,9 @@ async function courseFlow(b) {
   await p.screenshot({ path: path.join(OUT, 'course-list.png'), fullPage: false });
   /* 가이드 페이지 */
   const g = await newPage(b, devices['Pixel 7']); await g.goto(BASE + 'guide.html'); await g.waitForTimeout(300);
-  const gi = await g.evaluate(() => ({ apps: document.querySelectorAll('#appTables tr').length, courses: document.querySelectorAll('.course').length, tasks: document.querySelectorAll('.task').length, ov: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
-  log.push('가이드 앱 줄 ' + gi.apps + ', 코스 ' + gi.courses + ', 할 일 ' + gi.tasks);
-  if (gi.courses !== 10 || gi.ov > 1 || g.errs.length) bad.push('가이드 ' + JSON.stringify(gi) + g.errs.join(','));
+  const gi = await g.evaluate(() => ({ apps: document.querySelectorAll('#appTables .app').length, courses: document.querySelectorAll('.course').length, tasks: document.querySelectorAll('.task').length, ov: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+  log.push('가이드 앱 ' + gi.apps + ', 코스 ' + gi.courses + ', 할 일 ' + gi.tasks);
+  if (gi.courses !== 10 || gi.apps !== APPS.length || gi.ov > 1 || g.errs.length) bad.push('가이드 ' + JSON.stringify(gi) + g.errs.join(','));
   await g.screenshot({ path: path.join(OUT, 'guide.png') });
   if (p.errs.length) bad.push('오류 ' + p.errs[0]);
   rec('L07', !bad.length, (bad.length ? bad.join(' | ') + ' || ' : '') + log.join(' / '));
