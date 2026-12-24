@@ -2,7 +2,7 @@
    파일을 고치면 CACHE 값을 올린다.
    글꼴(Pretendard) 조각 파일 92개는 미리 받지 않는다. 화면에 필요한 조각만 처음 쓸 때 받아
    FONT_CACHE에 두고, 다음부터는 저장해 둔 것을 쓴다. 글꼴은 바뀌지 않으므로 CACHE를 올려도 지우지 않는다. */
-var CACHE = 'kidlab-v66';
+var CACHE = 'kidlab-v67';
 var FONT_CACHE = 'kidlab-fonts-v1';
 /* AI 그림 맞히기가 처음 쓸 때 받아 두는 큰 파일. SHELL에 넣지 않고(모두가 받지 않게), 버전이 바뀌어도 지우지 않는다.
    모델이나 실행기를 바꾸면 apps/aidraw/index.html의 CACHE와 함께 번호를 올린다 */

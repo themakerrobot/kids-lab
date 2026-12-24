@@ -64,8 +64,8 @@ window.RobotStage = function (map) {
   /* ---------- 땅 ---------- */
   function ground() {
     var x0 = -W / 2, x1 = W / 2, z0 = -H / 2, z1 = H / 2;
-    var p = P([0, -0.9, z1 + 0.2]); g.fillStyle = 'rgba(42,47,61,.13)'; g.beginPath(); g.ellipse(p[0], p[1], W * 0.52 * p[3], 0.34 * p[3], 0, 0, 7); g.fill();
-    quad([x0, -0.16, z1], [x1, -0.16, z1], [x1 - 0.12, -0.6, z1], [x0 + 0.12, -0.6, z1], '#a87546');
+    var p = P([0, -0.62, z1 + 0.1]); g.fillStyle = 'rgba(42,47,61,.13)'; g.beginPath(); g.ellipse(p[0], p[1], W * 0.52 * p[3], 0.34 * p[3], 0, 0, 7); g.fill();
+    quad([x0, -0.16, z1], [x1, -0.16, z1], [x1 - 0.1, -0.44, z1], [x0 + 0.1, -0.44, z1], '#a87546');
     quad([x0, 0, z1], [x1, 0, z1], [x1, -0.18, z1], [x0, -0.18, z1], '#5fa83c');
     map.forEach(function (row, y) {
       row.forEach(function (c, x) {
@@ -146,9 +146,9 @@ window.RobotStage = function (map) {
   function fit() {
     var w = cv.clientWidth, h = cv.clientHeight, k = Math.min(window.devicePixelRatio || 1, 2); if (!w || !h) return;
     if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
-    VW = w; VH = h; var a = box(), s = Math.min((w - 8) / (a[1] - a[0]), (h - 6) / (a[3] - a[2])); SC = s; OX = w / 2; OY = (h - (a[3] - a[2]) * s) / 2 - a[2] * s;
+    VW = w; VH = h; var a = box(), s = Math.min((w - 2) / (a[1] - a[0]), (h - 2) / (a[3] - a[2])); SC = s; OX = w / 2; OY = (h - (a[3] - a[2]) * s) / 2 - a[2] * s;
   }
-  function box() { var p = [[-W / 2, 0, H / 2], [W / 2, 0, H / 2], [0, -0.75, H / 2], [-W / 2, 0, -H / 2], [0, 1.62, -H / 2 + 0.5]].map(raw); return [Math.min(p[0][0], p[3][0]) - 0.05, Math.max(p[1][0], -p[3][0]) + 0.05, Math.min(p[3][1], p[4][1]), p[2][1]]; }
+  function box() { var p = [[-W / 2, 0, H / 2], [W / 2, 0, H / 2], [0, -0.56, H / 2], [-W / 2, 0, -H / 2], [0, 1.45, -H / 2 + 0.5]].map(raw); return [Math.min(p[0][0], p[3][0]) - 0.05, Math.max(p[1][0], -p[3][0]) + 0.05, Math.min(p[3][1], p[4][1]), p[2][1]]; }
 
   /* ---------- 움직임 ---------- */
   /* 옆으로 걸을 때는 얼굴이 보이게 살짝 이쪽으로 튼다 */
@@ -162,6 +162,8 @@ window.RobotStage = function (map) {
   }
   function still() { bot.swing = 0; bot.tilt = 0; }
   var api = {
+    /* 폭 w로 그릴 때 땅 뒷줄 왼쪽 모서리가 가장자리에서 얼마나 들어와 있는지 (뒤로 단추와 겹치는지 볼 때) */
+    inset: function (w, h) { var a = box(), k = Math.min(w / (a[1] - a[0]), h / (a[3] - a[2])); return w / 2 + raw([-W / 2, 0, -H / 2])[0] * k; },
     el: cv, ratio: function () { var a = box(); return (a[1] - a[0]) / (a[3] - a[2]); },
     reset: function () { job = null; puffs = puffs || []; doors = {}; items = []; map.forEach(function (r, y) { r.forEach(function (c, x) { if (c === '*' || c === 'K') items.push({ x: x, y: y, k: c, fly: 0 }); }); }); bot = { x: wx(start[0]), z: wz(start[1]), y: 0, yaw: 0, phase: 0, swing: 0, tilt: 0, sink: 0, cheer: 0, sad: 0, won: 0 }; },
     /* 한 칸 걷기: 먼저 몸을 돌리고 두 걸음 걷는다 */

@@ -39,7 +39,7 @@ window.KIDLAB_APPS = [
   { id: 'memory',   name: '기억 카드',   icon: '🃏', color: '#a0e7e5', desc: '같은 그림 짝 맞추기', cat: '두뇌·놀이', how: '카드를 뒤집어 같은 그림을 찾아요.' },
   { id: 'maze',     name: '미로 탐험',   icon: '🧭', color: '#c9f2c7', desc: '화살표로 길 찾기', cat: '두뇌·놀이', how: '화살표를 눌러 길을 찾아가요. 손가락으로 밀어도 돼요.' },
   { id: 'aidraw',   name: 'AI 그림 맞히기', icon: '🖍️', color: '#d9c8f5', desc: '그림을 그리면 AI가 알아맞히기(100가지), 제시어 그리기 5단계, 마음대로 그리기, 내 그림 가르치기, 종이 그림 카메라로 비추기. 그림은 기기 밖으로 나가지 않음', cat: '디지털', how: '말해 주는 것을 그려요. AI가 알아맞히면 성공! 처음 한 번만 AI를 받아요.' },
-  { id: 'coding',   name: '로봇 코딩',   icon: '🤖', color: '#cfd8ff', desc: '명령 블록으로 로봇 움직이기', cat: '디지털', how: '명령을 차례로 놓고 시작을 눌러요.' },
+  { id: 'coding',   name: '로봇 코딩',   icon: '🤖', color: '#cfd8ff', desc: '명령 블록으로 로봇 움직이기', cat: '디지털', how: '명령을 차례로 놓고 실행을 눌러요.' },
   { id: 'draw',     name: '그림 그리기', icon: '🎨', color: '#ffd9e8', desc: '자유 그림, 색칠하기, 내 갤러리', cat: '창작', how: '색을 고르고 손가락으로 그려요.' },
   { id: 'music',    name: '음악 놀이',   icon: '🎹', color: '#d0f4de', desc: '피아노, 리듬 따라하기, 동요', cat: '창작', how: '아래 건반을 눌러 노래를 쳐요.' },
   { id: 'story',    name: '이야기 만들기', icon: '📖', color: '#fde2c8', desc: '이야기 8가지(모험·우주·바다·생일·탐정·마법·공룡·운동회) × 3단계, 작가 되기', cat: '창작', how: '이야기 종류와 단계를 고르고, 카드를 골라 나만의 이야기를 만들어요.' },

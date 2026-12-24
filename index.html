@@ -292,6 +292,7 @@
      맨 끝에 두어 폭별 규칙의 padding 에 덮이지 않게 한다 */
   #topbar { padding-top: max(4px, env(safe-area-inset-top, 0px)); padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px)); }
   #taskbar { padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px)); padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }   /* 단추 아래 턱(4px)이 화면 끝에 닿지 않게 */
+  @media (max-width: 340px) { .quick-card:not(.hero) .nm { font-size: 15px; } }
 </style>
 </head>
 <body>
