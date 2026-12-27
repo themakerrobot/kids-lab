@@ -148,7 +148,7 @@ window.RobotStage = function (map) {
     if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
     VW = w; VH = h; var a = box(), s = Math.min((w - 2) / (a[1] - a[0]), (h - 2) / (a[3] - a[2])); SC = s; OX = w / 2; OY = (h - (a[3] - a[2]) * s) / 2 - a[2] * s;
   }
-  function box() { var p = [[-W / 2, 0, H / 2], [W / 2, 0, H / 2], [0, -0.56, H / 2], [-W / 2, 0, -H / 2], [0, 1.45, -H / 2 + 0.5]].map(raw); return [Math.min(p[0][0], p[3][0]) - 0.05, Math.max(p[1][0], -p[3][0]) + 0.05, Math.min(p[3][1], p[4][1]), p[2][1]]; }
+  function box() { var p = [[-W / 2, 0, H / 2], [W / 2, 0, H / 2], [0, -0.56, H / 2], [-W / 2, 0, -H / 2], [0, 1.45, -H / 2 + 0.5], [W / 2, 1.1, H / 2 - 0.4]].map(raw), e = Math.max(p[1][0], p[5][0]); return [-e - 0.03, e + 0.03, Math.min(p[3][1], p[4][1]), p[2][1]]; }
 
   /* ---------- 움직임 ---------- */
   /* 옆으로 걸을 때는 얼굴이 보이게 살짝 이쪽으로 튼다 */

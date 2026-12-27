@@ -21,8 +21,13 @@
   .program .blk.bad { outline: 4px solid #ff595e; background: #ffb3b5; animation: shake .4s; }
   .program .blk.run { outline: 4px solid #333; transform: scale(1.1); }
   .lv-list { display: flex; gap: 6px; flex-wrap: wrap; }
-  .lv-list { justify-content: center; }
-  .lv-list button { width: 52px; height: 52px; border-radius: 16px; background: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); }
+  .lv-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 460px; margin: 0 auto 14px; }
+  .cd-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 620px; margin: 0 auto 14px; }
+  .cd-tabs button { background: #fff; border-radius: 18px; padding: 10px 4px 8px; font-family: var(--kl-title); font-size: 21px; color: var(--db-text); box-shadow: 0 4px 0 var(--kl-edge); }
+  .cd-tabs small { display: block; font-size: 14px; color: #5e5e5e; margin-top: 2px; }
+  .cd-tabs button.on { background: var(--g-deep); color: #fff; box-shadow: 0 4px 0 var(--g-dark); } .cd-tabs button.on small { color: #fff; }
+  .cd-go { display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; max-width: 460px; margin: 0 auto 16px; } .cd-go .kl-btn { font-size: 22px; padding: 16px 4px; min-width: 0; white-space: nowrap; } .cd-name { font-family: var(--kl-title); font-size: 18px; color: var(--g-dark); text-align: center; margin: 4px 0 8px; }
+  .lv-list button { width: auto; height: 52px; border-radius: 16px; background: #fff; font-size: 20px; font-weight: 900; box-shadow: 0 4px 0 var(--kl-edge); }
   .lv-list button.done { background: #c9f0a8; } .lv-list button.cur { background: #ffd970; }
   @media (max-width: 759px), (max-height: 640px) {
     .wrap { gap: 8px 18px; }
@@ -51,6 +56,7 @@
 <main id="main"></main>
 <script src="../../shared/kid.js"></script>
 <script src="stage3d.js"></script>
+<script src="maps.js"></script>
 <script>
 (function () {
   var K = KidLab, el = K.el;
@@ -95,39 +101,57 @@
     return null;
   }
   var lastFree = '';
-  function randomMap() {
-    var W = 6, H = 5;
-    for (var n = 0; n < 4000; n++) {
+  /* 단계마다: 가로, 세로, 막는 것 수, 별 수, 문이 나올 만큼, 걸음 수, 나오는 것 */
+  var RAND = {
+    easy: { w: 4, h: 3, ob: [2, 4], st: [0, 1], gate: 0.2, len: [3, 7], kinds: 'TO#~F' },
+    mid: { w: 5, h: 4, ob: [4, 7], st: [1, 2], gate: 0.4, len: [6, 11], kinds: 'TO#~F' },
+    hard: { w: 6, h: 5, ob: [7, 11], st: [2, 3], gate: 0.65, len: [11, 17], kinds: 'TO#~~FF' }
+  };
+  function blocksFor(way) { return way.replace(/(.)\1\1/g, '$1').length; }
+  function randomMap(id) {
+    var o = RAND[id] || RAND.mid, W = o.w, H = o.h, gate = Math.random() < o.gate;
+    for (var n = 0; n < 6000; n++) {
+      if (n === 4000) gate = false;
       var g = [], x, y; for (y = 0; y < H; y++) { g.push([]); for (x = 0; x < W; x++) g[y].push('.'); }
       var put = function (c) { for (var t = 0; t < 60; t++) { var a = K.randInt(0, W - 1), b = K.randInt(0, H - 1); if (g[b][a] === '.') { g[b][a] = c; return [a, b]; } } };
-      put('R'); var at = put('G'), gate = n < 3000 && n % 2 === 0;
+      put('R'); var at = put('G');
       /* 문이 있는 지도: 배터리 둘레를 막고 한쪽만 문으로 */
       if (gate) { var side = K.shuffle([[0, 1], [0, -1], [1, 0], [-1, 0]].filter(function (d) { return g[at[1] + d[1]] && g[at[1] + d[1]][at[0] + d[0]] === '.'; })); side.forEach(function (d, i) { g[at[1] + d[1]][at[0] + d[0]] = i ? K.pick(['T', 'O', '#', '~']) : 'D'; }); put('K'); }
-      var many = K.randInt(gate ? 5 : 8, gate ? 8 : 11), kinds = K.shuffle(['T', 'O', '#', '~', 'F']); for (var i = 0; i < many; i++) put(kinds[i % kinds.length]);
-      for (i = K.randInt(1, 3); i > 0; i--) put('*');
-      var M = g.map(function (v) { return v.join(''); }), way = findWay(M); if (!way || way.length < 6 || way.length > 16 || M.join() === lastFree) continue;
+      var kinds = K.shuffle(o.kinds.split('')); for (var i = K.randInt(o.ob[0], o.ob[1]) - (gate ? 2 : 0); i > 0; i--) put(kinds[i % kinds.length]);
+      for (i = K.randInt(o.st[0], o.st[1]); i > 0; i--) put('*');
+      var M = g.map(function (v) { return v.join(''); }), way = findWay(M); if (!way || way.length < o.len[0] || way.length > o.len[1] || blocksFor(way) > 17 || M.join() === lastFree) continue;
       if (gate && (M.join('').indexOf('D') < 0 || findWay(M, true))) continue;
       lastFree = M.join(); return M;
     }
-    return LEVELS[19].map;
+    return K.pick(COURSE.filter(function (c) { return c.id === id; })[0].maps).map;
   }
   var WHAT = { T: '쿵! 나무예요', O: '쿵! 바위예요', '#': '쿵! 상자예요', D: '문이 잠겼어요. 열쇠를 먼저 주워요', edge: '여기는 길이 끝나요' };
   var DIRS = { up: [0, -1, '⬆️'], down: [0, 1, '⬇️'], left: [-1, 0, '⬅️'], right: [1, 0, '➡️'] };
+  /* 초급·중급·고급. key는 기록 이름(중급은 예전 기록을 그대로 잇는다), rep는 ×3 블록이 나오는 단계 */
+  var COURSE = [
+    { id: 'easy', icon: '🌱', name: '초급', key: 'easy', maps: CODING_EASY, groups: CODING_EASY_GROUPS, rep: 99 },
+    { id: 'mid', icon: '🌿', name: '중급', key: 'done', maps: LEVELS, rep: 7 },
+    { id: 'hard', icon: '🌳', name: '고급', key: 'hard', maps: CODING_HARD, rep: 0 }
+  ];
   function home() {
     main.innerHTML = ''; main.classList.remove('play');
-    var p = K.progress(); var doneLv = p.done || [];
+    var p = K.progress(), c = COURSE.filter(function (x) { return x.id === p.course; })[0] || COURSE[0], done = p[c.key] || [];
     main.appendChild(K.cover({ sub: '파이보 로봇에게 명령을 내려요!' }));
-    main.appendChild(el('div', { class: 'kl-hint', text: '블록을 순서대로 놓고 ▶ 실행을 누르면 로봇이 걸어가요' }));
-    var list = el('div', { class: 'lv-list', style: 'justify-content:center;margin-bottom:16px' });
-    LEVELS.forEach(function (l, i) { var b = el('button', { text: String(i + 1), class: doneLv.indexOf(i) >= 0 ? 'done' : '' }); b.addEventListener('click', function () { K.sfx.click(); play(i); }); list.appendChild(b); });
-    main.appendChild(list);
-    var next = 0; while (doneLv.indexOf(next) >= 0 && next < LEVELS.length - 1) next++;
-    main.appendChild(el('div', { class: 'kl-row' }, [el('button', { class: 'kl-btn primary big', text: '▶ ' + (next + 1) + '단계 시작', onclick: function () { play(next); } }), el('button', { class: 'kl-btn', text: '🎮 자유 놀이', onclick: function () { play(-1); } })]));
+    main.appendChild(el('div', { class: 'cd-tabs' }, COURSE.map(function (x) {
+      return el('button', { class: x === c ? 'on' : '', 'aria-pressed': String(x === c), html: '<span>' + x.icon + ' ' + x.name + '</span><small>' + (p[x.key] || []).length + ' / ' + x.maps.length + '</small>', onclick: function () { K.sfx.click(); K.setProgress({ course: x.id }); K.speak(x.name + ' ' + x.maps.length + '단계. 시작을 누르거나 번호를 골라요'); home(); } });
+    })));
+    var next = 0; while (done.indexOf(next) >= 0 && next < c.maps.length - 1) next++;
+    main.appendChild(el('div', { class: 'kl-row cd-go' }, [el('button', { class: 'kl-btn primary big', text: '▶ ' + (next + 1) + '단계 시작', onclick: function () { play(c, next); } }), el('button', { class: 'kl-btn cd-rand', text: '🎲 랜덤 지도', onclick: function () { play(c, -1); } })]));
+    var list;
+    c.maps.forEach(function (l, i) {
+      if (!i || (c.groups && i % 10 === 0)) { if (c.groups) main.appendChild(el('div', { class: 'cd-name', text: c.groups[i / 10] })); list = el('div', { class: 'lv-list' }); main.appendChild(list); }
+      list.appendChild(el('button', { text: String(i + 1), class: done.indexOf(i) >= 0 ? 'done' : i === next ? 'cur' : '', onclick: function () { K.sfx.click(); play(c, i); } }));
+    });
   }
-  function play(li) {
-    var free = li < 0, lv = free ? { map: randomMap(), hint: '마음대로 움직여 봐요' } : LEVELS[li];
+  function play(c, li) {
+    var free = li < 0, lv = free ? { map: randomMap(c.id), hint: '새 지도예요! 배터리까지 가 봐요' } : c.maps[li];
     main.innerHTML = ''; main.classList.add('play');
-    var top = el('div', { class: 'topline' }, [K.backButton(home), free ? el('button', { class: 'kl-btn again', text: '🎲 새 지도', onclick: function () { K.stopSpeak(); K.sfx.click(); play(-1); } }) : null]);
+    var top = el('div', { class: 'topline' }, [K.backButton(home), free ? el('button', { class: 'kl-btn again', text: '🎲 새 지도', onclick: function () { K.stopSpeak(); K.sfx.click(); play(c, -1); } }) : null]);
     main.appendChild(top);
     var map = lv.map.map(function (r) { return r.split(''); }); var H = map.length, W = map[0].length;
     var start = null, goal = null, stars = [];
@@ -136,11 +160,11 @@
     var stage = RobotStage(map);
     var grid = el('div', { class: 'grid3d' }, stage.el);
     var prog = el('div', { class: 'program' });
-    var status = el('div', { class: 'kl-hint', text: (free ? '' : (li + 1) + '단계: ') + lv.hint });
+    var status = el('div', { class: 'kl-hint', text: (free ? '' : c.name + ' ' + (li + 1) + ' · ') + lv.hint });
     function renderProg() { prog.innerHTML = ''; if (!program.length) prog.appendChild(el('span', { style: 'color:#999;font-size:18px', text: '여기에 명령이 쌓여요' })); program.forEach(function (p, i) { var b = el('button', { class: 'blk ' + p.k, text: p.k === 'rep' ? DIRS[p.inner][2] + ' ×' + p.n : DIRS[p.k][2], title: p.k === 'rep' ? DIRS[p.inner][2] + ' 블록을 ' + p.n + '번 해요' : '' }); b.addEventListener('click', function () { if (running) return; program.splice(i, 1); K.sfx.pop(); renderProg(); }); prog.appendChild(b); }); }
     var blocks = el('div', { class: 'blocks' });
     ['up', 'down', 'left', 'right'].forEach(function (k) { var b = el('button', { class: 'blk ' + k, text: DIRS[k][2] }); b.addEventListener('click', function () { if (running || program.length >= 20) return; program.push({ k: k }); K.sfx.pop(); K.speak({ up: '위로', down: '아래로', left: '왼쪽으로', right: '오른쪽으로' }[k]); renderProg(); }); blocks.appendChild(b); });
-    if (li >= 7 || free) { var rb = el('button', { class: 'blk rep', html: '🔁 ×3<div style="font-size:14px;font-weight:800;line-height:1.2">마지막 블록 3번</div>' }); rb.addEventListener('click', function () { if (running || !program.length) { K.toast('먼저 방향 블록을 놓아요'); return; } var last = program[program.length - 1]; if (last.k === 'rep') return; program.pop(); program.push({ k: 'rep', n: 3, inner: last.k }); K.sfx.pop(); K.speak({ up: '위로', down: '아래로', left: '왼쪽으로', right: '오른쪽으로' }[last.k] + ' 세 번'); renderProg(); }); blocks.appendChild(rb); }
+    if (free ? c.id !== 'easy' : li >= c.rep) { var rb = el('button', { class: 'blk rep', html: '🔁 ×3<div style="font-size:14px;font-weight:800;line-height:1.2">마지막 블록 3번</div>' }); rb.addEventListener('click', function () { if (running || !program.length) { K.toast('먼저 방향 블록을 놓아요'); return; } var last = program[program.length - 1]; if (last.k === 'rep') return; program.pop(); program.push({ k: 'rep', n: 3, inner: last.k }); K.sfx.pop(); K.speak({ up: '위로', down: '아래로', left: '왼쪽으로', right: '오른쪽으로' }[last.k] + ' 세 번'); renderProg(); }); blocks.appendChild(rb); }
     function expand() { var out = []; program.forEach(function (p) { if (p.k === 'rep') for (var i = 0; i < p.n; i++) out.push({ k: p.inner, src: p }); else out.push({ k: p.k, src: p }); }); return out; }
     function reset() { rx = start[0]; ry = start[1]; got = []; key = false; running = false; stage.reset(); }
     function blocksOf() { return prog.querySelectorAll('.blk'); }
@@ -177,13 +201,13 @@
       if (rx === goal[0] && ry === goal[1]) {
         if (got.length < stars.length) { status.textContent = '도착! 그런데 별이 ' + (stars.length - got.length) + '개 남았어요 ⭐'; K.speak('도착했지만 별을 모두 모아야 해요'); stage.face(); K.sfx.wrong(); return; }
         stage.win(); status.textContent = '🎉 성공! 로봇이 배터리를 찾았어요'; K.sfx.win(); K.confetti(); K.addStar(2); K.event('win'); K.speak('성공! 로봇이 배터리를 찾았어요');
-        if (!free) { var p = K.progress(); var done = p.done || []; if (done.indexOf(li) < 0) done.push(li); K.setProgress({ done: done }); if (panel.querySelector('.cd-next')) return; if (li + 1 < LEVELS.length) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '▶ 다음 단계', onclick: function () { play(li + 1); } })); else panel.appendChild(el('div', { class: 'kl-levelup', text: '🏆 모든 단계를 끝냈어요! 자유 놀이를 해봐요' })); }
-        else if (!panel.querySelector('.cd-next')) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '🎲 새 지도에서 또 하기', onclick: function () { play(-1); } }));
+        if (!free) { var p = K.progress(); var done = (p[c.key] || []).slice(), save = {}; if (done.indexOf(li) < 0) done.push(li); save[c.key] = done; K.setProgress(save); if (panel.querySelector('.cd-next')) return; if (li + 1 < c.maps.length) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '▶ 다음 단계', onclick: function () { play(c, li + 1); } })); else panel.appendChild(el('div', { class: 'kl-levelup', text: '🏆 ' + c.name + ' 단계를 모두 끝냈어요! ' + (c.id === 'hard' ? '랜덤 지도를 해 봐요' : '이제 ' + COURSE[COURSE.indexOf(c) + 1].name + ' 단계로 가 볼까요?') })); }
+        else if (!panel.querySelector('.cd-next')) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '🎲 새 지도에서 또 하기', onclick: function () { play(c, -1); } }));
       } else { status.textContent = '아직 배터리에 못 갔어요. 블록을 더 놓아봐요'; K.speak('아직 도착하지 못했어요. 블록을 더 놓아 봐요'); stage.face(); }
     }
     var panel = el('div', { class: 'panel' }, [status, el('div', { class: 'lb', style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { class: 'lb', style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row runrow stick', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); mark(null); status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
     main.appendChild(el('div', { class: 'wrap' }, [grid, panel])); renderProg();
-    window.__coding = { map: lv.map, W: W, H: H, random: randomMap };   /* 검사용 */
+    window.__coding = { map: lv.map, W: W, H: H, random: randomMap, course: c.id };   /* 검사용 */
     /* 남는 자리를 재서 무대를 가장 크게. 블록이 두 줄이 되면 그만큼만 줄여 실행 단추가 늘 보이게 한다 */
     function fitStage() {
       if (!grid.isConnected) { window.removeEventListener('resize', fitStage); return; }
