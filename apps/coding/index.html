@@ -26,6 +26,11 @@
   .program .blk.run { outline: 4px solid #333; transform: scale(1.1); }
   .lv-list { display: flex; gap: 6px; flex-wrap: wrap; }
   .lv-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 460px; margin: 0 auto 14px; }
+  .lv-list button { position: relative; } .lv-list button.gold::after { content: '🏅'; position: absolute; top: -6px; right: -3px; font-size: 22px; }
+  .stage3d { touch-action: none; cursor: pointer; } .grid3d { position: relative; } .blocks.off { opacity: .4; pointer-events: none; }
+  .cd-medal { position: absolute; left: 50%; top: 42%; font-size: 120px; line-height: 1; transform: translate(-50%, -50%); pointer-events: none; animation: medal 2.2s both; }
+  @keyframes medal { 0% { transform: translate(-50%, -50%) scale(0) rotate(-200deg); } 25% { transform: translate(-50%, -50%) scale(1.15) rotate(0); } 35%, 75% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+  .panel .runrow.end { display: grid; grid-template-columns: 1fr 1.25fr; gap: 6px; } .runrow.end .kl-btn { min-width: 0; white-space: nowrap; }
   .cd-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 620px; margin: 0 auto 14px; }
   .cd-tabs button { background: #fff; border-radius: 18px; padding: 10px 4px 8px; font-family: var(--kl-title); font-size: 21px; color: var(--db-text); box-shadow: 0 4px 0 var(--kl-edge); }
   .cd-tabs small { display: block; font-size: 14px; color: #5e5e5e; margin-top: 2px; }
@@ -140,28 +145,29 @@
   ];
   function home() {
     main.innerHTML = ''; main.classList.remove('play');
-    var p = K.progress(), c = COURSE.filter(function (x) { return x.id === p.course; })[0] || COURSE[0], done = p[c.key] || [];
+    var p = K.progress(), c = COURSE.filter(function (x) { return x.id === p.course; })[0] || COURSE[0], done = p[c.key] || [], gold = p[c.key + 'Gold'] || [];
     main.appendChild(K.cover({ sub: '파이보 로봇에게 명령을 내려요!' }));
     main.appendChild(el('div', { class: 'cd-tabs' }, COURSE.map(function (x) {
-      return el('button', { class: x === c ? 'on' : '', 'aria-pressed': String(x === c), html: '<span>' + x.icon + ' ' + x.name + '</span><small>' + (p[x.key] || []).length + ' / ' + x.maps.length + '</small>', onclick: function () { K.sfx.click(); K.setProgress({ course: x.id }); K.speak(x.name + ' ' + x.maps.length + '단계. 시작을 누르거나 번호를 골라요'); home(); } });
+      return el('button', { class: x === c ? 'on' : '', 'aria-pressed': String(x === c), html: '<span>' + x.icon + ' ' + x.name + '</span><small>' + (p[x.key] || []).length + ' / ' + x.maps.length + ((p[x.key + 'Gold'] || []).length ? ' · 🏅' + p[x.key + 'Gold'].length : '') + '</small>', onclick: function () { K.sfx.click(); K.setProgress({ course: x.id }); K.speak(x.name + ' ' + x.maps.length + '단계. 시작을 누르거나 번호를 골라요'); home(); } });
     })));
     var next = 0; while (done.indexOf(next) >= 0 && next < c.maps.length - 1) next++;
     main.appendChild(el('div', { class: 'kl-row cd-go' }, [el('button', { class: 'kl-btn primary big', text: '▶ ' + (next + 1) + '단계 시작', onclick: function () { play(c, next); } }), el('button', { class: 'kl-btn cd-rand', text: '🎲 랜덤 지도', onclick: function () { play(c, -1); } })]));
     var list;
     c.maps.forEach(function (l, i) {
       if (!i || (c.groups && i % 10 === 0)) { if (c.groups) main.appendChild(el('div', { class: 'cd-name', text: c.groups[i / 10] })); list = el('div', { class: 'lv-list' }); main.appendChild(list); }
-      list.appendChild(el('button', { text: String(i + 1), class: done.indexOf(i) >= 0 ? 'done' : i === next ? 'cur' : '', onclick: function () { K.sfx.click(); play(c, i); } }));
+      list.appendChild(el('button', { text: String(i + 1), 'aria-label': (i + 1) + '단계' + (gold.indexOf(i) >= 0 ? ' 금메달' : ''), class: (done.indexOf(i) >= 0 ? 'done' : i === next ? 'cur' : '') + (gold.indexOf(i) >= 0 ? ' gold' : ''), onclick: function () { K.sfx.click(); play(c, i); } }));
     });
   }
-  function play(c, li) {
-    var free = li < 0, lv = free ? { map: randomMap(c.id), hint: '새 지도예요! 배터리까지 가 봐요' } : c.maps[li];
+  var told = false;
+  function play(c, li, same) {
+    var free = li < 0, lv = same ? same : free ? { map: randomMap(c.id), hint: '새 지도예요! 배터리까지 가 봐요' } : c.maps[li];
     main.innerHTML = ''; main.classList.add('play');
     var top = el('div', { class: 'topline' }, [K.backButton(home), free ? el('button', { class: 'kl-btn again', text: '🎲 새 지도', onclick: function () { K.stopSpeak(); K.sfx.click(); play(c, -1); } }) : null]);
     main.appendChild(top);
     var map = lv.map.map(function (r) { return r.split(''); }); var H = map.length, W = map[0].length;
     var start = null, goal = null, stars = [];
     map.forEach(function (row, y) { row.forEach(function (c, x) { if (c === 'R') start = [x, y]; if (c === 'G') goal = [x, y]; if (c === '*') stars.push(x + ',' + y); }); });
-    var rx = start[0], ry = start[1], got = [], key = false, program = [], running = false, fold = free || li >= c.fold;
+    var rx = start[0], ry = start[1], got = [], key = false, program = [], running = false, tries = 0, finished = false, fold = free || li >= c.fold;
     var stage = RobotStage(map);
     var grid = el('div', { class: 'grid3d' }, stage.el);
     var prog = el('div', { class: 'program' });
@@ -173,10 +179,10 @@
       program = out;
     }
     function renderProg() {
-      prog.innerHTML = ''; if (!program.length) prog.appendChild(el('span', { style: 'color:#999;font-size:18px', text: '여기에 명령이 쌓여요' }));
+      prog.innerHTML = ''; if (!program.length) prog.appendChild(el('span', { style: 'color:#999;font-size:18px', text: tries || stage.trail().length > 1 ? '여기에 명령이 쌓여요' : '👆 맵을 문질러 갈 길을 먼저 그려 봐요' }));
       program.forEach(function (p, i) {
         var many = p.n > 1, b = el('button', { class: 'blk ' + p.k + (many ? ' rep' : ''), html: DIRS[p.k][2] + (many ? '<b>×' + p.n + '</b><i></i>' : ''), 'aria-label': WAY[p.k] + (many ? ' ' + p.n + '번 반복. 누르면 하나 줄어요' : '. 누르면 지워요') });
-        b.addEventListener('click', function () { if (running) return; if (p.n > 1) p.n--; else program.splice(i, 1); tidy(); K.sfx.pop(); renderProg(); if (many) K.speak(times(p.n)); });
+        b.addEventListener('click', function () { if (running || finished) return; if (p.n > 1) p.n--; else program.splice(i, 1); tidy(); K.sfx.pop(); renderProg(); if (many) K.speak(times(p.n)); });
         prog.appendChild(b);
       });
     }
@@ -185,7 +191,7 @@
     ['up', 'down', 'left', 'right'].forEach(function (k) {
       var b = el('button', { class: 'blk ' + k, text: DIRS[k][2], 'aria-label': WAY[k] });
       b.addEventListener('click', function () {
-        if (running) return;
+        if (running || finished) return;
         var last = program[program.length - 1], grow = last && last.k === k && last.n > 1;
         if ((!grow && program.length >= MAX) || expand().length >= 100) { K.toast('블록이 가득 찼어요. ▶ 실행을 눌러 봐요'); return; }
         program.push({ k: k, n: 1 }); tidy(); last = program[program.length - 1];
@@ -203,9 +209,9 @@
     function fail(src, msg) { mark(src, 'bad'); status.textContent = '❗ ' + msg; K.sfx.wrong(); K.speak(msg + '. 빨간 블록을 살펴봐요'); }
     function back() { setTimeout(function () { if (running) reset(); }, 500); }
     function run() {
-      if (running) return;
+      if (running || finished) return;
       if (!program.length) { status.textContent = '먼저 화살표 블록을 놓아요'; K.speak('먼저 화살표 블록을 놓아요'); return; }
-      main.scrollTop = 0; reset(); running = true; var steps = expand(); var i = 0; K.event('run'); status.textContent = '🤖 출발!';
+      main.scrollTop = 0; reset(); running = true; tries++; var steps = expand(); var i = 0; K.event('run'); status.textContent = '🤖 출발!';
       function step() {
         if (i >= steps.length) { check(); return; }
         var s = steps[i], d = DIRS[s.k], nx = rx + d[0], ny = ry + d[1];
@@ -226,18 +232,30 @@
       }
       step();
     }
+    function keep(key) { var had = (K.progress()[key] || []).slice(), save = {}; if (had.indexOf(li) < 0) had.push(li); save[key] = had; K.setProgress(save); }
+    /* 끝나면 실행 단추 자리에 다시·다음 단추를 놓는다 (맨 아래로 밀려 안 보이지 않게) */
+    function ending(gold) {
+      var up = COURSE[COURSE.indexOf(c) + 1], row = panel.querySelector('.runrow'), last = !free && li + 1 >= c.maps.length;
+      var next = free ? ['🎲 새 지도', function () { play(c, -1); }] : !last ? ['▶ 다음 단계', function () { play(c, li + 1); }] : up ? ['▶ ' + up.name + ' 시작', function () { K.setProgress({ course: up.id }); play(up, 0); }] : ['🎲 랜덤 지도', function () { play(c, -1); }];
+      if (last) status.textContent = '🏆 성공! ' + c.name + ' 마지막 단계예요!' + (gold ? ' 🏅' : '');
+      blocks.classList.add('off'); row.innerHTML = ''; row.classList.add('end');
+      row.appendChild(el('button', { class: 'kl-btn cd-again', text: gold ? '🔁 다시' : '🏅 한 번에 도전', onclick: function () { K.sfx.click(); play(c, li, lv); } }));
+      row.appendChild(el('button', { class: 'kl-btn primary cd-next', text: next[0], onclick: function () { K.sfx.click(); next[1](); } }));
+    }
     function check() {
       mark(null); running = false;
       if (rx === goal[0] && ry === goal[1]) {
         if (got.length < stars.length) { status.textContent = '도착! 그런데 별이 ' + (stars.length - got.length) + '개 남았어요 ⭐'; K.speak('도착했지만 별을 모두 모아야 해요'); stage.face(); K.sfx.wrong(); return; }
-        stage.win(); status.textContent = '🎉 성공! 로봇이 배터리를 찾았어요'; K.sfx.win(); K.confetti(); K.addStar(2); K.event('win'); K.speak('성공! 로봇이 배터리를 찾았어요');
-        if (!free) { var p = K.progress(); var done = (p[c.key] || []).slice(), save = {}; if (done.indexOf(li) < 0) done.push(li); save[c.key] = done; K.setProgress(save); if (panel.querySelector('.cd-next')) return; if (li + 1 < c.maps.length) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '▶ 다음 단계', onclick: function () { play(c, li + 1); } })); else panel.appendChild(el('div', { class: 'kl-levelup', text: '🏆 ' + c.name + ' 단계를 모두 끝냈어요! ' + (c.id === 'hard' ? '랜덤 지도를 해 봐요' : '이제 ' + COURSE[COURSE.indexOf(c) + 1].name + ' 단계로 가 볼까요?') })); }
-        else if (!panel.querySelector('.cd-next')) panel.appendChild(el('button', { class: 'kl-btn primary cd-next', text: '🎲 새 지도에서 또 하기', onclick: function () { play(c, -1); } }));
+        finished = true; var gold = tries === 1;
+        stage.win(); status.textContent = gold ? '🏅 한 번에 성공! 금메달이에요' : '🎉 성공! 로봇이 배터리를 찾았어요'; K.sfx.win(); K.confetti(); K.addStar(gold ? 3 : 2); K.event('win'); K.speak(gold ? '와! 한 번에 성공! 금메달이에요' : '성공! 로봇이 배터리를 찾았어요');
+        if (gold) grid.appendChild(el('div', { class: 'cd-medal', text: '🏅' }));
+        if (!free) { keep(c.key); if (gold) keep(c.key + 'Gold'); }
+        ending(gold);
       } else { status.textContent = '아직 배터리에 못 갔어요. 블록을 더 놓아봐요'; K.speak('아직 도착하지 못했어요. 블록을 더 놓아 봐요'); stage.face(); }
     }
-    var panel = el('div', { class: 'panel' }, [status, el('div', { class: 'lb', style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { class: 'lb', style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row runrow stick', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); mark(null); status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
+    var panel = el('div', { class: 'panel' }, [status, el('div', { class: 'lb', style: 'font-weight:800', text: '명령 블록' }), blocks, el('div', { class: 'lb', style: 'font-weight:800', text: '내 프로그램' }), prog, el('div', { class: 'kl-row runrow stick', style: 'margin-top:4px' }, [el('button', { class: 'kl-btn green big', text: '▶ 실행', onclick: run }), el('button', { class: 'kl-btn blue', text: '🏠 제자리', title: '로봇만 처음 자리로 돌아가요. 블록은 그대로예요', onclick: function () { if (running) return; reset(); mark(null); status.textContent = lv.hint; K.sfx.pop(); K.speak('제자리로 돌아왔어요'); } }), el('button', { class: 'kl-btn', text: '🗑️ 지우기', onclick: function () { if (running) return; if (!program.length) stage.trail([]); program = []; renderProg(); reset(); status.textContent = lv.hint; } })])]);
     main.appendChild(el('div', { class: 'wrap' }, [grid, panel])); renderProg();
-    window.__coding = { map: lv.map, W: W, H: H, random: randomMap, course: c.id };   /* 검사용 */
+    window.__coding = { map: lv.map, W: W, H: H, random: randomMap, course: c.id, stage: stage };   /* 검사용 */
     /* 남는 자리를 재서 무대를 가장 크게. 블록이 두 줄이 되면 그만큼만 줄여 실행 단추가 늘 보이게 한다 */
     function fitStage() {
       if (!grid.isConnected) { window.removeEventListener('resize', fitStage); return; }
@@ -253,7 +271,34 @@
     }
     fitStage(); window.addEventListener('resize', fitStage); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitStage);
     new MutationObserver(fitStage).observe(prog, { childList: true });
-    K.speak(lv.hint + (li <= 0 ? '. 화살표 블록을 놓고, 초록 실행 단추를 눌러요' : ''));
+    /* 손가락으로 길 그리기: 로봇에서 시작해 옆 칸으로만 이어진다. 막힌 곳인지, 맞는 길인지는 알려 주지 않는다 */
+    var cv = stage.el, drawing = false, px = 0, py = 0;
+    function at(e) { var b = cv.getBoundingClientRect(), z = b.width / cv.clientWidth || 1; return [(e.clientX - b.left) / z, (e.clientY - b.top) / z]; }
+    function reach(q) {
+      var t = stage.trail(), e = t[t.length - 1], n = stage.cell(q[0], q[1]); if (!n || !n.mid || !e || t.length > 60) return;
+      var dx = n.x - e[0], dy = n.y - e[1]; if (Math.abs(dx) + Math.abs(dy) !== 1) return;
+      t.push([n.x, n.y]); K.sfx.pop(); if (t.length === 2 && !program.length) renderProg();
+    }
+    cv.addEventListener('pointerdown', function (e) {
+      if (running || finished) return;
+      var q = at(e), n = stage.cell(q[0], q[1]), t = stage.trail(), end = t[t.length - 1];
+      var home = stage.onBot(q[0], q[1]) || (n && n.x === start[0] && n.y === start[1]);
+      /* 그리던 끝 칸이나 그 옆 칸이면 이어서, 로봇이면 처음부터 */
+      if (n && end && t.length > 1 && Math.abs(n.x - end[0]) + Math.abs(n.y - end[1]) <= 1) { }
+      else if (home) stage.trail([start.slice()]);
+      else if (n && Math.abs(n.x - start[0]) + Math.abs(n.y - start[1]) === 1 && t.length < 2) stage.trail([start.slice()]);
+      else { K.speak(t.length > 1 ? '발자국 끝에서 이어 그려요' : '로봇부터 길을 그려요'); return; }
+      drawing = true; px = q[0]; py = q[1]; reach(q); try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+    });
+    cv.addEventListener('pointermove', function (e) {
+      if (!drawing) return; var q = at(e), n = Math.max(1, Math.ceil(Math.hypot(q[0] - px, q[1] - py) / 5));
+      for (var i = 1; i <= n; i++) reach([px + (q[0] - px) * i / n, py + (q[1] - py) * i / n]);
+      px = q[0]; py = q[1];
+    });
+    ['pointerup', 'pointercancel'].forEach(function (k) { cv.addEventListener(k, function () { drawing = false; }); });
+    var more = li === 0 && c.id === 'easy' ? '. 화살표 블록을 놓고, 초록 실행 단추를 눌러요' : told ? '' : '. 손가락으로 맵을 문질러 길을 먼저 그려 봐요. 한 번에 도착하면 금메달!';
+    if (more.indexOf('금메달') > 0) told = true;
+    K.speak(lv.hint + more);
   }
   home();
 })();

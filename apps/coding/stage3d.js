@@ -8,7 +8,7 @@ window.RobotStage = function (map) {
   var PITCH = 52 * Math.PI / 180, CP = Math.cos(PITCH), SP = Math.sin(PITCH), D = 7 + Math.max(W, H * 1.4);
   var VW = 1, VH = 1, SC = 1, OX = 0, OY = 0, now = 0, L = norm([-0.38, 0.82, 0.42]);
   var start = [0, 0]; map.forEach(function (r, y) { r.forEach(function (c, x) { if (c === 'R') start = [x, y]; }); });
-  var bot, items, doors, puffs, job, wet, lastT = 0;
+  var bot, items, doors, puffs, job, wet, lastT = 0, trail = [];
 
   /* ---------- 계산 ---------- */
   function norm(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
@@ -134,8 +134,22 @@ window.RobotStage = function (map) {
   }
 
   /* ---------- 한 장면 ---------- */
+  /* 손가락으로 그린 길. 칸과 칸 사이에 가는 쪽으로 발자국 두 개를, 가는 방향의 오른쪽에 찍어 되돌아오는 길과 겹치지 않게 한다 */
+  function foot(x, z, dx, dz) {
+    [[0.145, '#ffffff'], [0.112, '#4a2fa8']].forEach(function (f) {
+      [[0.05, 1], [-0.13, 0.74]].forEach(function (q) { var pts = [], cx = x + dx * q[0], cz = z + dz * q[0]; for (var i = 0; i < 12; i++) { var a = i / 6 * Math.PI, u = Math.cos(a) * f[0] * q[1] * 1.15, v = Math.sin(a) * f[0] * q[1] * 0.85; pts.push(P([cx + dx * u - dz * v, 0.01, cz + dz * u + dx * v])); } poly(pts, f[1]); });
+    });
+  }
+  function steps() {
+    for (var i = 1; i < trail.length; i++) {
+      var a = trail[i - 1], b = trail[i], dx = b[0] - a[0], dz = b[1] - a[1], x = wx(a[0]) - dz * 0.2, z = wz(a[1]) + dx * 0.2;
+      foot(x + dx * 0.34 + dz * 0.09, z + dz * 0.34 - dx * 0.09, dx, dz); foot(x + dx * 0.7 - dz * 0.09, z + dz * 0.7 + dx * 0.09, dx, dz);
+    }
+    if (trail.length > 1) { var e = trail[trail.length - 1], q = P([wx(e[0]), 0.01, wz(e[1])]), k = 0.36 + Math.sin(now / 260) * 0.03; g.strokeStyle = '#4a2fa8'; g.lineWidth = Math.max(2.5, SC * 0.06); g.beginPath(); g.ellipse(q[0], q[1], k * q[3], k * q[3] * SP, 0, 0, 7); g.stroke(); }
+  }
+
   function paint() {
-    g.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); g.clearRect(0, 0, VW, VH); ground();
+    g.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0); g.clearRect(0, 0, VW, VH); ground(); steps();
     var list = []; map.forEach(function (row, y) { row.forEach(function (c, x) { if (THING[c]) list.push([wz(y), Math.abs(wx(x)), function () { if (c !== 'G' || !bot.won) THING[c](wx(x), wz(y), x + y); }]); if (c === 'D') list.push([wz(y), Math.abs(wx(x)), function () { door(wx(x), wz(y), doors[x + ',' + y] || 0); }]); }); });
     items.forEach(function (it) { if (it.fly >= 1) return; list.push([wz(it.y), Math.abs(wx(it.x)), function () { var y = 0.42 + Math.sin(now / 380 + it.x) * 0.05 + it.fly * 1.3; g.globalAlpha = 1 - it.fly; if (!it.fly) shadow(wx(it.x), wz(it.y), 0.2, 0.2); spin([wx(it.x), y, wz(it.y)], it.k === '*' ? 0.3 : 0.26, now / 700 + it.x + it.fly * 8, it.k === '*' ? starPath : keyPath, it.k === '*' ? '#ffd23f' : '#ffbe2e', it.k === '*' ? '#d99a0b' : '#b97a06'); g.globalAlpha = 1; }]); });
     list.push([bot.z + 0.05, Math.abs(bot.x), drawBot]);
@@ -164,6 +178,14 @@ window.RobotStage = function (map) {
   var api = {
     /* 폭 w로 그릴 때 땅 뒷줄 왼쪽 모서리가 가장자리에서 얼마나 들어와 있는지 (뒤로 단추와 겹치는지 볼 때) */
     inset: function (w, h) { var a = box(), k = Math.min(w / (a[1] - a[0]), h / (a[3] - a[2])); return w / 2 + raw([-W / 2, 0, -H / 2])[0] * k; },
+    trail: function (t) { if (t) trail = t; return trail; },
+    /* 화면의 점이 어느 칸인지. mid: 칸 가운데쯤이라 확실한가 */
+    cell: function (px, py) {
+      var X = (px - OX) / SC, Y = (py - OY) / SC, z = Y * D / (SP * D + Y * CP), x = X * (D - z * CP) / D, fx = x + W / 2, fz = z + H / 2, cx = Math.floor(fx), cy = Math.floor(fz);
+      if (cx < 0 || cy < 0 || cx >= W || cy >= H) return null;
+      return { x: cx, y: cy, mid: Math.abs(fx - cx - 0.5) < 0.38 && Math.abs(fz - cy - 0.5) < 0.38 };
+    },
+    onBot: function (px, py) { var a = P([bot.x, 0.55, bot.z]); return Math.abs(px - a[0]) < 0.45 * a[3] && Math.abs(py - a[1]) < 0.62 * a[3]; },
     el: cv, ratio: function () { var a = box(); return (a[1] - a[0]) / (a[3] - a[2]); },
     reset: function () { job = null; puffs = puffs || []; doors = {}; items = []; map.forEach(function (r, y) { r.forEach(function (c, x) { if (c === '*' || c === 'K') items.push({ x: x, y: y, k: c, fly: 0 }); }); }); bot = { x: wx(start[0]), z: wz(start[1]), y: 0, yaw: 0, phase: 0, swing: 0, tilt: 0, sink: 0, cheer: 0, sad: 0, won: 0 }; },
     /* 한 칸 걷기: 먼저 몸을 돌리고 두 걸음 걷는다 */
